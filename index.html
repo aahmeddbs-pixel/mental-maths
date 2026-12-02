@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mental Maths Challenge</title>
+<title>Quiz Challenge</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -164,6 +164,32 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
 .confetti{position:fixed;top:-10px;width:10px;height:14px;z-index:9;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .foot{text-align:center;color:var(--muted);font-size:.85rem;margin-top:6px}
+/* Topics */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.tile{font:inherit;border:none;border-radius:22px;padding:18px 10px 16px;cursor:pointer;color:#fff;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.tile:active{transform:translateY(3px)}
+.tile .ic{font-size:2.8rem;line-height:1.1}
+.tile b{display:block;font-size:1.3rem;line-height:1.15;margin-top:6px}
+.tile span{display:block;font-size:.88rem;opacity:.92;line-height:1.25;margin-top:4px}
+.tile.maths{background:#3d7bff;box-shadow:0 6px 0 #2a5bc4}
+.tile.spelling{background:#ff8a3d;box-shadow:0 6px 0 #c9631f}
+.tile.gk{background:#8a5cff;box-shadow:0 6px 0 #6339c9}
+.tile.flags{background:#22b573;box-shadow:0 6px 0 #178a56}
+.topicbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.backbtn{font:inherit;font-weight:700;font-size:.95rem;background:#f3f7ff;border:none;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--blue)}
+.ticon{font-size:2.4rem;text-align:center;line-height:1}
+/* Question kinds */
+.q.txt{font-size:clamp(1.35rem,5.5vw,1.9rem);letter-spacing:0;line-height:1.3;margin:12px 0 8px}
+.q .blank{display:inline-block;min-width:90px;border-bottom:4px solid var(--blue);margin:0 4px;transform:translateY(-4px)}
+.q .clue{display:block;font-size:.8em;color:var(--muted);font-weight:700;margin-top:6px}
+.hear{font:inherit;font-weight:800;font-size:1.1rem;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:8px 18px;cursor:pointer;box-shadow:0 4px 0 #c9631f;margin-top:10px}
+.q.flag{margin:10px 0 4px;font-size:1rem}
+.q.flag .emo{font-size:7rem;line-height:1.1}
+.q.flag img{display:block;margin:0 auto;max-width:100%;width:260px;height:170px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(29,42,68,.25))}
+.q.flag .clue{font-size:1.15rem;margin-top:8px}
+.opts.txt .opt{font-size:1.25rem;padding:26px 10px 16px;line-height:1.2;word-break:break-word}
+.list img{width:28px;height:19px;object-fit:cover;vertical-align:middle;margin-right:6px;border-radius:3px}
+@media (max-width:420px){ .opts.txt .opt{font-size:1.08rem} .tile b{font-size:1.12rem} }
 @media (max-width:420px){ .stats{grid-template-columns:repeat(2,1fr)} .opt{font-size:1.7rem} .rrow{font-size:.9rem;padding:5px 6px} .rcol{padding:8px 5px} .code{font-size:2.8rem;letter-spacing:7px} }
 @media print{ body{background:#fff} .btn,.foot{display:none!important} .card{box-shadow:none;border:1px solid #ddd;break-inside:avoid} }
 </style>
@@ -171,11 +197,26 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
 <body>
 <div class="wrap">
 
-<!-- START SCREEN -->
-<div id="start">
+<!-- TOPIC SCREEN -->
+<div id="topics">
  <div class="card">
-  <h1>Mental Maths <span>Challenge</span></h1>
-  <p class="sub">100 questions: ➕ adding, ➖ taking away, ✖️ times and ➗ dividing.<br>20 seconds per question • a ranking after every 5!</p>
+  <h1>Quiz <span>Challenge</span></h1>
+  <p class="sub">Choose a topic, then play on your own, take turns, or host a room for the whole class!</p>
+  <div class="tiles">
+    <button class="tile maths" data-topic="maths"><div class="ic">🧮</div><b>Mental Maths</b><span>➕ ➖ ✖️ ➗ at speed</span></button>
+    <button class="tile spelling" data-topic="spelling"><div class="ic">🔤</div><b>Spelling</b><span>Hear the word, spell it right</span></button>
+    <button class="tile gk" data-topic="gk"><div class="ic">🌍</div><b>General Knowledge</b><span>Science, space, animals, UAE…</span></button>
+    <button class="tile flags" data-topic="flags"><div class="ic">🚩</div><b>Flags</b><span>Name the country from its flag</span></button>
+  </div>
+ </div>
+</div>
+
+<!-- START SCREEN -->
+<div id="start" class="hidden">
+ <div class="card">
+  <div class="topicbar"><button class="backbtn" id="changeTopic">← Change topic</button><span class="ticon" id="stIcon">🧮</span></div>
+  <h1 id="stTitle">Mental Maths <span>Challenge</span></h1>
+  <p class="sub" id="stSub"></p>
 
   <label class="title">How are you playing?</label>
   <div class="modes">
@@ -219,10 +260,19 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   </div>
   <p class="sub" id="levelInfo" style="text-align:left;margin:6px 0 0;font-size:.92rem"></p>
 
+  <label class="title">How many questions?</label>
+  <div class="chips" data-group="count">
+    <button class="chip" data-v="20">20</button>
+    <button class="chip" data-v="50">50</button>
+    <button class="chip on" data-v="100">100</button>
+  </div>
+
+  <div id="inputWrap">
   <label class="title">How do you answer?</label>
   <div class="chips" data-group="input">
-    <button class="chip on" data-v="choice">Pick an option</button>
-    <button class="chip" data-v="type">Type the answer</button>
+    <button class="chip on" data-v="choice" id="chipChoice">Pick an option</button>
+    <button class="chip" data-v="type" id="chipType">Type the answer</button>
+  </div>
   </div>
 
   <label class="title">Sound</label>
@@ -235,8 +285,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     <button class="chip" data-v="off">Music off</button>
   </div>
 
-  <div class="rules" id="rulesOnline">📋 <b>How it works:</b> the host creates a room and reads out the 5-letter code. Everyone types the code on their own device. When the host presses Start, a 3-2-1 countdown begins on every screen and everyone gets the <b>same 100 questions</b>. After every 5 questions, all players see the same ranking: 🎯 <b>most correct</b> and ⚡ <b>fastest</b>. You have 20 seconds per question, with no pausing and no skipping.<br><small>The host's level and answer settings are used for everyone.</small></div>
-  <div class="rules hidden" id="rulesLocal">📋 <b>How it works:</b> everyone answers 100 questions, 5 at a time. With more than one player you take turns: each player does 5, then passes the device. After every 5 questions the <b>ranking</b> shows who's top for 🎯 <b>correct answers</b> and ⚡ <b>speed</b>. You have 20 seconds per question, with no pausing and no skipping.</div>
+  <div class="rules" id="rulesOnline">📋 <b>How it works:</b> the host creates a room and reads out the 5-letter code. Everyone types the code on their own device. When the host presses Start, a 3-2-1 countdown begins on every screen and everyone gets the <b>same <span class="nTot">100</span> questions</b>. After every 5 questions, all players see the same ranking: 🎯 <b>most correct</b> and ⚡ <b>fastest</b>. You have <span class="qT">20</span> seconds per question, with no pausing and no skipping.<br><small>The host's topic, level, number of questions and answer settings are used for everyone.</small></div>
+  <div class="rules hidden" id="rulesLocal">📋 <b>How it works:</b> everyone answers <span class="nTot">100</span> questions, 5 at a time. With more than one player you take turns: each player does 5, then passes the device. After every 5 questions the <b>ranking</b> shows who's top for 🎯 <b>correct answers</b> and ⚡ <b>speed</b>. You have <span class="qT">20</span> seconds per question, with no pausing and no skipping.</div>
 
   <button class="btn big hidden" id="go">Start the challenge 🚀</button>
   <p class="best" id="bestLine"></p>
@@ -315,7 +365,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
 <div id="submitScreen" class="hidden">
   <div class="card" style="text-align:center">
     <div style="font-size:4rem">🏁</div>
-    <h1>All 100 done!</h1>
+    <h1>All <span class="nTot">100</span> done!</h1>
     <p class="sub">Press Submit to see the final results.</p>
     <button class="btn big" id="submitTest">Submit ✅</button>
   </div>
@@ -337,6 +387,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   <div id="playerCards"></div>
   <button class="btn ghost" id="printBtn">🖨️ Print / save results</button>
   <button class="btn ghost" id="home">Back to the start screen</button>
+  <button class="btn ghost" id="homeTopics">Choose a different topic 🔁</button>
   <p class="foot">Results are emailed to the teacher and saved on this device.</p>
 </div>
 
@@ -350,6 +401,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   <div class="lbl" id="cdSub">100 new questions</div>
 </div>
 
+<script src="quiz-data.js"></script>
 <script>
 (function(){
   "use strict";
@@ -358,19 +410,175 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-  const TOTAL=100, RS=5, QTIME=20;
+  let TOTAL=100, QTIME=20;
+  const RS=5;
   const COLORS=["#3d7bff","#ff8a3d","#8a5cff","#13b8a6","#e21b3c","#d89e00","#26890c","#c2399b"];
+  const CATCOLS=["var(--blue)","var(--orange)","var(--purple)","var(--teal)","#e21b3c","#d89e00","#26890c","#c2399b","#5b6b8c"];
   const OPS=["+","−","×","÷"];
   const OPNAME={"+":"Adding","−":"Taking away","×":"Times","÷":"Dividing"};
-  const OPCOL={"+":"var(--blue)","−":"var(--orange)","×":"var(--purple)","÷":"var(--teal)"};
-  const LEVELINFO={
-    easy:"➕➖ numbers up to 20 • ✖️➗ times tables 2–10",
-    medium:"➕➖ two 2-digit numbers • ✖️➗ times tables 2–12",
-    hard:"➕➖ 3-digit and 2-digit numbers • ✖️➗ 2-digit by 1-digit"
+  const D=window.QUIZ_DATA||{spelling:{easy:[],medium:[],hard:[]},gk:[],flags:[]};
+  const normA=s=>String(s).trim().toLowerCase().replace(/\s+/g," ");
+
+  // ---------- Question banks ----------
+  const SPELL={}, SPELL_ALL=new Set();
+  ["easy","medium","hard"].forEach(l=>{ SPELL[l]=(D.spelling[l]||[]).map(s=>{ const [w,sent]=s.split("|"); SPELL_ALL.add(w.toLowerCase()); return {w,sent}; }); });
+  const SPELL_BLOCK=new Set("cloths clod hole herd women woman color center favor breath then than were wear form from dairy diary quite quiet angle angel desert dessert lose loose were their there whose sit sat hat lite nite thru tho".split(" "));
+  const spellCat=w=>w.length<=5?"s":w.length<=8?"m":"l";
+  const GK={easy:[],medium:[],hard:[]};
+  (D.gk||[]).forEach((r,i)=>{ if(GK[r[0]]) GK[r[0]].push({id:"g"+i,cat:r[1],text:r[2],ans:r[3],wrong:r.slice(4)}); });
+  const FLAGS=(D.flags||[]).map(s=>{ const [code,name,region,tier]=s.split("|"); return {code,name,region,tier:+tier}; });
+  const flagURL=(c,w)=>"https://flagcdn.com/w"+(w||320)+"/"+c+".png";
+
+  // Misspellings for the spelling quiz (common error patterns first)
+  function misspell(word){
+    const w=word.toLowerCase(), good=[], extra=[], V="aeiou";
+    const add=(arr,v)=>{ if(v&&v!==w&&v.length>=2&&!/(.)\1\1/.test(v)&&!SPELL_ALL.has(v)&&!SPELL_BLOCK.has(v)) arr.push(v); };
+    for(let i=0;i<w.length-1;i++) if(w[i]===w[i+1]) add(good,w.slice(0,i)+w.slice(i+1));
+    for(let i=1;i<w.length-1;i++) if(!V.includes(w[i])&&V.includes(w[i-1])&&/[a-z]/.test(w[i])&&w[i]!==w[i-1]&&w[i]!==w[i+1]&&!"hwyxjq".includes(w[i])) add(good,w.slice(0,i)+w[i]+w.slice(i));
+    [["ie","ei"],["ei","ie"],["tion","sion"],["sion","tion"],["able","ible"],["ible","able"],["ance","ence"],["ence","ance"],["ant","ent"],["ent","ant"],
+     ["ph","f"],["ce","se"],["se","ce"],["ck","k"],["ou","ow"],["ough","uff"],["ough","ow"],["ght","t"],["gh","g"],["kn","n"],["wr","r"],["mb","m"],["sc","s"],
+     ["er","or"],["or","er"],["ar","er"],["ous","us"],["ture","cher"],["que","k"],["ch","tch"],["al","le"],["le","el"],["y","ey"],["ary","ery"],["ery","ary"],["ain","ane"],["ea","ee"],["ee","ea"],["oo","u"],["ai","ay"]]
+      .forEach(([a,b])=>{ const k=w.indexOf(a); if(k>=0&&!(b==="tch"&&(k===0||!V.includes(w[k-1])))) add(good,w.slice(0,k)+b+w.slice(k+a.length)); });
+    if(w.endsWith("e")) add(good,w.slice(0,-1)); else add(good,w+"e");
+    const VS={a:"eu",e:"ai",i:"ey",o:"ua",u:"oa"};
+    for(let i=1;i<w.length;i++) if(VS[w[i]]&&w[i-1]!=="q") for(const c of VS[w[i]]) add(good,w.slice(0,i)+c+w.slice(i+1));
+    for(let i=1;i<w.length-2;i++) add(extra,w.slice(0,i)+w[i+1]+w[i]+w.slice(i+2));
+    for(let i=1;i<w.length-1;i++) add(extra,w.slice(0,i)+w.slice(i+1));
+    const shuf=a=>a.sort(()=>Math.random()-.5);
+    const out=[...new Set(shuf(good).concat(shuf(extra)))].slice(0,3);
+    const cap=word[0]===word[0].toUpperCase()?(s=>s[0].toUpperCase()+s.slice(1)):(s=>s);
+    return out.map(cap);
+  }
+  function sayWord(q){
+    try{
+      if(!window.speechSynthesis) return;
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(q.ans+". "+q.sent.replace("___",q.ans)+" "+q.ans+".");
+      const vs=speechSynthesis.getVoices(), v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+      if(v) u.voice=v; u.lang=v?v.lang:"en-GB"; u.rate=.85;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  if(window.speechSynthesis){ try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>{}; }catch(e){} }
+
+  // pick n items from a level pool (topping up from neighbour levels), seeded when online
+  function pickItems(pools,n,keyFn,useSeed){
+    const out=[], seen=new Set();
+    pools.forEach(pool=>{
+      const p=pool.slice();
+      for(let i=p.length-1;i>0;i--){ const j=rnd(0,i); [p[i],p[j]]=[p[j],p[i]]; }
+      if(!useSeed){ const fresh=p.filter(x=>!recent.has(keyFn(x))), old=p.filter(x=>recent.has(keyFn(x))); p.length=0; p.push(...fresh,...old); }
+      p.forEach(x=>{ if(out.length<n&&!seen.has(keyFn(x))){ seen.add(keyFn(x)); out.push(x); } });
+    });
+    let k=0; const base=out.slice();
+    while(out.length<n&&base.length){ out.push(base[k%base.length]); k++; }
+    return out;
+  }
+  const nb={easy:["easy","medium","hard"],medium:["medium","easy","hard"],hard:["hard","medium","easy"]};
+
+  const TOPICS={
+    maths:{
+      name:"Mental Maths", title:'Mental Maths <span>Challenge</span>', icon:"🧮", qtime:20, count:100, inputs:["choice","type"], numeric:true,
+      sub:'➕ adding, ➖ taking away, ✖️ times and ➗ dividing.<br><span class="qT">20</span> seconds per question • a ranking after every 5!',
+      levels:{easy:"➕➖ numbers up to 20 • ✖️➗ times tables 2–10",medium:"➕➖ two 2-digit numbers • ✖️➗ times tables 2–12",hard:"➕➖ 3-digit and 2-digit numbers • ✖️➗ 2-digit by 1-digit"},
+      catLabel:"Type", cats:OPS, catName:c=>OPNAME[c], catTitle:c=>c+" "+OPNAME[c],
+      build(n,useSeed){
+        const list=[], seen=new Set();
+        for(let i=0;i<n;i++){
+          const op=OPS[i%4]; let q, guard=0;
+          do{ q=make(op); guard++; }
+          while(guard<40&&(seen.has(q.a+op+q.b)||(!useSeed&&guard<20&&recent.has(q.a+op+q.b))));
+          seen.add(q.a+op+q.b); list.push(q);
+        }
+        for(let s=0;s<list.length;s+=4){ for(let i=Math.min(s+3,list.length-1);i>s;i--){ const j=rnd(s,i); [list[i],list[j]]=[list[j],list[i]]; } }
+        return list.map(q=>({a:q.a,b:q.b,op:q.op,n:q.ans,ans:String(q.ans),cat:q.op,key:q.a+q.op+q.b}));
+      },
+      options:q=>distractors(q).map(String),
+      render(q,el){ el.className="q"; el.textContent=q.a+" "+q.op+" "+q.b; },
+      wrongMsg:q=>"Oops! "+q.a+" "+q.op+" "+q.b+" = "+q.ans,
+      line:q=>esc(q.a+" "+q.op+" "+q.b)+" = <b>"+esc(q.ans)+"</b>",
+      text:q=>q.a+" "+q.op+" "+q.b+" = "+q.ans,
+      tips(per){ const t=[];
+        if(per.some(o=>o.cat==="÷"&&o.p<80)) t.push("<b>Dividing tip:</b> turn it into times. 56 ÷ 8 → what times 8 makes 56? → 7.");
+        if(per.some(o=>o.cat==="−"&&o.p<80)) t.push("<b>Taking away tip:</b> count up from the smaller number. 82 − 47 → 47 + 3 = 50, + 32 = 82, so 35.");
+        return t; }
+    },
+    spelling:{
+      name:"Spelling", title:'Spelling <span>Challenge</span>', icon:"🔤", qtime:25, count:50, inputs:["choice","type"],
+      sub:'🔊 Listen to the word, read the sentence, then spell it.<br><span class="qT">25</span> seconds per word • a ranking after every 5!',
+      levels:{easy:"Everyday words (about Years 2–3 / Grades 1–2)",medium:"Tricky common words (about Years 4–5 / Grades 3–4)",hard:"Challenge words (Year 6 and up / Grade 5+)"},
+      catLabel:"Word length", cats:["s","m","l"], catName:c=>({s:"Short words",m:"Medium words",l:"Long words"})[c], catTitle:c=>({s:"Short (up to 5 letters)",m:"Medium (6–8 letters)",l:"Long (9+ letters)"})[c],
+      build(n,useSeed){
+        const L=settings.level;
+        return pickItems(nb[L].map(l=>SPELL[l]),n,x=>x.w,useSeed).map(x=>({ans:x.w,sent:x.sent,cat:spellCat(x.w),key:x.w}));
+      },
+      options:q=>{ const a=[q.ans,...misspell(q.ans)]; return a.sort(()=>Math.random()-.5); },
+      render(q,el){
+        el.className="q txt";
+        el.innerHTML=esc(q.sent).replace("___",'<span class="blank"></span>')+
+          (settings.input==="type"?'<span class="clue">'+q.ans.length+' letters</span>':'<span class="clue">Which spelling is correct?</span>')+
+          '<button class="hear" type="button">🔊 Hear it again</button>';
+        el.querySelector(".hear").onclick=()=>sayWord(q);
+        setTimeout(()=>{ if(!locked) sayWord(q); },250);
+      },
+      wrongMsg:q=>"Oops! It's spelt: "+q.ans,
+      line:q=>"<b>"+esc(q.ans)+"</b>",
+      text:q=>q.ans,
+      tips(per,pct){ const t=[];
+        if(pct<80) t.push("<b>Spelling tip:</b> say the word slowly in chunks (Feb-ru-ar-y), then Look, Say, Cover, Write, Check.");
+        if(per.some(o=>o.cat==="l"&&o.p<70)) t.push("<b>Long words:</b> find a smaller word hiding inside (gov-<b>ern</b>-ment, s<b>ep</b>-<b>a</b>-rate) to help you remember.");
+        return t; }
+    },
+    gk:{
+      name:"General Knowledge", title:'General <span>Knowledge</span>', icon:"🌍", qtime:20, count:50, inputs:["choice"],
+      sub:'🔬 Science, 🚀 space, 🐾 animals, 🗺️ geography, 🇦🇪 UAE, history and more.<br><span class="qT">20</span> seconds per question • a ranking after every 5!',
+      levels:{easy:"Fun facts for younger learners",medium:"Capitals, science and history basics",hard:"Brain-stretchers for older students"},
+      catLabel:"Subject", cats:["Science","Space","Animals","Human body","Geography","UAE","History","Sport & culture","General"], catName:c=>c, catTitle:c=>c,
+      build(n,useSeed){
+        return pickItems(nb[settings.level].map(l=>GK[l]),n,x=>x.id,useSeed).map(x=>({ans:x.ans,text:x.text,wrong:x.wrong,cat:x.cat,key:x.id}));
+      },
+      options:q=>[q.ans,...q.wrong].sort(()=>Math.random()-.5),
+      render(q,el){ el.className="q txt"; el.textContent=q.text; },
+      wrongMsg:q=>"Oops! The answer is: "+q.ans,
+      line:q=>esc(q.text)+"<br><b>"+esc(q.ans)+"</b>",
+      text:q=>q.text+" → "+q.ans,
+      tips(per,pct){ return pct<80?["<b>Quiz tip:</b> read the whole question, cross out answers you know are wrong, then choose."]:[]; }
+    },
+    flags:{
+      name:"Flags", title:'Flags of the <span>World</span>', icon:"🚩", qtime:15, count:50, inputs:["choice"],
+      sub:'🚩 Look at the flag and name the country.<br><span class="qT">15</span> seconds per flag • a ranking after every 5!',
+      levels:{easy:"Well-known countries, including the Gulf",medium:"More countries from every continent",hard:"Small and lesser-known countries, with look-alike options"},
+      catLabel:"Region", cats:["Middle East","Europe","Asia","Africa","Americas","Oceania"], catName:c=>c, catTitle:c=>c,
+      build(n,useSeed){
+        const T={easy:[1,2,3],medium:[2,1,3],hard:[3,2,1]}[settings.level];
+        return pickItems(T.map(t=>FLAGS.filter(f=>f.tier===t)),n,x=>x.code,useSeed).map(x=>({ans:x.name,code:x.code,cat:x.region,key:x.code}));
+      },
+      options:q=>{
+        const me=FLAGS.find(f=>f.code===q.code)||{tier:1,region:q.cat}, hard=settings.level!=="easy";
+        const shuf=a=>a.sort(()=>Math.random()-.5);
+        const same=shuf(FLAGS.filter(f=>f.code!==q.code&&f.region===me.region&&(hard||f.tier<=2)));
+        const any=shuf(FLAGS.filter(f=>f.code!==q.code&&(hard||f.tier<=2)));
+        const pick=[], use=f=>{ if(pick.length<3&&!pick.includes(f.name)) pick.push(f.name); };
+        same.slice(0,hard?3:1).forEach(use); any.forEach(use);
+        return shuf([q.ans,...pick]);
+      },
+      render(q,el){
+        el.className="q flag";
+        el.innerHTML='<img src="'+flagURL(q.code)+'" srcset="'+flagURL(q.code,640)+' 2x" alt=""><span class="clue">Which country is this?</span>';
+        const img=el.querySelector("img");
+        img.onerror=()=>{ const e=document.createElement("div"); e.className="emo"; e.textContent=q.code.toUpperCase().replace(/./g,c=>String.fromCodePoint(127397+c.charCodeAt(0))); img.replaceWith(e); };
+      },
+      preload(q){ const i=new Image(); i.src=flagURL(q.code); },
+      wrongMsg:q=>"Oops! That's the flag of "+q.ans,
+      line:q=>'<img src="'+flagURL(q.code,80)+'" alt=""><b>'+esc(q.ans)+"</b>",
+      text:q=>q.ans,
+      tips(per,pct){ return pct<80?["<b>Flag tip:</b> look for one clue at a time: colours, stripes (across or down), and symbols like stars, moons or crosses. Neighbouring countries often have similar flags."]:[]; }
+    }
   };
+  let T=TOPICS.maths;
 
   // ---------- Settings ----------
-  const settings={mode:"online", players:1, level:"medium", input:"choice", sound:"on", music:"on"};
+  const settings={topic:"maths", mode:"online", players:1, level:"medium", input:"choice", sound:"on", music:"on", count:100};
   let savedNames=[]; try{ savedNames=JSON.parse(load("mm_names")||"[]"); }catch(e){}
   if(!savedNames.length){ const o=load("mm_name"); if(o) savedNames=[o]; }
   $("myName").value=load("mm_myname")||savedNames[0]||"";
@@ -395,9 +603,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       group.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));
       b.classList.add("on");
       const key=group.dataset.group, v=b.dataset.v;
-      settings[key]=key==="players"?parseInt(v,10):v;
+      settings[key]=(key==="players"||key==="count")?parseInt(v,10):v;
       if(key==="players") drawNameInputs();
-      if(key==="level") $("levelInfo").textContent=LEVELINFO[v];
+      if(key==="count"){ TOTAL=settings.count; store("mm_count_"+settings.topic,v); refreshNums(); showBest(); }
+      if(key==="input") store("mm_input_"+settings.topic,v);
+      if(key==="level") $("levelInfo").textContent=T.levels[v];
       if(key==="sound"||key==="music"){ unlockAudio(); if(key==="sound"&&v==="on") sfx.right(); }
       if(key==="music"){ store("mm_music",v); if(v==="off") music.stop(); }
     });
@@ -414,16 +624,47 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   });
   if(load("mm_music")==="off"){ settings.music="off"; setChip("music","off"); }
   drawNameInputs();
-  $("levelInfo").textContent=LEVELINFO[settings.level];
 
+  function refreshNums(){
+    document.querySelectorAll(".nTot").forEach(e=>e.textContent=TOTAL);
+    document.querySelectorAll(".qT").forEach(e=>e.textContent=QTIME);
+  }
+  // Switch topic (does not start a game)
+  function applyTopic(id,fromHost){
+    if(!TOPICS[id]) id="maths";
+    settings.topic=id; T=TOPICS[id]; QTIME=T.qtime;
+    if(!fromHost){
+      settings.count=parseInt(load("mm_count_"+id)||T.count,10);
+      const inp=load("mm_input_"+id); settings.input=(inp&&T.inputs.includes(inp))?inp:"choice";
+    }
+    if(!T.inputs.includes(settings.input)) settings.input="choice";
+    TOTAL=settings.count;
+    setChip("count",String(settings.count)); setChip("input",settings.input); setChip("level",settings.level);
+    $("stTitle").innerHTML=T.title; $("stIcon").textContent=T.icon; $("stSub").innerHTML=T.sub;
+    $("levelInfo").textContent=T.levels[settings.level];
+    $("inputWrap").classList.toggle("hidden",T.inputs.length<2);
+    $("chipType").textContent=id==="spelling"?"Type the spelling":"Type the answer";
+    $("chipChoice").textContent=id==="spelling"?"Pick the right spelling":"Pick an option";
+    document.title=T.name+" • Quiz Challenge";
+    try{ recent=new Set(JSON.parse(load(id==="maths"?"mm_recent":"mm_recent_"+id)||"[]")); }catch(e){ recent=new Set(); }
+    refreshNums(); showBest();
+  }
+  function openTopic(id){
+    unlockAudio(); store("mm_topic",id); applyTopic(id);
+    try{ history.replaceState(null,"","#"+id); }catch(e){}
+    show("start");
+  }
+  document.querySelectorAll(".tile").forEach(b=>b.onclick=()=>openTopic(b.dataset.topic));
+  $("changeTopic").onclick=()=>{ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} show("topics"); };
+
+  const runTopic=r=>r.topic||"maths";
   function getRuns(){ try{ return JSON.parse(load("mm_runs")||"[]"); }catch(e){ return []; } }
   function showBest(){
-    const runs=getRuns().filter(r=>r.n===TOTAL);
+    const runs=getRuns().filter(r=>r.n===TOTAL&&runTopic(r)===settings.topic);
     if(!runs.length||settings.mode==="online"){ $("bestLine").textContent=""; return; }
     const b=runs.reduce((a,c)=>(c.score>a.score||(c.score===a.score&&c.avg<a.avg))?c:a);
-    $("bestLine").textContent="⭐ Top score on this device: "+b.name+" with "+b.score+"/100 • Games played: "+runs.length;
+    $("bestLine").textContent="⭐ Top "+T.name+" score on this device: "+b.name+" with "+b.score+"/"+TOTAL+" • Games played: "+runs.length;
   }
-  showBest();
 
   // ======================================================
   //  SOUND: effects + background music (all generated, no files)
@@ -574,21 +815,12 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   function buildSet(n,seed){
     const useSeed=seed!==undefined;
     R=useSeed?seeded(seed):Math.random;
-    const list=[], seen=new Set();
-    for(let i=0;i<n;i++){
-      const op=OPS[i%4]; let q, guard=0;
-      do{ q=make(op); guard++; }
-      while(guard<40&&(seen.has(q.a+op+q.b)||(!useSeed&&guard<20&&recent.has(q.a+op+q.b))));
-      seen.add(q.a+op+q.b); list.push(q);
-    }
-    for(let s=0;s<list.length;s+=4){
-      for(let i=Math.min(s+3,list.length-1);i>s;i--){ const j=rnd(s,i); [list[i],list[j]]=[list[j],list[i]]; }
-    }
+    const list=T.build(n,useSeed);
     R=Math.random;
     return list;
   }
   function distractors(q){
-    const s=new Set([q.ans]), ans=q.ans, c=[];
+    const s=new Set([q.n]), ans=q.n, c=[];
     if(q.op==="+"||q.op==="−"){
       c.push(ans+1,ans-1,ans+10,ans-10,ans+2,ans-2,ans+11,ans-9);
       const r=parseInt(String(ans).split("").reverse().join(""),10); if(r!==ans) c.push(r);
@@ -604,7 +836,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   // ---------- Game state ----------
   let players=[], cur=0, turnEnd=0, practiceRun=false, inTest=false, online=false;
   let timeLeft=0, timer=null, locked=false, qStart=0, lastTick=0;
-  const SCREENS=["start","lobby","handoff","game","ranking","submitScreen","results"];
+  const SCREENS=["topics","start","lobby","handoff","game","ranking","submitScreen","results"];
   function show(id){
     SCREENS.forEach(s=>$(s).classList.toggle("hidden",s!==id));
     $("kb").classList.toggle("hidden",id!=="game");
@@ -631,17 +863,23 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     online=false; practiceRun=!!practiceList;
     if(!practiceRun){ savedNames=names; store("mm_names",JSON.stringify(names)); }
     const used=new Set();
-    players=names.map((n,i)=>{ const qs=practiceList?practiceList.slice():buildSet(TOTAL); qs.forEach(q=>used.add(q.a+q.op+q.b)); return newPlayer(n,i,qs); });
-    if(!practiceRun){ recent=used; store("mm_recent",JSON.stringify([...used].slice(0,800))); }
+    players=names.map((n,i)=>{ const qs=practiceList?practiceList.slice():buildSet(TOTAL); qs.forEach(q=>used.add(q.key)); return newPlayer(n,i,qs); });
+    if(!practiceRun){ recent=used; store(settings.topic==="maths"?"mm_recent":"mm_recent_"+settings.topic,JSON.stringify([...used].slice(0,800))); }
     cur=0; prevPos.c={}; prevPos.s={};
     prepInputs();
     const go=()=>{ inTest=true; beginTurn(); };
-    if(withCountdown) countdown("Get ready, "+players.map(p=>p.name).join(", ")+"!", practiceRun?"Practising your mistakes":"100 new questions", go);
+    if(withCountdown) countdown("Get ready, "+players.map(p=>p.name).join(", ")+"!", practiceRun?"Practising your mistakes":T.icon+" "+players[0].qs.length+" new "+T.name+" questions", go);
     else go();
   }
   function prepInputs(){
     $("opts").classList.toggle("hidden",settings.input!=="choice");
     $("typebox").classList.toggle("hidden",settings.input!=="type");
+    $("opts").classList.toggle("txt",!T.numeric);
+    const ty=$("typed");
+    if(T.numeric){ ty.setAttribute("inputmode","numeric"); ty.setAttribute("pattern","[0-9]*"); ty.placeholder="?"; ty.style.fontSize=""; }
+    else{ ty.setAttribute("inputmode","text"); ty.removeAttribute("pattern"); ty.placeholder="Type the word"; ty.style.fontSize="1.6rem"; }
+    ty.setAttribute("autocapitalize","off"); ty.setAttribute("spellcheck","false"); ty.setAttribute("autocorrect","off");
+    $("kb").textContent=settings.input==="type"?"Keyboard: press Enter to submit your answer":"Keyboard: press 1–4 to choose";
     $("muteBtn").textContent=settings.music==="on"?"🎵":"🔇";
   }
   function totalRounds(){ return Math.ceil(players[0].qs.length/RS); }
@@ -678,15 +916,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     $("qNum").textContent=p.idx+1; $("score").textContent=p.score; $("streak").textContent=p.streak;
     $("prog").style.width=(p.idx/p.qs.length*100)+"%";
     drawDots();
-    const qe=$("question"); qe.textContent=q.a+" "+q.op+" "+q.b; qe.classList.remove("pop"); void qe.offsetWidth; qe.classList.add("pop");
-    const tag=$("tag"); tag.textContent=OPNAME[q.op]; tag.style.background=OPCOL[q.op];
+    const qe=$("question"); T.render(q,qe); qe.classList.remove("pop"); void qe.offsetWidth; qe.classList.add("pop");
+    const nq=p.qs[p.idx+1]; if(nq&&T.preload) T.preload(nq);
+    const tag=$("tag"); tag.textContent=T.catTitle(q.cat); tag.style.background=CATCOLS[Math.max(0,T.cats.indexOf(q.cat))%CATCOLS.length];
     $("fb").textContent=""; $("fb").className="feedback";
     if(settings.input==="choice"){
       const box=$("opts"); box.innerHTML="";
       const shapes=["▲","◆","●","■"];
-      distractors(q).forEach((v,i)=>{
+      T.options(q).forEach((v,i)=>{
         const b=document.createElement("button");
-        b.className="opt"; b.innerHTML="<small>"+shapes[i]+" "+(i+1)+"</small>"+v; b.dataset.v=v;
+        b.className="opt"; b.innerHTML="<small>"+shapes[i]+" "+(i+1)+"</small>"+esc(v); b.dataset.v=v;
         b.onclick=()=>answer(v); box.appendChild(b);
       });
     }else{ $("typed").value=""; setTimeout(()=>$("typed").focus(),30); }
@@ -712,8 +951,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     locked=true; clearInterval(timer); music.hurry(false);
     const p=players[cur], q=p.qs[p.idx];
     const used=Math.min(QTIME,(performance.now()-qStart)/1000);
-    const ok=v!==null&&Number(v)===q.ans, t=v===null?QTIME:used;
-    p.log.push({a:q.a,b:q.b,op:q.op,ans:q.ans,given:v,ok,timeout:v===null,t}); p.totalT+=t;
+    const ok=v!==null&&normA(v)===normA(q.ans), t=v===null?QTIME:used;
+    p.log.push(Object.assign({},q,{given:v,ok,timeout:v===null,t})); p.totalT+=t;
     const fb=$("fb");
     if(ok){
       p.score++; p.streak++; p.best=Math.max(p.best,p.streak);
@@ -723,26 +962,26 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       fb.className="feedback good"; sfx.right(); if(hot) sfx.streak();
     }else{
       p.streak=0;
-      fb.textContent=v===null?"⏰ Time's up! It was "+q.ans:"Oops! "+q.a+" "+q.op+" "+q.b+" = "+q.ans;
+      fb.textContent=v===null?"⏰ Time's up! It was "+q.ans:T.wrongMsg(q);
       fb.className="feedback bad"; if(v===null) sfx.timeout(); else sfx.wrong();
     }
     if(settings.input==="choice"){
       document.querySelectorAll(".opt").forEach(b=>{
-        const n=Number(b.dataset.v);
-        if(n===q.ans) b.classList.add("right"); else if(v!==null&&n===Number(v)) b.classList.add("wrong"); else b.classList.add("dim");
+        const n=b.dataset.v;
+        if(n===q.ans) b.classList.add("right"); else if(v!==null&&n===String(v)) b.classList.add("wrong"); else b.classList.add("dim");
       });
     }
     $("score").textContent=p.score; $("streak").textContent=p.streak;
     p.idx++; drawDots();
     setTimeout(nextQ,ok?700:1800);
   }
-  function submitTyped(){ const t=$("typed").value.trim(); if(t==="") return; answer(parseInt(t,10)); }
+  function submitTyped(){ const t=$("typed").value.trim(); if(t==="") return; answer(T.numeric?String(parseInt(t,10)):t); }
   $("submitTyped").onclick=submitTyped;
   $("typed").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitTyped(); } });
-  $("typed").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/[^0-9]/g,""); });
+  $("typed").addEventListener("input",e=>{ e.target.value=T.numeric?e.target.value.replace(/[^0-9]/g,""):e.target.value.replace(/[^A-Za-z'\- ]/g,""); });
   document.addEventListener("keydown",e=>{
     if(!visible("game")) return;
-    if(settings.input==="choice"&&/^[1-4]$/.test(e.key)){ const b=document.querySelectorAll(".opt")[parseInt(e.key,10)-1]; if(b) answer(Number(b.dataset.v)); }
+    if(settings.input==="choice"&&/^[1-4]$/.test(e.key)){ const b=document.querySelectorAll(".opt")[parseInt(e.key,10)-1]; if(b) answer(b.dataset.v); }
   });
 
   function turnDone(){
@@ -767,7 +1006,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     if(online||practiceRun||!$("ghosts").checked) return [];
     const k=Math.ceil(done/RS)-1, live=new Set(players.map(p=>p.name.toLowerCase())), best={};
     getRuns().forEach(r=>{
-      if(r.level!==settings.level||r.time!==QTIME||!r.cp||!r.cp[k]) return;
+      if(runTopic(r)!==settings.topic||r.level!==settings.level||r.time!==QTIME||!r.cp||!r.cp[k]) return;
       const key=r.name.toLowerCase(), fin=r.cp[r.cp.length-1];
       if(!best[key]||fin[0]>best[key].fin[0]||(fin[0]===best[key].fin[0]&&fin[1]<best[key].fin[1])) best[key]={r,fin};
     });
@@ -863,15 +1102,15 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     const log=p.log, n=log.length, pct=pctOf(p.score,n), avgAll=p.totalT/Math.max(1,n), tips=[];
     const to=log.filter(r=>r.timeout).length;
     if(to) tips.push("<b>Never leave a blank.</b> "+to+" question"+(to>1?"s":"")+" ran out of time. Make your best guess before the timer hits 0.");
-    const per=OPS.map(op=>{ const a=log.filter(r=>r.op===op); return {op,n:a.length,p:pctOf(a.filter(r=>r.ok).length,a.length),t:avg(a.map(r=>r.t))}; }).filter(o=>o.n>=3);
+    const per=T.cats.map(cat=>{ const a=log.filter(r=>r.cat===cat); return {cat,n:a.length,p:pctOf(a.filter(r=>r.ok).length,a.length),t:avg(a.map(r=>r.t))}; }).filter(o=>o.n>=3);
     if(per.length>=2){
       const worst=per.slice().sort((x,y)=>x.p-y.p||y.t-x.t)[0], bestO=per.slice().sort((x,y)=>y.p-x.p)[0];
-      if(bestO.p-worst.p>=10) tips.push("<b>Practise "+OPNAME[worst.op].toLowerCase()+" ("+worst.op+")</b>. It scored "+worst.p+"%, your weakest operation.");
+      const nm=c=>T.catName(c).toLowerCase()+(T.numeric?" ("+c+")":"");
+      if(bestO.p-worst.p>=10) tips.push("<b>Practise "+nm(worst.cat)+"</b>. It scored "+worst.p+"%, your weakest area.");
       const slowest=per.slice().sort((x,y)=>y.t-x.t)[0];
-      if(slowest.t>5) tips.push("<b>Speed up on "+OPNAME[slowest.op].toLowerCase()+"</b>: "+fmt(slowest.t)+" per question.");
+      if(slowest.t>5) tips.push("<b>Speed up on "+nm(slowest.cat)+"</b>: "+fmt(slowest.t)+" per question.");
     }
-    if(per.some(o=>o.op==="÷"&&o.p<80)) tips.push("<b>Dividing tip:</b> turn it into times. 56 ÷ 8 → what times 8 makes 56? → 7.");
-    if(per.some(o=>o.op==="−"&&o.p<80)) tips.push("<b>Taking away tip:</b> count up from the smaller number. 82 − 47 → 47 + 3 = 50, + 32 = 82, so 35.");
+    T.tips(per,pct).forEach(t=>tips.push(t));
     if(n>=20){ const h=Math.ceil(n/2), h1=pctOf(log.slice(0,h).filter(r=>r.ok).length,h), h2=pctOf(log.slice(h).filter(r=>r.ok).length,n-h);
       if(h2<h1-10) tips.push("<b>Stamina:</b> your score dropped from "+h1+"% to "+h2+"% in the second half. Keep focused right to the end."); }
     if(avgAll>6) tips.push("<b>Speed goal:</b> average "+fmt(avgAll)+" per question. Aim for under 5 seconds.");
@@ -903,14 +1142,14 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       const wrong=log.filter(r=>!r.ok&&!r.timeout).length, to=log.filter(r=>r.timeout).length;
       const avgAll=p.totalT/Math.max(1,n), rightT=log.filter(r=>r.ok).map(r=>r.t);
       const mins=Math.floor(p.totalT/60), secs=Math.round(p.totalT%60);
-      const prev=runs.filter(r=>r.name.toLowerCase()===p.name.toLowerCase()&&r.level===settings.level&&r.n===n).slice(-1)[0];
+      const prev=runs.filter(r=>runTopic(r)===settings.topic&&r.name.toLowerCase()===p.name.toLowerCase()&&r.level===settings.level&&r.n===n).slice(-1)[0];
       let delta="";
       if(prev&&!practiceRun){
         const dp=p.score-prev.score, dt=avgAll-prev.avg;
         delta=(dp===0?"Same score as last time":(dp>0?"▲ "+dp+" more correct":"▼ "+(-dp)+" fewer correct")+" than last time")+" • "+(Math.abs(dt)<0.1?"same speed":(dt<0?"▲ "+(-dt).toFixed(1)+"s faster":"▼ "+dt.toFixed(1)+"s slower"));
       }
-      const opRows=OPS.map(op=>{ const a=log.filter(r=>r.op===op); if(!a.length) return "";
-        return "<tr><td>"+op+" "+OPNAME[op]+"</td><td>"+a.length+"</td><td>"+pctOf(a.filter(r=>r.ok).length,a.length)+"%</td><td>"+fmt(avg(a.map(r=>r.t)))+"</td><td>"+a.filter(r=>r.timeout).length+"</td></tr>"; }).join("");
+      const opRows=T.cats.map(cat=>{ const a=log.filter(r=>r.cat===cat); if(!a.length) return "";
+        return "<tr><td>"+esc(T.catTitle(cat))+"</td><td>"+a.length+"</td><td>"+pctOf(a.filter(r=>r.ok).length,a.length)+"%</td><td>"+fmt(avg(a.map(r=>r.t)))+"</td><td>"+a.filter(r=>r.timeout).length+"</td></tr>"; }).join("");
       const mistakes=log.filter(r=>!r.ok);
       p._tips=tipsFor(p);
       return '<div class="card">'+
@@ -927,18 +1166,18 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
           '<div class="stat"><b style="color:var(--amber)">'+to+'</b><span>Too slow ⏰</span></div>'+
           '<div class="stat"><b>'+p.best+'</b><span>Best streak 🔥</span></div>'+
         '</div>'+
-        '<table class="cmp"><tr><th>Type</th><th>Qs</th><th>Correct</th><th>Avg</th><th>⏰</th></tr>'+opRows+'</table>'+
+        '<table class="cmp"><tr><th>'+T.catLabel+'</th><th>Qs</th><th>Correct</th><th>Avg</th><th>⏰</th></tr>'+opRows+'</table>'+
         '<ul class="tips">'+p._tips.map(t=>"<li>"+t+"</li>").join("")+'</ul>'+
         (mistakes.length?'<details><summary>💪 '+mistakes.length+' to practise again</summary><div class="list scroll">'+
-          mistakes.map(m=>"<div><span>"+m.a+" "+m.op+" "+m.b+" = <b>"+m.ans+"</b></span><span class='muted'>"+(m.timeout?"⏰ too slow":"said "+esc(m.given))+"</span></div>").join("")+
+          mistakes.map(m=>"<div><span>"+T.line(m)+"</span><span class='muted'>"+(m.timeout?"⏰ too slow":"said "+esc(m.given))+"</span></div>").join("")+
           '</div></details><button class="btn ghost" data-practice="'+pi+'">Practise '+esc(p.name)+"'s mistakes (on my own)</button>":"")+
       '</div>';
     }).join("");
     document.querySelectorAll("[data-practice]").forEach(b=>{
-      b.onclick=()=>{ const p=players[+b.dataset.practice]; const list=p.log.filter(r=>!r.ok).map(m=>({a:m.a,b:m.b,op:m.op,ans:m.ans})); startLocal([p.name],list,true); };
+      b.onclick=()=>{ const p=players[+b.dataset.practice]; const list=p.log.filter(r=>!r.ok).map(m=>{ const q=Object.assign({},m); delete q.given; delete q.ok; delete q.timeout; delete q.t; return q; }); startLocal([p.name],list,true); };
     });
     if(!practiceRun){
-      players.forEach(p=>runs.push({name:p.name,level:settings.level,time:QTIME,n:p.log.length,score:p.score,avg:+(p.totalT/Math.max(1,p.log.length)).toFixed(2),cp:p.cp,d:new Date().toISOString()}));
+      players.forEach(p=>runs.push({topic:settings.topic,name:p.name,level:settings.level,time:QTIME,n:p.log.length,score:p.score,avg:+(p.totalT/Math.max(1,p.log.length)).toFixed(2),cp:p.cp,d:new Date().toISOString()}));
       while(runs.length>80) runs.shift();
       store("mm_runs",JSON.stringify(runs));
     }
@@ -954,7 +1193,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   }
   function updateAgain(){
     const b=$("again"), n=$("againNote");
-    if(!online){ b.textContent="Play again 🔁"; n.textContent="New random questions, starting with a 3-2-1 countdown."; return; }
+    if(!online){ b.textContent="Play again 🔁"; n.textContent="New "+T.name+" questions, starting with a 3-2-1 countdown."; return; }
     const newer=net.latestG()>net.curG;
     b.textContent=newer?"Join the new game ▶️":"Play again 🔁";
     n.textContent=newer?"Someone has already started the next game!":"Starts a new game for everyone in room "+net.code+", with new questions and a 3-2-1 countdown on every screen.";
@@ -969,12 +1208,14 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   function buildReport(p,posC,posS,count){
     const log=p.log, n=log.length, pct=pctOf(p.score,n);
     const strip=h=>h.replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ");
-    const opLine=op=>{ const a=log.filter(r=>r.op===op); return a.length?a.length+" questions, "+pctOf(a.filter(r=>r.ok).length,a.length)+"% correct, "+fmt(avg(a.map(r=>r.t)))+" average, "+a.filter(r=>r.timeout).length+" timed out":"none"; };
+    const opLine=cat=>{ const a=log.filter(r=>r.cat===cat); return a.length?a.length+" questions, "+pctOf(a.filter(r=>r.ok).length,a.length)+"% correct, "+fmt(avg(a.map(r=>r.t)))+" average, "+a.filter(r=>r.timeout).length+" timed out":"none"; };
+    const catFields={}; T.cats.forEach(c=>{ if(log.some(r=>r.cat===c)) catFields[T.catTitle(c)]=opLine(c); });
     const mistakes=log.filter(r=>!r.ok);
     const rounds=p.cp.map((c,i)=>{ const pc=i?p.cp[i-1]:[0,0]; return "R"+(i+1)+": "+(c[0]-pc[0])+"/"+Math.min(RS,n-i*RS)+" in "+fmt(c[1]-pc[1]); }).join(" | ");
     const others=online?[...new Set(Object.values(net.cps[net.curG]||{}).map(e=>e.name).concat([p.name]))].join(", "):players.map(x=>x.name).join(", ");
-    return {
-      "_subject":"Mental Maths results: "+p.name+" "+p.score+"/"+n+" ("+pct+"%)",
+    return Object.assign({
+      "_subject":T.name+" results: "+p.name+" "+p.score+"/"+n+" ("+pct+"%)",
+      "Topic":T.name,
       "_template":"table","_captcha":"false",
       "Name":p.name,
       "Date and time":new Date().toLocaleString(),
@@ -982,17 +1223,17 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       "Players in this game":others,
       "Ranking (most correct)":(posC||"–")+" of "+count+(online?" (when they finished)":""),
       "Ranking (fastest)":(posS||"–")+" of "+count,
-      "Test type":practiceRun?"Practise my mistakes":"100-question challenge",
+      "Test type":practiceRun?"Practise my mistakes":n+"-question "+T.name+" challenge",
       "Settings":settings.level+" level | "+(settings.input==="choice"?"Pick an option":"Typed answers")+" | "+QTIME+"s per question",
       "Score":p.score+" / "+n+" ("+pct+"%)",
       "Correct / Wrong / Timed out":p.score+" / "+log.filter(r=>!r.ok&&!r.timeout).length+" / "+log.filter(r=>r.timeout).length,
       "Average time per question":fmt(p.totalT/Math.max(1,n)),
-      "Best streak":String(p.best),
-      "Adding (+)":opLine("+"), "Taking away (−)":opLine("−"), "Times (×)":opLine("×"), "Dividing (÷)":opLine("÷"),
+      "Best streak":String(p.best)
+    },catFields,{
       "Each round of 5":rounds,
-      "Mistakes":mistakes.length?mistakes.slice(0,60).map(m=>m.a+" "+m.op+" "+m.b+" = "+m.ans+(m.timeout?" (timed out)":" (said "+m.given+")")).join(" | "):"none",
+      "Mistakes":mistakes.length?mistakes.slice(0,60).map(m=>T.text(m)+(m.timeout?" (timed out)":" (said "+m.given+")")).join(" | "):"none",
       "Coach's tips":p._tips.map(strip).join(" | ")
-    };
+    });
   }
 
   // ======================================================
@@ -1030,7 +1271,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
         this.es.onmessage=ev=>{ try{ const d=JSON.parse(ev.data); if(d.event==="message") this.onMsg(d); }catch(e){} };
         this.es.onerror=()=>{ if(!this.ok&&visible("lobby")) this.error("Connecting to the room… If this doesn't go away, the school Wi-Fi may be blocking it. Try mobile data, or play 'On this device'."); };
       }catch(e){ this.error("This browser can't join online rooms. Please play 'On this device'."); }
-      this.publish({t:"join"});
+      this.hostTopic=host?settings.topic:"";
+      this.publish(host?{t:"join",host:1,topic:settings.topic}:{t:"join"});
       setTimeout(()=>this.checkRunning(),2500);
     },
     leave(){ if(this.es) this.es.close(); this.es=null; online=false; inTest=false; music.stop(); show("start"); },
@@ -1044,11 +1286,12 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       if(m.t==="join"){
         const isNew=!this.members[m.id];
         this.members[m.id]={name:m.name,at:d.time};
+        if(m.host&&m.topic&&TOPICS[m.topic]) this.hostTopic=m.topic;
         if(isNew&&live&&m.id!==this.myId) sfx.join();
         if(visible("lobby")) this.renderLobby();
       }else if(m.t==="start"){
         if(this.games[m.g]) return;          // first start message for a game number wins
-        this.games[m.g]={seed:m.seed,level:m.level,input:m.input,by:m.name,time:d.time};
+        this.games[m.g]={seed:m.seed,level:m.level,input:m.input,topic:m.topic||"maths",count:m.count||100,by:m.name,time:d.time};
         if(!this.members[m.id]) this.members[m.id]={name:m.name,at:d.time};
         if(live&&m.g>this.curG&&(visible("lobby")||visible("results"))) this.beginGame(m.g);
         else if(visible("results")) updateAgain();
@@ -1068,7 +1311,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       $("lbCount").textContent=list.length;
       $("lbList").innerHTML=list.map(([id,m])=>'<span class="'+(id===this.myId?"me":"")+'" style="background:'+this.colorOf(id)+'">'+esc(m.name)+(id===this.myId?" (you)":"")+'</span>').join("");
       $("lbStart").classList.toggle("hidden",!this.host);
-      $("lbInfo").textContent=this.host?"When everyone's name is showing, press Start. Level: "+settings.level+".":"Waiting for the host to start… 🎶";
+      const ht=TOPICS[this.hostTopic];
+      $("lbInfo").textContent=this.host?"When everyone's name is showing, press Start. "+T.icon+" "+T.name+" • "+settings.level+" level • "+settings.count+" questions.":"Waiting for the host to start… 🎶"+(ht?" The host has chosen "+ht.icon+" "+ht.name+".":"");
     },
     checkRunning(){
       if(!visible("lobby")) return;
@@ -1079,22 +1323,23 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     },
     requestStart(){
       const g=this.latestG()+1;
-      const msg={t:"start",g,seed:Math.floor(Math.random()*2e9),level:settings.level,input:settings.input};
+      const msg={t:"start",g,seed:Math.floor(Math.random()*2e9),level:settings.level,input:settings.input,topic:settings.topic,count:settings.count};
       this.publish(msg);
       // if the relay echo is slow, start anyway with our own message
-      setTimeout(()=>{ if(!this.games[g]){ this.games[g]={seed:msg.seed,level:msg.level,input:msg.input,by:this.myName,time:Date.now()/1000}; this.beginGame(g); } },3500);
+      setTimeout(()=>{ if(!this.games[g]){ this.games[g]={seed:msg.seed,level:msg.level,input:msg.input,topic:msg.topic,count:msg.count,by:this.myName,time:Date.now()/1000}; this.beginGame(g); } },3500);
     },
     beginGame(g){
       if(g<=this.curG) return;
       const G=this.games[g]; if(!G) return;
       this.curG=g; practiceRun=false; online=true;
-      settings.level=G.level; settings.input=G.input; setChip("level",G.level); setChip("input",G.input);
+      settings.level=G.level; settings.input=G.input; settings.count=G.count||100;
+      applyTopic(G.topic||"maths",true);
       players=[newPlayer(this.myName,0,buildSet(TOTAL,G.seed),this.myId)];
       players[0].color=this.colorOf(this.myId);
       $("gWho").style.color="";
       prevPos.c={}; prevPos.s={}; cur=0;
       prepInputs();
-      countdown("Room "+this.code+" • Game "+g, "Everyone gets the same 100 questions", ()=>{ inTest=true; this.publish({t:"cp",g,k:0,c:0,tt:0}); playTurn(); });
+      countdown("Room "+this.code+" • Game "+g, T.icon+" "+T.name+": everyone gets the same "+TOTAL+" questions", ()=>{ inTest=true; this.publish({t:"cp",g,k:0,c:0,tt:0}); playTurn(); });
     },
     sendCp(p){ const c=p.cp[p.cp.length-1]; this.publish({t:"cp",g:this.curG,k:p.cp.length,c:c[0],tt:c[1]}); }
   };
@@ -1152,8 +1397,14 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   }
 
   $("go").onclick=()=>{ unlockAudio(); const names=readNames(); if(names) startLocal(names,null,true); };
-  $("home").onclick=()=>{ if(online) net.leave(); showBest(); drawNameInputs(); show("start"); };
+  $("home").onclick=()=>{ if(online) net.leave(); applyTopic(settings.topic); drawNameInputs(); show("start"); };
+  $("homeTopics").onclick=()=>{ if(online) net.leave(); drawNameInputs(); $("changeTopic").click(); };
   $("printBtn").onclick=()=>window.print();
+
+  // Start-up: a link like ...#spelling opens that topic straight away
+  const hashTopic=(location.hash||"").replace("#","").toLowerCase();
+  if(TOPICS[hashTopic]){ applyTopic(hashTopic); show("start"); }
+  else{ applyTopic(load("mm_topic")||"maths"); show("topics"); }
 })();
 </script>
 </body>
