@@ -228,12 +228,20 @@ function night(L,s,kid){
   L.push(I('bedtime','22:00','22:05','routine','In bed by 10 pm',''));
   return t2m('20:00');
 }
+const BED_START='2026-12-18';
+const kidName=k=>((S.settings.emails||{})[k+'Name'])||(k==='MA'?'Mikaeel':'Omar');
+const bedTurn=s=>(((dnum(s)-dnum(BED_START))%2)+2)%2===0?'MA':'OA';
+function bedRota(L,s,kid,a,b,wakeNote){
+  L.push(I('wake',a,b,'routine','Wake up',wakeNote));
+  if(bedTurn(s)===kid)L.push(I('bed',a,b,'chore','Make the bed · your turn today','Wherever you slept, shared bed included. Parents tap "Not home" if you were away.',{bedTurn:true}));
+  else L.push(I('bedoff',a,b,'free','Bed: '+kidName(kid==='MA'?'OA':'MA')+'\'s turn today','Your turn is tomorrow.'));
+}
 function buildDay(kid,s,extra){
   const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
   const aText=A?esc(A.subject+' '+A.type+' on '+short(A.date)+(A.notes?' ('+A.notes+')':'')):'';
   const pt=prayerTimes(s);let outFrom,extraAt;
   if(mode==='holiday'||mode==='weekend'){
-    L.push(I('bed','08:00','08:30','routine','Wake up & make your bed','Up by 8:30 at the latest.'));
+    bedRota(L,s,kid,'08:00','08:30','Up by 8:30 at the latest.');
     L.push(I('shower','08:30','09:00','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
     L.push(I('bfast','09:00','09:30','routine','Breakfast, then clear your plate',''));
     if(kid==='MA'){L.push(I('birdf','09:30','09:35','chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','09:35','09:40','chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));L.push(I('mchore','09:40','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
@@ -263,7 +271,7 @@ function buildDay(kid,s,extra){
     L.push({id:'p2',start:asrAt,end:asrAt+10,cat:'prayer',title:extra>0?'Pray Asr':'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'.'});
     extraAt=asrAt+10;outFrom=extraAt+(extra||0);
   } else {
-    L.push(I('bed','06:30','06:45','routine','Wake up & make your bed',''));
+    bedRota(L,s,kid,'06:30','06:45','');
     L.push(I('shower','06:45','07:05','routine','Wash & put on uniform',''));
     L.push(I('bfast','07:05','07:25','routine','Breakfast & bag check','PE kit, homework, laptop charged.'));
     if(kid==='MA'){L.push(I('birdf','07:25','07:30','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','07:25','07:30','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
@@ -346,7 +354,7 @@ function evalDay(kid,s,depth=0,uptoNow){
       else if(typeof v==='number'){r.studied+=v;(v>=it.mins?r.met:r.missed).push(Object.assign({},it,{got:v}));}
       else (due?r.missed:r.pending).push(it);
     } else {
-      if(v==='done')r.met.push(it);else if(v==='exc')r.exc.push(it);
+      if(v==='done')r.met.push(it);else if(v==='exc'||v==='nh')r.exc.push(it);
       else if(due){r.missed.push(it);const pn=penOf(it);r.penalty+=pn;if(it.cat==='prayer')r.prayerMiss++;else r.choreMiss++;}
       else r.pending.push(it);
     }
@@ -423,7 +431,7 @@ function rDay(){
     const cls=miss?' miss':(isToday&&nm>=it.start&&nm<it.end?' now':'');
     let btn='<div class="ph"></div>';
     if(tr){let c='',t='';
-      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(typeof v==='number'){c='part';t=v+'′';}else if(miss&&ro()){c='x';t='✗';}
+      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c='part';t=v+'′';}else if(miss&&ro()){c='x';t='✗';}
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):penOf(it)} min study tomorrow</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
@@ -446,6 +454,12 @@ function setVal(id,val){
 }
 function tap(id,it){
   const v=stat(kid,cur)[id];
+  if(it.bedTurn){
+    $('#sheet').innerHTML=`<h2>Make the bed</h2><p class="note">${esc(kidName(kid))}'s turn today.</p><div class="opts"><button data-b="done">✓ Done</button><button data-b="nh">Not home</button><button data-b="exc">Excused</button></div><button class="btn sec" id="clr">Clear</button><button class="btn sec" id="x">Cancel</button>`;
+    $('#modal').classList.add('on');
+    document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{closeM();setVal(id,b.dataset.b);});
+    $('#clr').onclick=()=>{closeM();setVal(id,undefined);};$('#x').onclick=closeM;return;
+  }
   if(it.cat==='study'||it.cat==='extra'){
     const m=it.mins,opts=[m,Math.round(m*.75),Math.round(m/2),Math.round(m/4)];
     $('#sheet').innerHTML=`<h2>${esc(it.title)}</h2><p class="note">How many of the ${m} minutes were studied?</p>
@@ -482,7 +496,7 @@ function summary(){
 function rWeek(){
   const d=pd(cur),mon=addD(cur,-((d.getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(mon,i)),T=today();
   const data=days.map(s=>{const r=evalDay(kid,s,0,s===T),stt=stat(kid,s);
-    const cnt=c=>{const its=r.items.filter(i=>c.includes(i.cat));return[its.filter(i=>stt[i.id]==='done'||stt[i.id]==='exc').length,its.length];};
+    const cnt=c=>{const its=r.items.filter(i=>c.includes(i.cat));return[its.filter(i=>stt[i.id]==='done'||stt[i.id]==='exc'||stt[i.id]==='nh').length,its.length];};
     return{s,r,rec:hasRec(kid,s),pr:cnt(['prayer']),ch:cnt(['chore','routine']),pct:r.target?Math.min(100,Math.round((r.studied+r.excused)/r.target*100)):0};});
   const cell=([a,b])=>{if(!b)return'<td>–</td>';const q=a/b;return`<td class="${q>=1?'cell-ok':q>=.5?'cell-mid':'cell-bad'}">${a}/${b}</td>`;};
   $('#view').innerHTML=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous week">‹</button><div class="d"><b>Week of ${short(mon)}</b><span class="note">${kid}</span></div><button id="next" aria-label="Next week">›</button></div></div>
