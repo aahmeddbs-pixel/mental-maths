@@ -303,7 +303,8 @@ function buildDay(kid,s,extra){
     if(kid==='MA'){L.push(I('birdf','06:05','06:10','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','06:05','06:10','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
     L.push(I('leave','06:15','06:20','routine','Leave home by 6:15',''));
     const HOME={1:'17:00',2:'16:45',3:'16:45',4:'17:30',5:'12:15'}[wd]||'17:00';
-    L.push(I('school','06:20',HOME,'free','At school','Home at '+HOME+' today.'));
+    L.push(I('travel','06:20','07:00','free','On the way to school',''));
+    L.push(I('school','07:00',HOME,'free','At school','From 7:00. Home at '+HOME+' today.'));
     if(fri){
       L.push(I('ready','12:15','12:40','routine','Home, wash & get ready for mosque',''));
       L.push(I('lunch','13:30','14:15','chore','Lunch & clear your plate',''));
@@ -452,7 +453,7 @@ function rDay(){
   const bc=dm.mode==='holiday'?'b-hol':dm.mode==='school'?'b-sch':'b-wk';
   const pct=r.target?Math.min(100,Math.round((r.studied+r.excused)/r.target*100)):0;
   let h='';
-  if(ro())h+=`<div class="bar-msg view">Live view. Parents tick tasks as they're done. Missed tasks and unfinished study add extra study time tomorrow.<br><button id="remBtn" style="margin-top:8px;border:0;border-radius:8px;padding:8px 12px;font-weight:bold;background:#1B2D4E;color:#fff">Turn on reminder sound &amp; alerts</button><span style="display:block;font-weight:normal;font-size:12px;margin-top:6px">Reminders pop up 5 minutes before each task and again when it starts, while this page is open.</span></div>`;
+  if(ro())h+=`<div class="bar-msg view">Live view. Parents tick tasks as they're done. Missed tasks and unfinished study add extra study time tomorrow.<br><button id="remBtn" style="margin-top:8px;border:0;border-radius:8px;padding:8px 12px;font-weight:bold;background:#1B2D4E;color:#fff">Turn on reminder sound &amp; alerts</button> <button id="remTest" style="margin-top:8px;border:1px solid #1B2D4E;border-radius:8px;padding:8px 12px;font-weight:bold;background:#fff;color:#1B2D4E">Show a test reminder</button><span style="display:block;font-weight:normal;font-size:12px;margin-top:6px">Reminders pop up 5 minutes before each task and again when it starts, while this page is open.</span></div>`;
   h+=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous day">‹</button><div class="d"><b>${nice(cur)}</b><span class="badge ${bc}">${esc(dm.label)}</span>${isToday?'':'<br><button class="linkbtn" id="tod">Back to today</button>'}</div><button id="next" aria-label="Next day">›</button></div>
   <div class="prayers">${PNAMES.map((n,i)=>`<div>${fri&&i===1?'Jumu\'ah':n}<b>${fri&&i===1?'12:45':m2t(pt[i])}</b></div>`).join('')}</div></div>`;
   if(soon.length)h+=`<div class="bar-msg warn">Coming up: ${soon.map(a=>esc(a.subject+' '+a.type)+' · '+short(a.date)).join(' · ')}. Prep is built into the study blocks.</div>`;
@@ -712,7 +713,16 @@ function checkRem(){
 }
 setInterval(checkRem,20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRem();});
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='remBtn')enableRem(e.target);});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='remBtn')enableRem(e.target);if(e.target&&e.target.id==='remTest')testRem();});
+function testRem(){
+  const T=today(),nm=nowMin();
+  let items=buildDay(kid,T,extraFor(kid,T)).filter(i=>i.cat!=='free'&&!i.optional&&i.start>nm),day=T;
+  if(!items.length){day=addD(T,1);items=buildDay(kid,day,0).filter(i=>i.cat!=='free'&&!i.optional);}
+  const it=items[0];
+  showRem('Test · how reminders look',(kidName?kidName(kid)+': ':'')+(it?it.title.replace(', then go out',''):'Next task'),it?('Next up at '+m2t(it.start)+(day!==T?' tomorrow':'')+'. Real reminders pop up 5 minutes before and again on time, while this page is open.'):'');
+}
+let remTestShown=false;
+setInterval(()=>{if(remTestShown||!VIEWER())return;if(typeof loaded!=='undefined'&&!loaded)return;remTestShown=true;try{if(localStorage.getItem('fp_rem_test')==='1')return;localStorage.setItem('fp_rem_test','1');}catch(e){}testRem();},1500);
 document.addEventListener('pointerdown',()=>{try{if(!audioCtx&&localStorage.getItem('fp_rem_on')==='1')audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}},{once:true});
 /* ================= boot ================= */
 if(!API||!KEY)rSetup();
