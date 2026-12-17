@@ -95,6 +95,7 @@ td.l,th.l{text-align:left}
 .copyrow button{flex:0 0 auto;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:bold;padding:0 14px;font-family:inherit}
 ol.steps{padding-left:20px;line-height:1.6;font-size:14px;color:#1d2433}
 footer{text-align:center;color:var(--grey);font-size:12px;margin-top:20px}
+.pick{display:flex;gap:6px;margin-top:8px}.pick button{flex:1;border:1px solid #d6dbe4;background:#fff;border-radius:8px;padding:8px 6px;font-weight:bold;font-size:13px;color:#1B2D4E;cursor:pointer;font-family:inherit}.pick button.on{background:#4b4fd6;border-color:#4b4fd6;color:#fff}
 </style>
 </head>
 <body>
@@ -321,14 +322,14 @@ function buildDay(kid,s,extra){
       const h=t2m(HOME);
       L.push(I('snack',h,h+10,'free','Home, snack & change',''));
       let t=h+10;
-      if(kid==='MA'){
-        const sub=A&&['Maths','English','Science','I&S'].includes(A.subject)?A.subject:(REV[wd]||'Science');
-        L.push(st('h1',t,t+30,'Homework','Do what is due soonest first. Check ManageBac.'));t+=30;
-        L.push(st('h2',t,t+15,A?'Assessment prep · '+esc(A.subject):'Revision · '+sub,A?aText:(sub==='I&S'?'Priority subject. ':'')+revTask(sub,s)));t+=15;
-      } else {
-        L.push(st('h1',t,t+20,'Homework / reading','Read to a parent if there is no homework.'));t+=20;
-        L.push(st('h2',t,t+10,A?'Practise for '+esc(A.subject):'Times tables',A?aText:pick(BANK.oaMaths.slice(0,4),s)));t+=10;
-      }
+      const pk=stat(kid,s)._pick;
+      const sub=A&&['Maths','English','Science'].includes(A.subject)?A.subject:({1:'Maths',2:'English',3:'Science',4:'Maths'}[wd]||'Maths');
+      const task=kid==='MA'?revTask(sub,s):({Maths:pick(BANK.oaMaths,s),English:pick(BANK.oaWrite,s),Science:pick(BANK.oaInq,s)}[sub]);
+      let tt,dd;
+      if(pk==='hw'){tt='Homework';dd='One hour. Do what is due soonest first.'+(kid==='MA'?' Check ManageBac.':' Read to a parent if there is none.');}
+      else if(pk==='study'){tt='Study · '+sub;dd=(A&&A.subject===sub?'Assessment prep: '+aText+'. ':'')+task+'.';}
+      else{tt='Homework or study';dd='Pick one: homework for an hour, or study '+sub+' for an hour.';}
+      L.push(Object.assign(st('h1',t,t+60,tt,dd),{pickable:true,sub,pk}));t+=60;
       extraAt=t;outFrom=t+(extra||0);
     }
     L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Asr prayer',detail:fri?'':'Prayed at school.'});
@@ -403,8 +404,10 @@ function evalDay(kid,s,depth=0,uptoNow){
 function pill(t,c){const p=$('#pill');p.textContent=t;p.className='pill '+(c||'');}
 function syncPill(){if(!loaded)return;if(busyWrites)pill('Saving…','busy');else if(ro())pill('View only · '+(lastSync?new Date(lastSync).toTimeString().slice(0,5):''),'view');else pill('Saved ✓ '+(lastSync?new Date(lastSync).toTimeString().slice(0,5):''));}
 function post(body){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:KEY},body))}).then(r=>r.json());}
+let LR={from:'',to:''};
 function load(force){
   const T=today(),from=addD(cur<T?cur:T,-50),to=addD(cur>T?cur:T,10);
+  LR={from,to};
   const u=API+'?action=load&k='+encodeURIComponent(KEY)+'&from='+from+'&to='+to+'&rev='+(force?'':encodeURIComponent(rev))+'&n='+Date.now();
   return fetch(u).then(r=>r.json()).then(r=>{
     if(!r.ok){pill('Link not valid','err');role=null;$('#view').innerHTML=`<div class="bar-msg err">${esc(r.error||'This link is not valid.')} Ask a parent for the right link.</div>`;return;}
@@ -467,7 +470,7 @@ function rDay(){
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):penOf(it)} min study tomorrow</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
-    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${flag}</div>${btn}</div>`;
+    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
   <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study comes before going out.</p></div>
@@ -476,9 +479,10 @@ function rDay(){
   $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
   if($('#tod'))$('#tod').onclick=()=>{cur=T;render(true);};
   if(!ro())document.querySelectorAll('.chk').forEach(b=>b.onclick=()=>tap(b.dataset.id,r.items.find(i=>i.id===b.dataset.id)));
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>setVal('_pick',b.dataset.pick));
   $('#sum').onclick=summary;
 }
-function maybeReload(){if(dnum(today())-dnum(cur)>45)load(true);}
+function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
 function setVal(id,val){
   const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
   if(val===undefined)delete s2[id];else s2[id]=val;d.st=s2;render();
@@ -541,7 +545,7 @@ function rWeek(){
   <tr><td class="l"><b>Extra study that day</b></td>${data.map(o=>`<td>${o.r.extra?'<b class="bad">+'+o.r.extra+'</b>':'0'}</td>`).join('')}</tr>
   <tr><td class="l">Day type</td>${data.map(o=>{const m=dayMode(o.s).mode;return`<td style="font-size:10px">${m==='holiday'?'Holiday':m==='school'?(pd(o.s).getDay()===5?'School (Fri)':'School'):'Weekend'}</td>`;}).join('')}</tr></table>
   <p class="note">The target includes any extra study carried over. Days with nothing ticked are not counted.</p></div>`;
-  $('#prev').onclick=()=>{cur=addD(cur,-7);rWeek();maybeReload();};$('#next').onclick=()=>{cur=addD(cur,7);rWeek();};
+  $('#prev').onclick=()=>{cur=addD(cur,-7);rWeek();maybeReload();};$('#next').onclick=()=>{cur=addD(cur,7);rWeek();maybeReload();};
 }
 
 function rTT(){
