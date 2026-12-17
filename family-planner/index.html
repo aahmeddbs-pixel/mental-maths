@@ -216,16 +216,19 @@ const revTask=(sub,s)=>({Maths:pick(BANK.maMaths,s),English:pick(BANK.maEng,s),S
 function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
-function night(L,s,kid){
+function night(L,s,kid,from){
   const sch=dayMode(addD(s,1)).mode==='school';
   if(sch){
-    L.push(I('home','18:00','18:05','routine','Home by 6 pm','School tomorrow, so in from playing by 6.'));
-    L.push(I('eshower','18:05','18:35','routine','Shower & get sorted','Pyjamas on, uniform out, bag packed.'));
-    L.push(I('dinner','18:35','19:00','free','Dinner',''));
-    L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
-    if(kid==='MA')L.push(I('shoes','19:30','19:40','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
-    L.push(I('wind',kid==='MA'?'19:40':'19:30','20:00','free','Wind down','Screen time allowed. Teeth brushed.'));
-    L.push(I('bedtime','20:00','20:05','routine','In bed, ready to sleep by 8 pm',''));
+    let t=Math.max(t2m('18:00'),from||0);
+    if(t===t2m('18:00')&&(!from||from<t2m('18:00'))){L.push(I('home',t,t+5,'routine','Home by 6 pm','In from playing by 6.'));t+=5;}
+    L.push(I('eshower',t,t+30,'routine','Shower & get sorted','Pyjamas on, uniform out, bag packed.'));t+=30;
+    L.push(I('dinner',t,t+20,'free','Dinner',''));t+=20;
+    const g=Math.max(t,t2m('19:00'));
+    L.push(I('gp',g,g+30,'chore','Call grandparents','7:00–7:30 pm on school nights.'));t=g+30;
+    if(kid==='MA'){L.push(I('shoes',t,t+10,'chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));t+=10;}
+    const bt=Math.max(t,t2m('20:00'));
+    if(t<bt)L.push(I('wind',t,bt,'free','Wind down','Screen time allowed. Teeth brushed.'));
+    L.push(I('bedtime',bt,bt+5,'routine','In bed, ready to sleep by '+(bt===t2m('20:00')?'8 pm':m2t(bt)),''));
     return t2m('18:00');
   }
   L.push(I('home','20:00','20:05','routine','Home on time (8 pm)',''));
@@ -293,13 +296,15 @@ function buildDay(kid,s,extra){
     L.push({id:'p2',start:asrAt,end:asrAt+10,cat:'prayer',title:extra>0?'Pray Asr':'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'.'});
     extraAt=asrAt+10;outFrom=extraAt+(extra||0);
   } else {
-    bedRota(L,s,kid,'06:30','06:45','');
-    L.push(I('shower','06:45','07:05','routine','Wash & put on uniform',''));
-    L.push(I('bfast','07:05','07:25','routine','Breakfast & bag check','PE kit, homework, laptop charged.'));
-    if(kid==='MA'){L.push(I('birdf','07:25','07:30','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','07:25','07:30','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
-    L.push(I('school','07:30',fri?'11:30':'15:15','free','At school',fri?'Friday: school finishes at 11:30.':''));
+    bedRota(L,s,kid,'05:30','05:40','Up by 5:30.');
+    L.push(I('shower','05:40','05:55','routine','Wash & put on uniform',''));
+    L.push(I('bfast','05:55','06:10','routine','Breakfast & bag check','PE kit, homework, laptop charged.'));
+    if(kid==='MA'){L.push(I('birdf','06:05','06:10','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','06:05','06:10','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
+    L.push(I('leave','06:15','06:20','routine','Leave home by 6:15',''));
+    const HOME={1:'17:00',2:'16:45',3:'16:45',4:'17:30',5:'12:15'}[wd]||'17:00';
+    L.push(I('school','06:20',HOME,'free','At school','Home at '+HOME+' today.'));
     if(fri){
-      L.push(I('ready','11:30','12:15','routine','Home, wash & get ready for mosque',''));
+      L.push(I('ready','12:15','12:40','routine','Home, wash & get ready for mosque',''));
       L.push(I('lunch','13:30','14:15','chore','Lunch & clear your plate',''));
       L.push(I('rest','14:15','15:00','free','Rest',''));
       if(kid==='MA'){
@@ -311,24 +316,27 @@ function buildDay(kid,s,extra){
         L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?aText:pick(BANK.oaMaths,s)));
         L.push(I('ff','16:15','17:00','free','Free time',''));
       }
+      extraAt=t2m('17:00');outFrom=extraAt+(extra||0);
     } else {
-      L.push(I('snack','15:30','16:00','free','Home, snack & rest',''));
+      const h=t2m(HOME);
+      L.push(I('snack',h,h+10,'free','Home, snack & change',''));
+      let t=h+10;
       if(kid==='MA'){
         const sub=A&&['Maths','English','Science','I&S'].includes(A.subject)?A.subject:(REV[wd]||'Science');
-        L.push(st('h1','16:00','16:35','Homework','Do what is due soonest first. Check ManageBac.'));
-        L.push(st('h2','16:40','17:00',A?'Assessment prep · '+esc(A.subject):'Revision · '+sub,A?aText:(sub==='I&S'?'Priority subject. ':'')+revTask(sub,s)));
+        L.push(st('h1',t,t+30,'Homework','Do what is due soonest first. Check ManageBac.'));t+=30;
+        L.push(st('h2',t,t+15,A?'Assessment prep · '+esc(A.subject):'Revision · '+sub,A?aText:(sub==='I&S'?'Priority subject. ':'')+revTask(sub,s)));t+=15;
       } else {
-        L.push(st('h1','16:00','16:30','Homework / reading','Read to a parent if there is no homework.'));
-        L.push(st('h2','16:35','17:00',A?'Practise for '+esc(A.subject):'Times tables & spelling',A?aText:pick(BANK.oaMaths.slice(0,4),s)));
+        L.push(st('h1',t,t+20,'Homework / reading','Read to a parent if there is no homework.'));t+=20;
+        L.push(st('h2',t,t+10,A?'Practise for '+esc(A.subject):'Times tables',A?aText:pick(BANK.oaMaths.slice(0,4),s)));t+=10;
       }
+      extraAt=t;outFrom=t+(extra||0);
     }
-    extraAt=t2m('17:00');outFrom=extraAt+(extra||0);
-    L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Asr prayer',detail:''});
+    L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Asr prayer',detail:fri?'':'Prayed at school.'});
   }
   if(extra>0)L.push({id:'xs',start:extraAt,end:extraAt+extra,cat:'extra',title:'Extra study · '+extra+' min',detail:'Added because of yesterday\'s missed targets. Done before going out.',mins:extra});
-  const homeAt=night(L,s,kid);
+  const homeAt=night(L,s,kid,outFrom);
   if(outFrom<homeAt)L.push({id:'play',start:outFrom,end:homeAt,cat:'play',title:'Out & play',detail:(extra>0?'Starts later today because of extra study. ':'')+'In by '+(homeAt===t2m('18:00')?'6 pm':'8 pm')+'. Pray Maghrib'+(homeAt>t2m('19:30')?' and Isha':'')+' on time.'});
-  if(S.settings.trackFajr)L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
+  if(S.settings.trackFajr||mode==='school')L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
   if(fri)L.push({id:'p1',start:t2m('12:45'),end:t2m('13:30'),cat:'prayer',title:'Jumu\'ah at the mosque',detail:'Friday prayer, 12:45.'});
   else L.push({id:'p1',start:pt[1],end:pt[1]+10,cat:'prayer',title:'Dhuhr prayer',detail:mode==='school'?'Prayed at school.':''});
   L.push({id:'p3',start:pt[3],end:pt[3]+10,cat:'prayer',title:'Maghrib prayer',detail:''});
@@ -544,7 +552,7 @@ function rTT(){
   const keys=[...new Set(per.flat().map(keyOf))];
   const pos=k=>{if(k[0]!=='P')return +k;const it=per.flat().find(i=>keyOf(i)===k);return it.start;};
   keys.sort((a,b)=>pos(a)-pos(b));
-  let h=`<div class="card"><h2>${kid} · Term-time week</h2><p class="note">Mon–Thu: school, study 16:00–17:00, play until 6 pm. Friday: school until 11:30, mosque, lunch, rest, study until 17:00, play until 8 pm. School nights: in by 6, shower, grandparents called by 7:30, in bed by 8. Other nights: in by 8, bed at 10. Weekends follow the holiday routine. ${kid==='MA'?'I&amp;S gets the most time because it scored lowest.':''} Prayer times shown for 4–10 Jan 2027.</p></div>
+  let h=`<div class="card"><h2>${kid} · Term-time week</h2><p class="note">School days: up 5:30, leave 6:15. Home 5:00 pm Mon, 4:45 Tue & Wed, 5:30 Thu, then snack, study (MA 45 min, OA 30) and play until 6 if there's time. Friday: home 12:15, mosque, lunch, rest, study until 17:00, play until 8 pm. School nights: in by 6, shower, grandparents called by 7:30, in bed by 8. Other nights: in by 8, bed at 10. Weekends follow the holiday routine. ${kid==='MA'?'I&amp;S gets the most time because it scored lowest.':''} Prayer times shown for 4–10 Jan 2027.</p></div>
   <div class="card scroll"><table class="tt"><tr><th class="l">Time</th>${week.map(s=>`<th>${DAYS[pd(s).getDay()]}</th>`).join('')}</tr>`;
   keys.forEach(k=>{const isP=k[0]==='P',any=per.flat().find(i=>keyOf(i)===k);
     h+=`<tr><td class="l"><b>${isP?esc(any.title.replace(' prayer','').replace(', then go out','')):m2t(+k)}</b></td>`;
