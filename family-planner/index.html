@@ -120,6 +120,14 @@ footer{text-align:center;color:var(--grey);font-size:12px;margin-top:20px}
   <footer>Family Planner · MA &amp; OA</footer>
 </div>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="remind" role="alertdialog" aria-live="assertive" style="position:fixed;inset:0;background:rgba(27,45,78,.65);display:none;align-items:center;justify-content:center;z-index:80;padding:16px">
+  <div style="background:#fff;border-top:8px solid #DC2B3E;border-radius:16px;max-width:420px;width:100%;padding:22px;text-align:center;font-family:Arial,sans-serif">
+    <div id="remWhen" style="font-size:13px;font-weight:bold;letter-spacing:.05em;text-transform:uppercase;color:#DC2B3E"></div>
+    <div id="remTitle" style="font-size:24px;font-weight:bold;color:#8E1B2E;margin:10px 0 6px;line-height:1.2"></div>
+    <div id="remBody" style="font-size:15px;color:#1B2D4E;line-height:1.4"></div>
+    <button id="remOk" style="margin-top:18px;width:100%;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:bold;background:#DC2B3E;color:#fff">OK</button>
+  </div>
+</div>
 
 <script>
 {
@@ -212,9 +220,9 @@ function night(L,s,kid){
   const sch=dayMode(addD(s,1)).mode==='school';
   if(sch){
     L.push(I('home','18:00','18:05','routine','Home by 6 pm','School tomorrow, so in from playing by 6.'));
-    L.push(I('eshower','18:05','18:45','routine','Shower & get sorted','Pyjamas on, uniform out, bag packed.'));
-    L.push(I('dinner','18:45','19:15','free','Dinner',''));
-    L.push(I('gp','19:15','19:30','chore','Call grandparents','By 7:30 pm.'));
+    L.push(I('eshower','18:05','18:35','routine','Shower & get sorted','Pyjamas on, uniform out, bag packed.'));
+    L.push(I('dinner','18:35','19:00','free','Dinner',''));
+    L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
     if(kid==='MA')L.push(I('shoes','19:30','19:40','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
     L.push(I('wind',kid==='MA'?'19:40':'19:30','20:00','free','Wind down','Screen time allowed. Teeth brushed.'));
     L.push(I('bedtime','20:00','20:05','routine','In bed, ready to sleep by 8 pm',''));
@@ -222,9 +230,10 @@ function night(L,s,kid){
   }
   L.push(I('home','20:00','20:05','routine','Home on time (8 pm)',''));
   L.push(I('eshower','20:05','20:30','routine','Shower & change',''));
-  L.push(I('dinner','20:30','21:00','free','Dinner',''));
-  L.push(I('tidy','21:00','21:15','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
-  L.push(I('wind','21:15','22:00','free','Wind down','Screen time allowed. Teeth brushed.'));
+  L.push(I('gp','20:30','21:00','chore','Call grandparents','8:30–9:00 pm.'));
+  L.push(I('dinner','21:00','21:30','free','Dinner',''));
+  L.push(I('tidy','21:30','21:45','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
+  L.push(I('wind','21:45','22:00','free','Wind down','Screen time allowed. Teeth brushed.'));
   L.push(I('bedtime','22:00','22:05','routine','In bed by 10 pm',''));
   return t2m('20:00');
 }
@@ -432,7 +441,7 @@ function rDay(){
   const bc=dm.mode==='holiday'?'b-hol':dm.mode==='school'?'b-sch':'b-wk';
   const pct=r.target?Math.min(100,Math.round((r.studied+r.excused)/r.target*100)):0;
   let h='';
-  if(ro())h+=`<div class="bar-msg view">Live view. Parents tick tasks as they're done. Missed tasks and unfinished study add extra study time tomorrow.</div>`;
+  if(ro())h+=`<div class="bar-msg view">Live view. Parents tick tasks as they're done. Missed tasks and unfinished study add extra study time tomorrow.<br><button id="remBtn" style="margin-top:8px;border:0;border-radius:8px;padding:8px 12px;font-weight:bold;background:#1B2D4E;color:#fff">Turn on reminder sound &amp; alerts</button><span style="display:block;font-weight:normal;font-size:12px;margin-top:6px">Reminders pop up 5 minutes before each task and again when it starts, while this page is open.</span></div>`;
   h+=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous day">‹</button><div class="d"><b>${nice(cur)}</b><span class="badge ${bc}">${esc(dm.label)}</span>${isToday?'':'<br><button class="linkbtn" id="tod">Back to today</button>'}</div><button id="next" aria-label="Next day">›</button></div>
   <div class="prayers">${PNAMES.map((n,i)=>`<div>${fri&&i===1?'Jumu\'ah':n}<b>${fri&&i===1?'12:45':m2t(pt[i])}</b></div>`).join('')}</div></div>`;
   if(soon.length)h+=`<div class="bar-msg warn">Coming up: ${soon.map(a=>esc(a.subject+' '+a.type)+' · '+short(a.date)).join(' · ')}. Prep is built into the study blocks.</div>`;
@@ -658,6 +667,41 @@ function rSetup(){
   };
 }
 
+/* ================= reminders (view-only link) ================= */
+const VIEWER=()=>typeof ro==='function'?ro():(typeof readOnly!=='undefined'&&readOnly);
+let audioCtx=null;
+function beep(){try{if(!audioCtx)return;audioCtx.resume&&audioCtx.resume();[0,.5].forEach(t=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=880;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.25,audioCtx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+t+.4);o.start(audioCtx.currentTime+t);o.stop(audioCtx.currentTime+t+.4);});}catch(e){}}
+function showRem(when,title,body){
+  $('#remWhen').textContent=when;$('#remTitle').textContent=title;$('#remBody').textContent=body;
+  $('#remind').style.display='flex';beep();
+  try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(when+': '+title,{body});}catch(e){}
+}
+$('#remOk').onclick=()=>{$('#remind').style.display='none';};
+function enableRem(btn){
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume&&audioCtx.resume();}catch(e){}
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission();}catch(e){}
+  try{localStorage.setItem('fp_rem_on','1');}catch(e){}
+  if(btn)btn.textContent='Reminders on ✓';beep();
+}
+function remFired(k){try{return localStorage.getItem(k)==='1';}catch(e){return !!(window.__rem||{})[k];}}
+function remMark(k){try{localStorage.setItem(k,'1');}catch(e){(window.__rem=window.__rem||{})[k]=1;}}
+function checkRem(){
+  if(!VIEWER())return;
+  if(typeof loaded!=='undefined'&&!loaded)return;
+  const T=today(),nm=nowMin();
+  const items=buildDay(kid,T,extraFor(kid,T)).filter(i=>i.cat!=='free'&&!i.optional);
+  const by={};items.forEach(i=>{if(i.cat==='free')return;(by[i.start]=by[i.start]||[]).push(i);});
+  Object.keys(by).map(Number).forEach(st=>{
+    const g=by[st],names=g.map(i=>i.title.replace(', then go out','')).join(' + '),detail=g.map(i=>i.detail).filter(Boolean)[0]||'';
+    [['pre',st-5,'In 5 minutes · '+m2t(st)],['now',st,'Now · '+m2t(st)]].forEach(([ph,at,label])=>{
+      if(nm>=at&&nm<at+3){const k='fp_rem_'+kid+'_'+T+'_'+st+'_'+ph;if(!remFired(k)){remMark(k);showRem(label,(kidName?kidName(kid)+': ':'')+names,detail);}}
+    });
+  });
+}
+setInterval(checkRem,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRem();});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='remBtn')enableRem(e.target);});
+document.addEventListener('pointerdown',()=>{try{if(!audioCtx&&localStorage.getItem('fp_rem_on')==='1')audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}},{once:true});
 /* ================= boot ================= */
 if(!API||!KEY)rSetup();
 else{
