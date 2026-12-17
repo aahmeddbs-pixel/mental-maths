@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Planner · MA &amp; OA</title>
+<style>
+:root{--navy:#1B2D4E;--red:#DC2B3E;--maroon:#8E1B2E;--grey:#6b7280;--bg:#f4f6fa;--line:#d6dbe4;--ok:#1f8a4c;--okbg:#e3f5ea;--no:#c62836;--nobg:#fde6e8;--warn:#b45309;--warnbg:#fff3dc;
+--routine:#0f8b8d;--chore:#d98a00;--study:#4b4fd6;--prayer:#1f8a4c;--play:#d6337a;--extra:#7b2fd0;--free:#9aa1b0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#1d2433;font-size:15px;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.wrap{max-width:860px;margin:0 auto;padding:16px 12px 40px}
+.head{background:#fff;border-top:6px solid var(--red);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);position:relative}
+.brand{display:flex;gap:14px;align-items:center;margin-top:20px}
+.brand h1{margin:0;color:var(--maroon);font-size:22px;line-height:1.15}
+.brand h1 small{display:block;color:var(--navy);font-size:14px;font-weight:normal;margin-top:4px}
+.pill{position:absolute;top:12px;right:12px;font-size:12px;font-weight:bold;padding:5px 10px;border-radius:14px;background:var(--okbg);color:var(--ok)}
+.pill.busy{background:#eef1f7;color:var(--navy)}.pill.err{background:var(--nobg);color:var(--no)}.pill.view{background:var(--warnbg);color:var(--warn)}
+.lbl{display:block;font-size:12px;font-weight:bold;color:var(--navy);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+select,input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#f6f8fb;color:var(--navy);font-weight:bold;font-family:inherit}
+input{font-weight:normal}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0 12px;padding-bottom:2px}
+.tabs button{flex:0 0 auto;border:0;background:#fff;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:bold;color:var(--grey);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);font-family:inherit}
+.tabs button.on{background:var(--maroon);color:#fff}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h2{margin:0 0 10px;color:var(--maroon);font-size:18px}
+.datebar{display:flex;align-items:center;gap:8px}
+.datebar>button{border:1px solid var(--line);background:#fff;border-radius:10px;width:44px;height:44px;font-size:20px;color:var(--navy);cursor:pointer}
+.datebar .d{flex:1;text-align:center}.datebar .d b{display:block;font-size:18px;color:var(--maroon)}
+.badge{display:inline-block;font-size:11px;font-weight:bold;padding:3px 9px;border-radius:10px;margin-top:4px}
+.b-hol{background:var(--okbg);color:var(--ok)}.b-sch{background:#e8ecf6;color:var(--navy)}.b-wk{background:var(--warnbg);color:var(--warn)}
+.linkbtn{display:inline-block;font-size:12px;border:0;background:none;color:var(--red);font-weight:bold;cursor:pointer;padding:6px}
+.prayers{display:flex;justify-content:space-between;margin-top:12px;font-size:11px;color:var(--grey);text-align:center;text-transform:uppercase;letter-spacing:.03em}
+.prayers b{display:block;color:var(--navy);font-size:14px;letter-spacing:0}
+.tgt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.tgt div{background:#f6f8fb;border-radius:10px;padding:10px 4px;font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.03em}
+.tgt b{display:block;font-size:22px;color:var(--navy);letter-spacing:0;text-transform:none}
+.prog{height:10px;background:#e8ecf3;border-radius:6px;overflow:hidden;margin:12px 0 4px}
+.prog i{display:block;height:100%;border-radius:6px;transition:width .3s}
+.why{font-size:13px;margin-top:6px;line-height:1.4}
+.row{display:flex;gap:10px;align-items:stretch;padding:11px 0;border-bottom:1px solid #eef1f6}
+.row:last-child{border-bottom:0}
+.row .t{width:50px;flex:0 0 50px;font-size:13px;font-weight:bold;color:var(--navy);padding-top:2px}
+.row .t small{display:block;font-weight:normal;font-size:11px;color:var(--grey)}
+.row .bar{width:5px;border-radius:3px;flex:0 0 5px}
+.row .c{flex:1}
+.row .c b{font-size:15px;color:#1d2433}
+.tag{font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;margin-left:5px}
+.row .c p{margin:3px 0 0;font-size:13px;color:var(--grey);line-height:1.35}
+.row.now{background:#fff8e6;border-radius:10px;margin:0 -8px;padding:11px 8px}
+.row.miss{background:var(--nobg);border-radius:10px;margin:0 -8px;padding:11px 8px}
+.row.miss .t{color:var(--no)}
+.flag{display:inline-block;margin-top:5px;font-size:12px;font-weight:bold;color:var(--no)}
+.chk{flex:0 0 48px;width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:20px;font-weight:bold;cursor:pointer;color:#fff;align-self:center;font-family:inherit}
+.chk.done{background:var(--ok);border-color:var(--ok)}
+.chk.part{background:var(--warn);border-color:var(--warn);font-size:12px}
+.chk.exc{background:var(--free);border-color:var(--free);font-size:11px}
+.chk.x{color:var(--no);border-color:#f0b5bb}
+.chk[disabled]{cursor:default}
+.ph{flex:0 0 48px}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;background:var(--red);color:#fff;cursor:pointer;font-family:inherit}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn+.btn{margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12px;color:var(--grey)}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.note{font-size:13px;color:var(--grey);line-height:1.5}
+.bar-msg{border-radius:10px;padding:12px 14px;font-size:14px;font-weight:bold;margin-bottom:12px;line-height:1.4}
+.bar-msg.warn{background:var(--warnbg);color:var(--warn)}.bar-msg.view{background:#e8ecf6;color:var(--navy)}.bar-msg.err{background:var(--nobg);color:var(--no)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid #e3e7ef;padding:6px 4px;text-align:center;vertical-align:top}
+th{background:#f6f8fb;font-size:11px;color:var(--navy)}
+td.l,th.l{text-align:left}
+.scroll{overflow-x:auto}
+.cell-ok{background:var(--okbg);color:var(--ok);font-weight:bold}.cell-mid{background:var(--warnbg);color:var(--warn);font-weight:bold}.cell-bad{background:var(--nobg);color:var(--no);font-weight:bold}
+.bars{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:6px}
+.bars div{flex:1;text-align:center;font-size:11px;color:var(--grey)}
+.bars i{display:block;margin:0 auto 4px;width:70%;border-radius:6px 6px 0 0}
+.tt td{font-size:11px;line-height:1.3}
+.tt td.s{background:#eef0ff}.tt td.p{background:var(--okbg)}.tt td.c{background:var(--warnbg)}.tt td.y{background:#fde7f0}.tt td.r{background:#e3f4f4}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.list .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eef1f6;font-size:14px}
+.list .it button{border:0;background:var(--nobg);color:var(--no);border-radius:8px;padding:8px 10px;font-weight:bold;font-family:inherit}
+.modal{position:fixed;inset:0;background:rgba(27,45,78,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px;border-top:6px solid var(--red)}
+.sheet h2{margin:0 0 4px;font-size:19px;color:var(--maroon)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.opts button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 4px;font-weight:bold;font-size:14px;color:var(--navy);cursor:pointer;font-family:inherit}
+.sum h3{font-size:14px;margin:14px 0 6px}
+.sum ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55}
+.ok{color:var(--ok)}.bad{color:var(--no)}
+.copyrow{display:flex;gap:8px;margin-top:6px}
+.copyrow input{font-size:13px;background:#f6f8fb}
+.copyrow button{flex:0 0 auto;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:bold;padding:0 14px;font-family:inherit}
+ol.steps{padding-left:20px;line-height:1.6;font-size:14px;color:#1d2433}
+footer{text-align:center;color:var(--grey);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <span class="pill busy" id="pill">Loading…</span>
+    <div class="brand">
+      <svg width="58" height="58" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="6"><circle cx="28" cy="40" r="20" stroke="#DC2B3E"/><circle cx="50" cy="26" r="20" stroke="#DC2B3E"/><circle cx="72" cy="40" r="20" stroke="#DC2B3E"/><circle cx="50" cy="66" r="20" stroke="#8a8f99"/></g></svg>
+      <h1>Family Planner<small>Daily routine, prayers &amp; study</small></h1>
+    </div>
+    <div id="kidwrap"><label class="lbl" for="kidsel">Child</label>
+    <select id="kidsel"><option value="MA">MA · Grade 7 · MYP 2</option><option value="OA">OA · Grade 3 · PYP</option></select></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-v="day" class="on">Today</button>
+    <button data-v="week">Week</button>
+    <button data-v="tt">Timetable</button>
+    <button data-v="as">Assessments</button>
+    <button data-v="set" id="setbtn">Settings</button>
+  </div>
+  <div id="view"></div>
+  <footer>Family Planner · MA &amp; OA</footer>
+</div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+/* ================= link, role, state ================= */
+const Q=new URLSearchParams(location.search);
+const AID=(Q.get('a')||'').replace(/[^A-Za-z0-9_-]/g,'');
+const KEY=(Q.get('k')||'').replace(/[^A-Za-z0-9]/g,'');
+const API=AID?'https://script.google.com/macros/s/'+AID+'/exec':'';
+const PAGE=location.origin+location.pathname;
+const DEF={extraChore:10,extraPrayer:10,capMA:60,capOA:30,trackFajr:false};
+let S={days:{},assess:{},settings:Object.assign({},DEF),overrides:{}};
+let role=null,rev='',loaded=false,lastSync=0,busyWrites=0;
+const ro=()=>role!=='edit';
+const $=q=>document.querySelector(q);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= dates ================= */
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c);};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d);};
+const dnum=s=>{const[a,b,c]=s.split('-').map(Number);return Math.floor(Date.UTC(a,b-1,c)/864e5);};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYSL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const nice=s=>{const d=pd(s);return DAYSL[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();};
+const short=s=>{const d=pd(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];};
+const today=()=>ds(new Date());
+const m2t=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const t2m=t=>{const[a,b]=t.split(':').map(Number);return a*60+b;};
+const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes();};
+
+/* ================= SISD calendar 2026-27 ================= */
+const BREAKS=[['2026-10-10','2026-10-18','Mid-term break'],['2026-12-12','2027-01-03','Winter break'],['2027-04-03','2027-04-11','Spring break'],['2027-07-03','2027-08-29','Summer holiday']];
+const TERMS=[['2026-08-31','2026-12-11','Term 1'],['2027-01-04','2027-04-02','Term 2'],['2027-04-12','2027-07-02','Term 3']];
+function dayMode(s){
+  const o=S.overrides[s],wd=pd(s).getDay();
+  if(o==='holiday')return{mode:'holiday',label:'Day off (set by parent)'};
+  if(o==='school')return{mode:'school',label:'School day (set by parent)'};
+  const b=BREAKS.find(x=>s>=x[0]&&s<=x[1]);if(b)return{mode:'holiday',label:b[2]};
+  const t=TERMS.find(x=>s>=x[0]&&s<=x[1]);
+  if(wd===0||wd===6)return{mode:'weekend',label:'Weekend'+(t?' · '+t[2]:'')};
+  return{mode:'school',label:(t?t[2]:'School')+(wd===5?' · Friday (school until 11:30)':' · school day')};
+}
+
+/* ================= Dubai prayer times ================= */
+const DEC={1:'05:25 12:11 15:09 17:32 18:50',2:'05:26 12:11 15:09 17:32 18:50',3:'05:26 12:11 15:10 17:32 18:50',4:'05:27 12:12 15:10 17:32 18:51',5:'05:28 12:12 15:10 17:32 18:51',6:'05:28 12:13 15:10 17:33 18:51',7:'05:29 12:13 15:10 17:33 18:51',8:'05:29 12:14 15:11 17:33 18:52',9:'05:30 12:14 15:11 17:33 18:52',10:'05:31 12:14 15:11 17:33 18:52',11:'05:31 12:15 15:12 17:34 18:53',12:'05:32 12:15 15:12 17:34 18:53',13:'05:32 12:16 15:12 17:34 18:53',14:'05:33 12:16 15:13 17:35 18:54',15:'05:34 12:17 15:13 17:35 18:54',16:'05:34 12:17 15:13 17:36 18:54',17:'05:35 12:18 15:14 17:36 18:55',18:'05:35 12:18 15:14 17:36 18:55',19:'05:36 12:19 15:15 17:37 18:56',20:'05:36 12:19 15:15 17:37 18:56',21:'05:37 12:20 15:16 17:38 18:57',22:'05:37 12:20 15:16 17:38 18:57',23:'05:38 12:21 15:17 17:39 18:58',24:'05:38 12:21 15:17 17:39 18:58',25:'05:39 12:22 15:18 17:40 18:59',26:'05:39 12:22 15:18 17:40 18:59',27:'05:40 12:23 15:19 17:41 19:00',28:'05:40 12:23 15:20 17:42 19:01',29:'05:41 12:24 15:20 17:42 19:01',30:'05:41 12:24 15:21 17:43 19:02',31:'05:41 12:25 15:21 17:44 19:02'};
+const PT={};
+function prayerTimes(s){
+  if(PT[s])return PT[s];
+  const[y,m,d]=s.split('-').map(Number);
+  if(y===2026&&m===12&&DEC[d])return PT[s]=DEC[d].split(' ').map(t2m);
+  const lat=25.2048,lng=55.2708,tz=4,D2R=Math.PI/180,R2D=180/Math.PI;
+  const jd=Date.UTC(y,m-1,d)/864e5+2440587.5-lng/360;
+  const sun=j=>{const D=j-2451545;const g=(357.529+.98560028*D)%360,q=(280.459+.98564736*D)%360;
+    const L=(q+1.915*Math.sin(g*D2R)+.02*Math.sin(2*g*D2R))%360,e=23.439-3.6e-7*D;
+    const RA=Math.atan2(Math.cos(e*D2R)*Math.sin(L*D2R),Math.cos(L*D2R))*R2D/15;
+    const decl=Math.asin(Math.sin(e*D2R)*Math.sin(L*D2R))*R2D;let E=q/15-((RA%24)+24)%24;E-=24*Math.round(E/24);return{decl,E};};
+  const noon=t=>12-sun(jd+t/24).E;
+  const T=(a,t,ccw)=>{const s2=sun(jd+t/24),n=noon(t);const x=(-Math.sin(a*D2R)-Math.sin(s2.decl*D2R)*Math.sin(lat*D2R))/(Math.cos(s2.decl*D2R)*Math.cos(lat*D2R));const v=Math.acos(x)*R2D/15;return n+(ccw?-v:v);};
+  const asrA=t=>{const s2=sun(jd+t/24);return -Math.atan(1/(1+Math.tan(Math.abs(lat-s2.decl)*D2R)))*R2D;};
+  const adj=h=>h+tz-lng/15;
+  const r=[adj(T(18.2,5,1)),adj(noon(12)),adj(T(asrA(13),13,0)),adj(T(.833,18,0)),adj(T(18.2,18,0))].map(h=>Math.round(h*60));
+  r[1]+=3;r[2]+=1;r[3]+=4;
+  return PT[s]=r;
+}
+const PNAMES=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
+
+/* ================= content ================= */
+const BANK={
+ maMaths:['Integers: all four operations with negative numbers (20 questions)','Fractions, decimals and percentages: convert between them','Order of operations (BIDMAS): 15 questions','Algebra: simplify expressions and collect like terms','Solve one- and two-step equations','Ratio and proportion word problems','Angles: on a line, in triangles, parallel lines','Area and perimeter of compound shapes','Mixed quiz, then correct every mistake in a different colour'],
+ maEng:['Read 20 pages, then write a one-paragraph summary','PEEL analytical paragraph about a short story','Vocabulary: 10 new words, each used in a sentence','Persuasive writing: plan and write a strong introduction','Grammar: commas, apostrophes and semicolons','Poetry: 3 language devices and their effect','Reading comprehension: inference questions with evidence','300-word narrative with a gripping opening'],
+ maSci:['Cells: label plant and animal cells, then compare them','Particle model: states of matter and changes of state','Forces: balanced and unbalanced, draw force diagrams','Separating mixtures: filtration, evaporation, chromatography','Acids and alkalis: the pH scale and indicators','Scientific method: hypothesis plus IV, DV and control variables','Energy stores and transfers','Graph skills: plot a line graph and describe the trend'],
+ maIS:['Criterion A (Knowing): 12 flashcards of key terms from your unit','Criterion B (Investigating): research question and action plan','Criterion C (Communicating): intro, evidence, conclusion and sources','Criterion D (Thinking critically): origin, purpose, value and limitation of a source','Map skills: latitude, longitude, scale and compass','Causes and consequences: cause-effect chain for one event','Perspectives: compare two viewpoints on one issue in a table','Redo an earlier I&S assessment question using teacher feedback','Timeline: order 10 events and explain one turning point'],
+ maChore:['Fold and put away your laundry','Help cook or prepare a meal','Take out the rubbish and recycling','Water the plants and tidy the balcony','Vacuum your room','Wipe the kitchen table and counters','Organise your desk and school bag'],
+ oaMaths:['Times tables: 2, 5 and 10','Times tables: 3 and 4','Times tables: 6 and 7','Times tables: 8 and 9','3-digit addition and subtraction with regrouping','Place value up to 1,000','Telling the time to 5 minutes','Money: add prices and work out change','Fractions: halves, quarters and thirds','Two-step word problems','Measuring: cm, m, g and kg'],
+ oaWrite:['Write 5 sentences about yesterday','Describe a favourite place using your 5 senses','Short story: beginning, middle and end','Letter to a family member','Spelling: 10 words, each in a sentence','Instructions for making a sandwich'],
+ oaInq:['Draw and label the parts of a plant','Poster about saving water','Build something from recycled materials','5 facts about an animal you like','Draw a map of your home','Float or sink experiment with 6 objects'],
+ oaChore:['Set the table','Sort and pair the socks','Water the plants','Wipe the dining table','Put shoes neatly away','Fill everyone\'s water bottles','Tidy the bookshelf']
+};
+const pick=(a,s,o=0)=>a[(dnum(s)+o)%a.length];
+const REV={1:'Maths',2:'I&S',3:'English',4:'I&S'};
+const revTask=(sub,s)=>({Maths:pick(BANK.maMaths,s),English:pick(BANK.maEng,s),Science:pick(BANK.maSci,s),'I&S':pick(BANK.maIS,s)}[sub]||'Review class notes for '+sub);
+
+/* ================= routines ================= */
+function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
+const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
+function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
+function night(L,s){
+  const sch=dayMode(addD(s,1)).mode==='school';
+  L.push(I('home','20:00','20:05','routine','Home on time (8 pm)',''));
+  L.push(I('eshower','20:05','20:30','routine','Shower & change',''));
+  L.push(I('dinner','20:30','21:00','free','Dinner',''));
+  L.push(I('tidy','21:00','21:15','chore',sch?'Tidy up & pack school bag':'Tidy up',sch?'Uniform out, bag packed, room tidy.':'Room tidy, help clear the kitchen.'));
+  L.push(I('wind','21:15',sch?'21:30':'22:00','free','Wind down','No screens. Read, chat, get ready for bed.'));
+  L.push(I('bedtime',sch?'21:30':'22:00',sch?'21:35':'22:05','routine',sch?'In bed by 9:30 pm':'In bed by 10 pm',sch?'School tomorrow.':''));
+}
+function buildDay(kid,s,extra){
+  const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
+  const aText=A?esc(A.subject+' '+A.type+' on '+short(A.date)+(A.notes?' ('+A.notes+')':'')):'';
+  const pt=prayerTimes(s);let outFrom,extraAt;
+  if(mode==='holiday'||mode==='weekend'){
+    L.push(I('bed','08:00','08:30','routine','Wake up & make your bed','Up by 8:30 at the latest.'));
+    L.push(I('shower','08:30','09:00','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
+    L.push(I('bfast','09:00','09:30','routine','Breakfast, then clear your plate',''));
+    L.push(I('mchore','09:30','10:00','chore','Morning chore & desk ready',kid==='MA'?pick(BANK.maChore,s):pick(BANK.oaChore,s)));
+    if(kid==='MA'){
+      const even=dnum(s)%2===0;
+      L.push(st('s1','10:00','11:00','Study 1 · '+(even?'Maths':'Science'),(even?pick(BANK.maMaths,s):pick(BANK.maSci,s))+'. 5-minute stretch halfway.'));
+      L.push(st('s2','11:00','12:00','Study 2 · '+(even?'English':'Maths'),(even?pick(BANK.maEng,s):pick(BANK.maMaths,s,4))+'. 5-minute stretch halfway.'));
+    } else {
+      L.push(st('s1','10:00','10:30','Reading','Read aloud, then tell a parent 3 things that happened.'));
+      L.push(st('s2','10:30','11:00','Writing',pick(BANK.oaWrite,s)));
+      L.push(st('s3','11:00','11:30','Maths',pick(BANK.oaMaths,s)));
+      L.push(st('s4','11:30','12:00',A?'Practise for '+esc(A.subject):'Explore & create',A?aText:pick(BANK.oaInq,s)));
+    }
+    if(fri){
+      L.push(I('ready','12:00','12:30','routine','Get ready for the mosque',''));
+      L.push(I('lunch','13:30','14:00','chore','Lunch & clear your plate',''));
+      L.push(I('online','14:00','14:30','play','Online play','Shorter today because of Jumu\'ah.'));
+    } else {
+      L.push(I('online1','12:00','13:00','play','Online play','Stop and pray Dhuhr on time, then carry on.'));
+      L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
+      L.push(I('online2','13:30','14:30','play','Online play',''));
+    }
+    if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?'Assessment prep: '+aText:'Priority subject. '+pick(BANK.maIS,s)));
+    else{L.push(st('s5','14:30','15:00','Times tables & maths games',pick(BANK.oaMaths.slice(0,4),s,1)));L.push(st('s6','15:00','15:30','Spelling & reading','Learn 5 spellings, then read for 15 minutes.'));}
+    const asrAt=Math.max(pt[2],t2m('15:30'));
+    L.push({id:'p2',start:asrAt,end:asrAt+10,cat:'prayer',title:extra>0?'Pray Asr':'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'.'});
+    extraAt=asrAt+10;outFrom=extraAt+(extra||0);
+  } else {
+    L.push(I('bed','06:30','06:45','routine','Wake up & make your bed',''));
+    L.push(I('shower','06:45','07:05','routine','Wash & put on uniform',''));
+    L.push(I('bfast','07:05','07:25','routine','Breakfast & bag check','PE kit, homework, laptop charged.'));
+    L.push(I('school','07:30',fri?'11:30':'15:15','free','At school',fri?'Friday: school finishes at 11:30.':''));
+    if(fri){
+      L.push(I('ready','11:30','12:15','routine','Home, wash & get ready for mosque',''));
+      L.push(I('lunch','13:30','14:15','chore','Lunch & clear your plate',''));
+      L.push(I('rest','14:15','15:00','free','Rest',''));
+      if(kid==='MA'){
+        L.push(st('f1','15:00','15:45','Homework','Do what is due soonest first. Check ManageBac.'));
+        L.push(st('f2','15:55','16:30',A?'Assessment prep':'Weekly I&S review',A?aText:'Priority subject. '+pick(BANK.maIS,s)));
+        L.push(st('f3','16:30','17:00','Reading','Read your book for 30 minutes.'));
+      } else {
+        L.push(st('f1','15:00','15:30','Homework / reading',''));
+        L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?aText:pick(BANK.oaMaths,s)));
+        L.push(I('ff','16:15','17:00','free','Free time',''));
+      }
+    } else {
+      L.push(I('snack','15:30','16:00','free','Home, snack & rest',''));
+      if(kid==='MA'){
+        const sub=A&&['Maths','English','Science','I&S'].includes(A.subject)?A.subject:(REV[wd]||'Science');
+        L.push(st('h1','16:00','16:35','Homework','Do what is due soonest first. Check ManageBac.'));
+        L.push(st('h2','16:40','17:00',A?'Assessment prep · '+esc(A.subject):'Revision · '+sub,A?aText:(sub==='I&S'?'Priority subject. ':'')+revTask(sub,s)));
+      } else {
+        L.push(st('h1','16:00','16:30','Homework / reading','Read to a parent if there is no homework.'));
+        L.push(st('h2','16:35','17:00',A?'Practise for '+esc(A.subject):'Times tables & spelling',A?aText:pick(BANK.oaMaths.slice(0,4),s)));
+      }
+    }
+    extraAt=t2m('17:00');outFrom=extraAt+(extra||0);
+    L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Asr prayer',detail:''});
+  }
+  if(extra>0)L.push({id:'xs',start:extraAt,end:extraAt+extra,cat:'extra',title:'Extra study · '+extra+' min',detail:'Added because of yesterday\'s missed targets. Done before going out.',mins:extra});
+  L.push({id:'play',start:outFrom,end:t2m('20:00'),cat:'play',title:'Out & play',detail:(extra>0?'Starts later today because of extra study. ':'')+'Pray Maghrib and Isha on time.'});
+  night(L,s);
+  if(S.settings.trackFajr)L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
+  if(fri)L.push({id:'p1',start:t2m('12:45'),end:t2m('13:30'),cat:'prayer',title:'Jumu\'ah at the mosque',detail:'Friday prayer, 12:45.'});
+  else L.push({id:'p1',start:pt[1],end:pt[1]+10,cat:'prayer',title:'Dhuhr prayer',detail:mode==='school'?'Prayed at school.':''});
+  L.push({id:'p3',start:pt[3],end:pt[3]+10,cat:'prayer',title:'Maghrib prayer',detail:''});
+  L.push({id:'p4',start:pt[4],end:pt[4]+10,cat:'prayer',title:'Isha prayer',detail:''});
+  L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
+  return L;
+}
+
+/* ================= consequences ================= */
+const TRACK=['routine','chore','study','prayer','extra'];
+const dayKey=(kid,s)=>kid+'_'+s;
+const stat=(kid,s)=>(S.days[dayKey(kid,s)]||{}).st||{};
+const hasRec=(kid,s)=>Object.keys(stat(kid,s)).length>0;
+function extraFor(kid,s,depth=0){const prev=addD(s,-1);if(depth>45||!hasRec(kid,prev)||prev>=today())return 0;return evalDay(kid,prev,depth+1).extraTomorrow;}
+function evalDay(kid,s,depth=0,uptoNow){
+  const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
+  const r={items,extra,target:0,studied:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0};
+  items.forEach(it=>{
+    if(!TRACK.includes(it.cat))return;
+    const v=stt[it.id],isStudy=it.cat==='study'||it.cat==='extra',due=!uptoNow||it.end<=nm;
+    if(isStudy){r.target+=it.mins;
+      if(v==='done'){r.studied+=it.mins;r.met.push(it);}
+      else if(v==='exc'){r.excused+=it.mins;r.exc.push(it);}
+      else if(typeof v==='number'){r.studied+=v;(v>=it.mins?r.met:r.missed).push(Object.assign({},it,{got:v}));}
+      else (due?r.missed:r.pending).push(it);
+    } else {
+      if(v==='done')r.met.push(it);else if(v==='exc')r.exc.push(it);
+      else if(due){r.missed.push(it);if(it.cat==='prayer')r.prayerMiss++;else r.choreMiss++;}
+      else r.pending.push(it);
+    }
+  });
+  const dueStudy=uptoNow?items.filter(i=>(i.cat==='study'||i.cat==='extra')&&i.end<=nm).reduce((a,b)=>a+b.mins,0):r.target;
+  r.short=Math.max(0,dueStudy-r.studied-r.excused);
+  const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
+  r.raw=r.short+r.choreMiss*S.settings.extraChore+r.prayerMiss*S.settings.extraPrayer;
+  r.extraTomorrow=Math.min(cap,r.raw);
+  r.targetMet=r.studied+r.excused>=r.target;
+  return r;
+}
+
+/* ================= server ================= */
+function pill(t,c){const p=$('#pill');p.textContent=t;p.className='pill '+(c||'');}
+function syncPill(){if(!loaded)return;if(busyWrites)pill('Saving…','busy');else if(ro())pill('View only · '+(lastSync?new Date(lastSync).toTimeString().slice(0,5):''),'view');else pill('Saved ✓ '+(lastSync?new Date(lastSync).toTimeString().slice(0,5):''));}
+function post(body){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:KEY},body))}).then(r=>r.json());}
+function load(force){
+  const T=today(),from=addD(cur<T?cur:T,-50),to=addD(cur>T?cur:T,10);
+  const u=API+'?action=load&k='+encodeURIComponent(KEY)+'&from='+from+'&to='+to+'&rev='+(force?'':encodeURIComponent(rev))+'&n='+Date.now();
+  return fetch(u).then(r=>r.json()).then(r=>{
+    if(!r.ok){pill('Link not valid','err');role=null;$('#view').innerHTML=`<div class="bar-msg err">${esc(r.error||'This link is not valid.')} Ask a parent for the right link.</div>`;return;}
+    role=r.role;lastSync=Date.now();
+    if(!r.same&&!busyWrites){
+      const days={};Object.entries(r.days||{}).forEach(([k,v])=>{days[k]={st:Object.assign({},v.st||{})};});
+      S.days=days;S.assess=r.assess||{};
+      S.settings=Object.assign({},DEF,(r.cfg||{}).settings||{});S.overrides=Object.assign({},(r.cfg||{}).overrides||{});
+      rev=r.rev;
+      if(!loaded||!$('#modal').classList.contains('on'))render();
+    }
+    if(!loaded){loaded=true;render();}
+    syncPill();
+  }).catch(()=>{pill('Not connected','err');if(!loaded)$('#view').innerHTML='<div class="bar-msg err">Can\'t reach the planner right now. Check the internet connection and refresh.</div>';});
+}
+function save(body){
+  busyWrites++;syncPill();
+  return post(body).then(r=>{busyWrites--;if(!r.ok){pill('Not saved','err');alertBox(r.error||'Not saved.');return r;}rev='';lastSync=Date.now();syncPill();return r;})
+  .catch(()=>{busyWrites--;pill('Not saved','err');alertBox('Not saved: no connection. Try again.');});
+}
+
+/* ================= UI ================= */
+let kid='MA',view='day',cur=today();
+try{const k=localStorage.getItem('fp_kid');if(k==='MA'||k==='OA')kid=k;}catch(e){}
+$('#kidsel').value=kid;
+$('#kidsel').onchange=e=>{kid=e.target.value;try{localStorage.setItem('fp_kid',kid);}catch(x){}render();};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render(true);});
+const CATN={routine:'Routine',chore:'Chore',study:'Study',extra:'Extra study',prayer:'Prayer',play:'Play',free:'Free'};
+function render(top){
+  if(!API||!KEY)return rSetup();
+  if(!loaded)return;
+  $('#setbtn').style.display=ro()?'none':'';
+  if(ro()&&view==='set')view='day';
+  ({day:rDay,week:rWeek,tt:rTT,as:rAs,set:rSet})[view]();
+  if(top)window.scrollTo(0,0);
+}
+
+function rDay(){
+  const T=today(),isToday=cur===T,dm=dayMode(cur),r=evalDay(kid,cur,0,isToday),stt=stat(kid,cur),nm=nowMin();
+  const prev=addD(cur,-1),pr=hasRec(kid,prev)&&prev<T?evalDay(kid,prev):null,pt=prayerTimes(cur),soon=soonAssess(kid,cur),fri=pd(cur).getDay()===5;
+  const bc=dm.mode==='holiday'?'b-hol':dm.mode==='school'?'b-sch':'b-wk';
+  const pct=r.target?Math.min(100,Math.round((r.studied+r.excused)/r.target*100)):0;
+  let h='';
+  if(ro())h+=`<div class="bar-msg view">Live view. Parents tick tasks as they're done. Missed tasks and unfinished study add extra study time tomorrow.</div>`;
+  h+=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous day">‹</button><div class="d"><b>${nice(cur)}</b><span class="badge ${bc}">${esc(dm.label)}</span>${isToday?'':'<br><button class="linkbtn" id="tod">Back to today</button>'}</div><button id="next" aria-label="Next day">›</button></div>
+  <div class="prayers">${PNAMES.map((n,i)=>`<div>${fri&&i===1?'Jumu\'ah':n}<b>${fri&&i===1?'12:45':m2t(pt[i])}</b></div>`).join('')}</div></div>`;
+  if(soon.length)h+=`<div class="bar-msg warn">Coming up: ${soon.map(a=>esc(a.subject+' '+a.type)+' · '+short(a.date)).join(' · ')}. Prep is built into the study blocks.</div>`;
+  h+=`<div class="card"><h2>Study target</h2><div class="tgt"><div><b>${r.target}</b>min target</div><div><b>${r.studied}</b>min studied</div><div><b class="${r.targetMet?'ok':''}">${r.targetMet?'Met ✓':(r.target-r.studied-r.excused)}</b>${r.targetMet?'target':'min to go'}</div></div>
+  <div class="prog"><i style="width:${pct}%;background:${r.targetMet?'var(--ok)':'var(--study)'}"></i></div>
+  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.short?pr.short+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
+  ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.raw>r.extraTomorrow?' (capped)':''}`:' · nothing added to tomorrow'}.</div>`:''}</div><div class="card">`;
+  r.items.forEach(it=>{
+    const v=stt[it.id],tr=TRACK.includes(it.cat),isStudy=it.cat==='study'||it.cat==='extra',due=cur<T||(isToday&&nm>=it.end);
+    const miss=tr&&due&&(v===undefined||(typeof v==='number'&&v<it.mins));
+    const cls=miss?' miss':(isToday&&nm>=it.start&&nm<it.end?' now':'');
+    let btn='<div class="ph"></div>';
+    if(tr){let c='',t='';
+      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(typeof v==='number'){c='part';t=v+'′';}else if(miss&&ro()){c='x';t='✗';}
+      btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
+    const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):(it.cat==='prayer'?S.settings.extraPrayer:S.settings.extraChore)} min study tomorrow</span>`:'';
+    h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
+    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${flag}</div>${btn}</div>`;
+  });
+  h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
+  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study comes before going out.</p></div>
+  <button class="btn" id="sum">End-of-day summary</button>`;
+  $('#view').innerHTML=h;
+  $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
+  if($('#tod'))$('#tod').onclick=()=>{cur=T;render(true);};
+  if(!ro())document.querySelectorAll('.chk').forEach(b=>b.onclick=()=>tap(b.dataset.id,r.items.find(i=>i.id===b.dataset.id)));
+  $('#sum').onclick=summary;
+}
+function maybeReload(){if(dnum(today())-dnum(cur)>45)load(true);}
+function setVal(id,val){
+  const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
+  if(val===undefined)delete s2[id];else s2[id]=val;d.st=s2;render();
+  save({action:'saveDay',kid,date:cur,st:s2});
+}
+function tap(id,it){
+  const v=stat(kid,cur)[id];
+  if(it.cat==='study'||it.cat==='extra'){
+    const m=it.mins,opts=[m,Math.round(m*.75),Math.round(m/2),Math.round(m/4)];
+    $('#sheet').innerHTML=`<h2>${esc(it.title)}</h2><p class="note">How many of the ${m} minutes were studied?</p>
+    <div class="opts">${opts.map((o,i)=>`<button data-m="${o}">${i===0?'All '+o:o} min</button>`).join('')}<button data-m="0">0 min</button><button data-x="1">Excused</button></div>
+    <label class="lbl" for="cm">Other amount (minutes)</label><input id="cm" type="number" inputmode="numeric" min="0" max="${m}"><br><br>
+    <button class="btn" id="cmok">Save amount</button><button class="btn sec" id="clr">Clear</button><button class="btn sec" id="x">Cancel</button>`;
+    $('#modal').classList.add('on');
+    document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{closeM();if(b.dataset.x)setVal(id,'exc');else{const n=+b.dataset.m;setVal(id,n>=m?'done':n);}});
+    $('#cmok').onclick=()=>{const n=Math.max(0,Math.min(m,parseInt($('#cm').value,10)||0));closeM();setVal(id,n>=m?'done':n);};
+    $('#clr').onclick=()=>{closeM();setVal(id,undefined);};$('#x').onclick=closeM;return;
+  }
+  setVal(id,!v?'done':v==='done'?'exc':undefined);
+}
+const closeM=()=>$('#modal').classList.remove('on');
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM();};
+function alertBox(t){$('#sheet').innerHTML=`<p>${esc(t)}</p><button class="btn" id="x">OK</button>`;$('#modal').classList.add('on');$('#x').onclick=closeM;}
+function copyBtn(btn,text){try{navigator.clipboard.writeText(text).then(()=>{btn.textContent='Copied ✓';},()=>{btn.textContent='Select & copy';});}catch(e){btn.textContent='Select & copy';}}
+
+function summary(){
+  const isToday=cur===today(),r=evalDay(kid,cur,0,isToday),li=(a,f)=>a.map(f).join('')||'<li>None</li>';
+  const txt=`${kid} · ${nice(cur)}\nStudy: ${r.studied}/${r.target} min${r.targetMet?' (target met)':''}\nNot met: ${r.missed.map(i=>i.title).join(', ')||'none'}\nExtra study tomorrow: ${r.extraTomorrow} min`;
+  $('#sheet').innerHTML=`<h2>${kid} · End of day</h2><div class="note">${nice(cur)}${isToday?' · so far':''}</div>
+  <div class="tgt" style="margin-top:10px"><div><b>${r.studied}/${r.target}</b>study min</div><div><b class="${r.missed.length?'bad':'ok'}">${r.missed.length}</b>not met</div><div><b class="${r.extraTomorrow?'bad':'ok'}">+${r.extraTomorrow}</b>min tomorrow</div></div>
+  <div class="sum"><h3 class="${r.targetMet?'ok':'bad'}">${r.targetMet?'✓ Study target met':'✗ Study target not met'}</h3>
+  <h3 class="ok">Met</h3><ul>${li(r.met,i=>`<li>${m2t(i.start)} ${esc(i.title)}${i.got!=null?' ('+i.got+' min)':''}</li>`)}</ul>
+  <h3 class="bad">Not met</h3><ul>${li(r.missed,i=>`<li>${m2t(i.start)} ${esc(i.title)}${i.got!=null?' (only '+i.got+' of '+i.mins+' min)':''}</li>`)}</ul>
+  ${r.exc.length?`<h3>Excused</h3><ul>${li(r.exc,i=>`<li>${esc(i.title)}</li>`)}</ul>`:''}
+  ${r.pending.length?`<h3>Still to come</h3><ul>${li(r.pending,i=>`<li>${m2t(i.start)} ${esc(i.title)}</li>`)}</ul>`:''}
+  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.short?r.short+' min study not done':'',r.choreMiss?r.choreMiss+' × '+S.settings.extraChore+' min for chores/routine':'',r.prayerMiss?r.prayerMiss+' × '+S.settings.extraPrayer+' min for prayers':''].filter(Boolean).join(' + ')}${r.raw>r.extraTomorrow?', capped':''}), done before going out.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
+  <button class="btn sec" id="copy">Copy summary to send</button><button class="btn sec" id="x">Back</button>`;
+  $('#modal').classList.add('on');$('#x').onclick=closeM;$('#copy').onclick=()=>copyBtn($('#copy'),txt);
+}
+
+function rWeek(){
+  const d=pd(cur),mon=addD(cur,-((d.getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(mon,i)),T=today();
+  const data=days.map(s=>{const r=evalDay(kid,s,0,s===T),stt=stat(kid,s);
+    const cnt=c=>{const its=r.items.filter(i=>c.includes(i.cat));return[its.filter(i=>stt[i.id]==='done'||stt[i.id]==='exc').length,its.length];};
+    return{s,r,rec:hasRec(kid,s),pr:cnt(['prayer']),ch:cnt(['chore','routine']),pct:r.target?Math.min(100,Math.round((r.studied+r.excused)/r.target*100)):0};});
+  const cell=([a,b])=>{if(!b)return'<td>–</td>';const q=a/b;return`<td class="${q>=1?'cell-ok':q>=.5?'cell-mid':'cell-bad'}">${a}/${b}</td>`;};
+  $('#view').innerHTML=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous week">‹</button><div class="d"><b>Week of ${short(mon)}</b><span class="note">${kid}</span></div><button id="next" aria-label="Next week">›</button></div></div>
+  <div class="card"><h2>Study target reached</h2><div class="bars">${data.map(o=>`<div><span style="font-weight:bold;color:var(--navy)">${o.rec||o.s<=T?o.pct+'%':''}</span><i style="height:${Math.max(4,o.pct)}px;background:${o.pct>=100?'var(--ok)':o.pct>=60?'var(--warn)':'var(--no)'}"></i>${DAYS[pd(o.s).getDay()]}</div>`).join('')}</div></div>
+  <div class="card scroll"><table><tr><th class="l">Area</th>${days.map(s=>`<th>${short(s).replace(' ','<br>')}</th>`).join('')}</tr>
+  <tr><td class="l"><b>Study minutes</b></td>${data.map(o=>`<td class="${o.r.targetMet?'cell-ok':o.rec?'cell-bad':''}">${o.r.studied}/${o.r.target}</td>`).join('')}</tr>
+  <tr><td class="l"><b>Prayers</b></td>${data.map(o=>cell(o.pr)).join('')}</tr>
+  <tr><td class="l"><b>Routine &amp; chores</b></td>${data.map(o=>cell(o.ch)).join('')}</tr>
+  <tr><td class="l"><b>Extra study that day</b></td>${data.map(o=>`<td>${o.r.extra?'<b class="bad">+'+o.r.extra+'</b>':'0'}</td>`).join('')}</tr>
+  <tr><td class="l">Day type</td>${data.map(o=>{const m=dayMode(o.s).mode;return`<td style="font-size:10px">${m==='holiday'?'Holiday':m==='school'?(pd(o.s).getDay()===5?'School (Fri)':'School'):'Weekend'}</td>`;}).join('')}</tr></table>
+  <p class="note">The target includes any extra study carried over. Days with nothing ticked are not counted.</p></div>`;
+  $('#prev').onclick=()=>{cur=addD(cur,-7);rWeek();maybeReload();};$('#next').onclick=()=>{cur=addD(cur,7);rWeek();};
+}
+
+function rTT(){
+  const cls={study:'s',prayer:'p',chore:'c',routine:'r',play:'y'};
+  const week=['2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08','2027-01-09','2027-01-10'];
+  const per=week.map(s=>buildDay(kid,s,0).filter(i=>i.cat!=='free'||i.id==='school'));
+  const keyOf=i=>i.cat==='prayer'?'P'+i.id:String(i.start);
+  const keys=[...new Set(per.flat().map(keyOf))];
+  const pos=k=>{if(k[0]!=='P')return +k;const it=per.flat().find(i=>keyOf(i)===k);return it.start;};
+  keys.sort((a,b)=>pos(a)-pos(b));
+  let h=`<div class="card"><h2>${kid} · Term-time week</h2><p class="note">Mon–Thu: school, study 16:00–17:00, play until 8 pm. Friday: school until 11:30, mosque, lunch, rest, study until 17:00, play until 8 pm. Weekends follow the holiday routine. ${kid==='MA'?'I&amp;S gets the most time because it scored lowest.':''} Prayer times shown for 4–10 Jan 2027.</p></div>
+  <div class="card scroll"><table class="tt"><tr><th class="l">Time</th>${week.map(s=>`<th>${DAYS[pd(s).getDay()]}</th>`).join('')}</tr>`;
+  keys.forEach(k=>{const isP=k[0]==='P',any=per.flat().find(i=>keyOf(i)===k);
+    h+=`<tr><td class="l"><b>${isP?esc(any.title.replace(' prayer','').replace(', then go out','')):m2t(+k)}</b></td>`;
+    per.forEach(list=>{const it=list.find(i=>keyOf(i)===k);h+=it?`<td class="${cls[it.cat]||''}">${isP?m2t(it.start):esc(it.title)+(it.mins?' ('+it.mins+')':'')}</td>`:'<td></td>';});
+    h+='</tr>';});
+  h+='</table></div>';
+  const hol=buildDay(kid,'2026-12-21',0),tot=hol.filter(i=>i.cat==='study').reduce((a,b)=>a+b.mins,0);
+  h+=`<div class="card"><h2>${kid} · Holiday day</h2><table class="tt"><tr><th class="l">Time</th><th class="l">Activity</th></tr>${hol.map(i=>`<tr><td class="l"><b>${m2t(i.start)}</b>${i.cat==='prayer'?'':'–'+m2t(i.end)}</td><td class="l ${cls[i.cat]||''}">${esc(i.title)}${i.mins?' ('+i.mins+' min)':''}</td></tr>`).join('')}</table>
+  <p class="note">Study: ${tot} min a day (10:00–12:00 and 14:30–15:30). Online play: 2 hours between 12:00 and 14:30. Prayer rows follow the real Dubai times.</p></div>
+  <div class="card"><h2>SISD calendar 2026–27</h2><table><tr><th class="l">Period</th><th class="l">Dates</th><th>Routine</th></tr>
+  ${[...TERMS.map(t=>[t[2],t[0],t[1],'School']),...BREAKS.map(b=>[b[2],b[0],b[1],'Holiday'])].sort((a,b)=>a[1]<b[1]?-1:1).map(x=>`<tr><td class="l"><b>${x[0]}</b></td><td class="l">${short(x[1])} ${x[1].slice(0,4)} – ${short(x[2])} ${x[2].slice(0,4)}</td><td>${x[3]}</td></tr>`).join('')}</table>
+  <p class="note">Mark Eid and other public holidays as days off in Settings.</p></div>`;
+  $('#view').innerHTML=h;
+}
+
+function rAs(){
+  const subs=kid==='MA'?['Maths','English','Science','I&S','Design','Language acquisition','Arts','PHE','Other']:['Maths','English','Unit of Inquiry','Arabic','Other'];
+  const list=Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid).sort((a,b)=>a.date<b.date?-1:1);
+  $('#view').innerHTML=(ro()?'':`<div class="card"><h2>Add an assessment for ${kid}</h2>
+  <div class="grid2"><div><label class="lbl" for="ad">Date</label><input type="date" id="ad" value="${cur}"></div><div><label class="lbl" for="asb">Subject</label><select id="asb">${subs.map(s=>`<option>${s}</option>`).join('')}</select></div></div>
+  <label class="lbl" for="aty">Type</label><select id="aty"><option>test</option><option>summative assessment</option><option>quiz</option><option>homework deadline</option><option>project deadline</option></select>
+  <label class="lbl" for="an">Notes (topic, criterion)</label><input id="an" maxlength="120"><br><br><button class="btn" id="add">Add</button>
+  <p class="note">For the 5 days before, a study block switches to prep for this subject.</p></div>`)+
+  `<div class="card list"><h2>${kid}'s assessments</h2>${list.map(a=>`<div class="it"><div><b>${short(a.date)}</b> · ${esc(a.subject)} ${esc(a.type)}${a.notes?`<br><span class="note">${esc(a.notes)}</span>`:''}</div>${ro()?'':`<button data-i="${esc(a.id)}">Remove</button>`}</div>`).join('')||'<p class="note">None added yet.</p>'}</div>`;
+  if(ro())return;
+  $('#add').onclick=()=>{const d=$('#ad').value;if(!d)return;const item={kid,date:d,subject:$('#asb').value,type:$('#aty').value,notes:$('#an').value.trim()};
+    $('#add').textContent='Adding…';save({action:'addAssess',item}).then(r=>{if(r&&r.ok){S.assess[r.id]=item;rAs();}});};
+  document.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{const id=b.dataset.i;delete S.assess[id];rAs();save({action:'delAssess',id});});
+}
+
+function rSet(){
+  const s=S.settings,ov=Object.entries(S.overrides).sort(),viewKeyNote=`<p class="note">Your two links were shown when you connected. If you've lost them, open your Apps Script project, choose <b>showMyLinks</b> at the top, press Run and open the Execution log.</p>`;
+  $('#view').innerHTML=`<div class="card"><h2>Extra study added the next day</h2>
+  <p class="note">Unfinished study minutes always carry over in full. On top of that:</p>
+  <div class="grid2"><div><label class="lbl" for="ec">Per missed chore</label><input type="number" id="ec" value="${s.extraChore}"></div><div><label class="lbl" for="ep">Per missed prayer</label><input type="number" id="ep" value="${s.extraPrayer}"></div>
+  <div><label class="lbl" for="cm1">Most extra · MA</label><input type="number" id="cm1" value="${s.capMA}"></div><div><label class="lbl" for="cm2">Most extra · OA</label><input type="number" id="cm2" value="${s.capOA}"></div></div>
+  <label class="note" style="display:block;margin-top:12px"><input type="checkbox" id="fj" style="width:auto" ${s.trackFajr?'checked':''}> Track Fajr too (it's before the 8:00 wake-up)</label><br>
+  <button class="btn" id="sv">Save</button></div>
+  <div class="card"><h2>Change a day's type</h2><p class="note">For Eid, in-service days, illness or travel.</p>
+  <div class="grid2"><div><label class="lbl" for="od">Date</label><input type="date" id="od" value="${cur}"></div><div><label class="lbl" for="om">Use</label><select id="om"><option value="holiday">Holiday routine</option><option value="school">School routine</option><option value="">Automatic</option></select></div></div><br><button class="btn sec" id="osv">Apply</button>
+  <div class="list">${ov.map(([d,m])=>`<div class="it"><div>${short(d)} ${d.slice(0,4)} → ${m==='holiday'?'Holiday':'School'}</div><button data-d="${d}">Remove</button></div>`).join('')}</div></div>
+  <div class="card"><h2>Links</h2><label class="lbl">This parents link (edit)</label><div class="copyrow"><input readonly value="${esc(location.href)}"><button id="cp1">Copy</button></div>${viewKeyNote}</div>`;
+  const cfg=()=>save({action:'saveCfg',settings:S.settings,overrides:S.overrides});
+  $('#sv').onclick=()=>{Object.assign(s,{extraChore:+$('#ec').value||0,extraPrayer:+$('#ep').value||0,capMA:+$('#cm1').value||0,capOA:+$('#cm2').value||0,trackFajr:$('#fj').checked});cfg().then(r=>{if(r&&r.ok)$('#sv').textContent='Saved ✓';});};
+  $('#osv').onclick=()=>{const d=$('#od').value,m=$('#om').value;if(!d)return;if(m)S.overrides[d]=m;else delete S.overrides[d];cfg();rSet();};
+  document.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{delete S.overrides[b.dataset.d];cfg();rSet();});
+  $('#cp1').onclick=()=>copyBtn($('#cp1'),location.href);
+}
+
+/* ================= first-time set-up ================= */
+function rSetup(){
+  $('#kidwrap').style.display='none';$('#tabs').style.display='none';
+  pill('Set-up','busy');
+  $('#view').innerHTML=`<div class="card"><h2>Connect the planner (one time)</h2>
+  <p class="note">This saves ticks so both parents can edit and the kids can watch live, with no sign-in for anyone. It uses a small script in your own Google account.</p>
+  <ol class="steps"><li>Go to <b>script.google.com</b> on a computer, signed in to your personal Google account, and click <b>New project</b>.</li>
+  <li>Delete what's in Code.gs and paste in the whole of <a href="https://github.com/aahmeddbs-pixel/mental-maths/blob/main/family-planner/FamilyPlanner.gs" target="_blank" rel="noopener">FamilyPlanner.gs</a> (use the copy button on that page). Click Save.</li>
+  <li><b>Deploy → New deployment</b> → cog → <b>Web app</b>. Execute as <b>Me</b>, Who has access <b>Anyone</b>. Click Deploy and allow access.</li>
+  <li>Copy the Web app URL (it ends in <b>/exec</b>) and paste it below.</li></ol>
+  <label class="lbl" for="wurl">Web app URL</label><input id="wurl" placeholder="https://script.google.com/macros/s/…/exec"><br><br>
+  <button class="btn" id="go">Connect</button><div id="res"></div></div>`;
+  $('#go').onclick=()=>{
+    const m=/\/macros\/s\/([A-Za-z0-9_-]+)\//.exec($('#wurl').value.trim()+'/');
+    if(!m){$('#res').innerHTML='<div class="bar-msg err" style="margin-top:12px">That doesn\'t look like a web app URL. It should contain /macros/s/ and end in /exec.</div>';return;}
+    const id=m[1];$('#go').textContent='Connecting…';
+    fetch('https://script.google.com/macros/s/'+id+'/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'setup'})}).then(r=>r.json()).then(r=>{
+      $('#go').textContent='Connect';
+      if(r.ok){
+        const e=PAGE+'?a='+id+'&k='+r.edit,v=PAGE+'?a='+id+'&k='+r.view;
+        $('#res').innerHTML=`<div class="bar-msg warn" style="margin-top:14px">Connected. Save these two links now (bookmark them or send them to yourself).</div>
+        <label class="lbl">Parents link · can tick and edit</label><div class="copyrow"><input readonly value="${esc(e)}"><button id="c1">Copy</button></div>
+        <label class="lbl">Kids link · view only, updates live</label><div class="copyrow"><input readonly value="${esc(v)}"><button id="c2">Copy</button></div><br>
+        <a class="btn" style="text-align:center;text-decoration:none" href="${esc(e)}">Open the planner</a>`;
+        $('#c1').onclick=()=>copyBtn($('#c1'),e);$('#c2').onclick=()=>copyBtn($('#c2'),v);
+      } else if(r.error==='already'){
+        $('#res').innerHTML='<div class="bar-msg warn" style="margin-top:12px">This script is already connected. In the Apps Script project choose <b>showMyLinks</b> at the top, press Run, and open the Execution log to see your two links.</div>';
+      } else $('#res').innerHTML=`<div class="bar-msg err" style="margin-top:12px">${esc(r.error||'Could not connect.')}</div>`;
+    }).catch(()=>{$('#go').textContent='Connect';$('#res').innerHTML='<div class="bar-msg err" style="margin-top:12px">Could not reach the script. Check that "Who has access" is set to Anyone, then try again.</div>';});
+  };
+}
+
+/* ================= boot ================= */
+if(!API||!KEY)rSetup();
+else{
+  load(true);
+  setInterval(()=>{if(!document.hidden&&!busyWrites)load(false);},20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
+  setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on'))rDay();},60000);
+}
+}
+</script>
+</body>
+</html>
