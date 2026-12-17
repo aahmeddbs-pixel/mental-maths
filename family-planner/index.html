@@ -129,7 +129,7 @@ const AID=(Q.get('a')||'').replace(/[^A-Za-z0-9_-]/g,'');
 const KEY=(Q.get('k')||'').replace(/[^A-Za-z0-9]/g,'');
 const API=AID?'https://script.google.com/macros/s/'+AID+'/exec':'';
 const PAGE=location.origin+location.pathname;
-const DEF={extraChore:10,extraPrayer:10,capMA:60,capOA:30,trackFajr:false};
+const DEF={extraChore:10,extraPrayer:10,capMA:90,capOA:60,trackFajr:false};
 let S={days:{},assess:{},scores:{},settings:Object.assign({},DEF),overrides:{}};
 let role=null,rev='',loaded=false,lastSync=0,busyWrites=0;
 const ro=()=>role!=='edit';
@@ -215,7 +215,7 @@ function night(L,s,kid){
     L.push(I('eshower','18:05','18:45','routine','Shower & get sorted','Pyjamas on, uniform out, bag packed.'));
     L.push(I('dinner','18:45','19:15','free','Dinner',''));
     L.push(I('gp','19:15','19:30','chore','Call grandparents','By 7:30 pm.'));
-    if(kid==='MA')L.push(I('shoes','19:30','19:40','chore','Clean your school shoes','Before bedtime.'));
+    if(kid==='MA')L.push(I('shoes','19:30','19:40','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
     L.push(I('wind',kid==='MA'?'19:40':'19:30','20:00','free','Wind down','Screen time allowed. Teeth brushed.'));
     L.push(I('bedtime','20:00','20:05','routine','In bed, ready to sleep by 8 pm',''));
     return t2m('18:00');
@@ -223,7 +223,7 @@ function night(L,s,kid){
   L.push(I('home','20:00','20:05','routine','Home on time (8 pm)',''));
   L.push(I('eshower','20:05','20:30','routine','Shower & change',''));
   L.push(I('dinner','20:30','21:00','free','Dinner',''));
-  L.push(I('tidy','21:00','21:15','chore','Tidy up','Room tidy, help clear the kitchen.'));
+  L.push(I('tidy','21:00','21:15','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
   L.push(I('wind','21:15','22:00','free','Wind down','Screen time allowed. Teeth brushed.'));
   L.push(I('bedtime','22:00','22:05','routine','In bed by 10 pm',''));
   return t2m('20:00');
@@ -236,8 +236,8 @@ function buildDay(kid,s,extra){
     L.push(I('bed','08:00','08:30','routine','Wake up & make your bed','Up by 8:30 at the latest.'));
     L.push(I('shower','08:30','09:00','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
     L.push(I('bfast','09:00','09:30','routine','Breakfast, then clear your plate',''));
-    if(kid==='MA'){L.push(I('birds','09:30','09:40','chore','Bird food & water','Fresh seed and clean water.'));L.push(I('mchore','09:40','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
-    else L.push(I('mchore','09:30','10:00','chore','Morning chore & desk ready',pick(BANK.oaChore,s)));
+    if(kid==='MA'){L.push(I('birdf','09:30','09:35','chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','09:35','09:40','chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));L.push(I('mchore','09:40','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
+    else L.push(I('mchore','09:30','10:00','chore','Morning tidy-up chore & desk ready',pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     if(kid==='MA'){
       const even=dnum(s)%2===0;
       L.push(st('s1','10:00','11:00','Study 1 · '+(even?'Maths':'Science'),(even?pick(BANK.maMaths,s):pick(BANK.maSci,s))+'. 5-minute stretch halfway.'));
@@ -266,7 +266,7 @@ function buildDay(kid,s,extra){
     L.push(I('bed','06:30','06:45','routine','Wake up & make your bed',''));
     L.push(I('shower','06:45','07:05','routine','Wash & put on uniform',''));
     L.push(I('bfast','07:05','07:25','routine','Breakfast & bag check','PE kit, homework, laptop charged.'));
-    if(kid==='MA')L.push(I('birds','07:25','07:30','chore','Bird food & water','Fresh seed and clean water before school.'));
+    if(kid==='MA'){L.push(I('birdf','07:25','07:30','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','07:25','07:30','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
     L.push(I('school','07:30',fri?'11:30':'15:15','free','At school',fri?'Friday: school finishes at 11:30.':''));
     if(fri){
       L.push(I('ready','11:30','12:15','routine','Home, wash & get ready for mosque',''));
@@ -313,9 +313,30 @@ const dayKey=(kid,s)=>kid+'_'+s;
 const stat=(kid,s)=>(S.days[dayKey(kid,s)]||{}).st||{};
 const hasRec=(kid,s)=>Object.keys(stat(kid,s)).length>0;
 function extraFor(kid,s,depth=0){const prev=addD(s,-1);if(depth>45||!hasRec(kid,prev)||prev>=today())return 0;return evalDay(kid,prev,depth+1).extraTomorrow;}
+const penOf=it=>it.pen!=null?it.pen:(it.cat==='prayer'?+S.settings.extraPrayer:+S.settings.extraChore);
+function money(kid,s,uptoNow){
+  const r=evalDay(kid,s,0,uptoNow),stt=stat(kid,s),done=id=>stt[id]==='done';
+  const base=(r.missed.length===0&&r.targetMet)?1:0;
+  let bonus=0,bonusNeed='';
+  if(kid==='MA'){const shoes=r.items.some(i=>i.id==='shoes');bonus=(done('birdf')&&done('birdw')&&(!shoes||done('shoes')))?1:0;bonusNeed=shoes?'bird food, bird water and Dad\'s shoes':'bird food and bird water';}
+  return{aed:base+bonus,base,bonus,bonusNeed,max:kid==='MA'?2:1,r};
+}
+function moneyCard(T,isToday){
+  const max=kid==='MA'?2:1;
+  const rule=kid==='MA'?'1 AED for meeting every target, plus 1 AED for bird food and bird water (and Dad\'s shoes on school days).':'1 AED for meeting every target.';
+  if(cur>T)return`<div class="card"><h2>Pocket money</h2><p class="note">Up to ${max} AED a day. ${rule}</p></div>`;
+  const m=money(kid,cur,isToday),mon=addD(cur,-((pd(cur).getDay()+6)%7));
+  let wk=0;for(let d=mon;d<=cur;d=addD(d,1)){if(hasRec(kid,d)&&(d<T||(d===T&&!isToday)))wk+=money(kid,d,false).aed;}
+  const lost=m.r.missed.length>0,doneAll=!lost&&m.r.targetMet;
+  const baseTxt=doneAll?'✓ Every target met: 1 AED':lost?`✗ ${m.r.missed.length} target${m.r.missed.length>1?'s':''} missed: no daily dirham`:(isToday?'On track for 1 AED (keep going)':'✗ Study target not met: no daily dirham');
+  const bonTxt=kid==='MA'?(m.bonus?`✓ ${m.bonusNeed} done: +1 AED`:`${isToday?'Still to do':'✗ Not all done'}: ${m.bonusNeed} for +1 AED`):'';
+  const shown=isToday&&!doneAll&&!lost?m.bonus:m.aed;
+  return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b class="${m.aed?'ok':''}">${shown} AED</b>${isToday?'today so far':'this day'}</div><div><b>${max} AED</b>possible a day</div><div><b>${wk+(isToday?0:0)} AED</b>this week${isToday?' (before today)':''}</div></div>
+  <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<p class="note" style="margin-top:6px">${rule}</p></div>`;
+}
 function evalDay(kid,s,depth=0,uptoNow){
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
-  const r={items,extra,target:0,studied:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0};
+  const r={items,extra,target:0,studied:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0};
   items.forEach(it=>{
     if(!TRACK.includes(it.cat))return;
     const v=stt[it.id],isStudy=it.cat==='study'||it.cat==='extra',due=!uptoNow||it.end<=nm;
@@ -326,14 +347,14 @@ function evalDay(kid,s,depth=0,uptoNow){
       else (due?r.missed:r.pending).push(it);
     } else {
       if(v==='done')r.met.push(it);else if(v==='exc')r.exc.push(it);
-      else if(due){r.missed.push(it);if(it.cat==='prayer')r.prayerMiss++;else r.choreMiss++;}
+      else if(due){r.missed.push(it);const pn=penOf(it);r.penalty+=pn;if(it.cat==='prayer')r.prayerMiss++;else r.choreMiss++;}
       else r.pending.push(it);
     }
   });
   const dueStudy=uptoNow?items.filter(i=>(i.cat==='study'||i.cat==='extra')&&i.end<=nm).reduce((a,b)=>a+b.mins,0):r.target;
   r.short=Math.max(0,dueStudy-r.studied-r.excused);
   const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
-  r.raw=r.short+r.choreMiss*S.settings.extraChore+r.prayerMiss*S.settings.extraPrayer;
+  r.raw=r.short+r.penalty;
   r.extraTomorrow=Math.min(cap,r.raw);
   r.targetMet=r.studied+r.excused>=r.target;
   return r;
@@ -394,8 +415,8 @@ function rDay(){
   if(soon.length)h+=`<div class="bar-msg warn">Coming up: ${soon.map(a=>esc(a.subject+' '+a.type)+' · '+short(a.date)).join(' · ')}. Prep is built into the study blocks.</div>`;
   h+=`<div class="card"><h2>Study target</h2><div class="tgt"><div><b>${r.target}</b>min target</div><div><b>${r.studied}</b>min studied</div><div><b class="${r.targetMet?'ok':''}">${r.targetMet?'Met ✓':(r.target-r.studied-r.excused)}</b>${r.targetMet?'target':'min to go'}</div></div>
   <div class="prog"><i style="width:${pct}%;background:${r.targetMet?'var(--ok)':'var(--study)'}"></i></div>
-  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.short?pr.short+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
-  ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.raw>r.extraTomorrow?' (capped)':''}`:' · nothing added to tomorrow'}.</div>`:''}</div><div class="card">`;
+  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.short?pr.short+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
+  ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.raw>r.extraTomorrow?' (capped)':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}<div class="card">`;
   r.items.forEach(it=>{
     const v=stt[it.id],tr=TRACK.includes(it.cat),isStudy=it.cat==='study'||it.cat==='extra',due=cur<T||(isToday&&nm>=it.end);
     const miss=tr&&due&&(v===undefined||(typeof v==='number'&&v<it.mins));
@@ -404,12 +425,12 @@ function rDay(){
     if(tr){let c='',t='';
       if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(typeof v==='number'){c='part';t=v+'′';}else if(miss&&ro()){c='x';t='✗';}
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
-    const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):(it.cat==='prayer'?S.settings.extraPrayer:S.settings.extraChore)} min study tomorrow</span>`:'';
+    const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):penOf(it)} min study tomorrow</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
     <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${flag}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
-  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study comes before going out.</p></div>
+  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study comes before going out.</p></div>
   <button class="btn" id="sum">End-of-day summary</button>`;
   $('#view').innerHTML=h;
   $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
@@ -453,7 +474,7 @@ function summary(){
   <h3 class="bad">Not met</h3><ul>${li(r.missed,i=>`<li>${m2t(i.start)} ${esc(i.title)}${i.got!=null?' (only '+i.got+' of '+i.mins+' min)':''}</li>`)}</ul>
   ${r.exc.length?`<h3>Excused</h3><ul>${li(r.exc,i=>`<li>${esc(i.title)}</li>`)}</ul>`:''}
   ${r.pending.length?`<h3>Still to come</h3><ul>${li(r.pending,i=>`<li>${m2t(i.start)} ${esc(i.title)}</li>`)}</ul>`:''}
-  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.short?r.short+' min study not done':'',r.choreMiss?r.choreMiss+' × '+S.settings.extraChore+' min for chores/routine':'',r.prayerMiss?r.prayerMiss+' × '+S.settings.extraPrayer+' min for prayers':''].filter(Boolean).join(' + ')}${r.raw>r.extraTomorrow?', capped':''}), done before going out.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
+  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.short?r.short+' min study not done':'',r.penalty?r.penalty+' min for missed tasks ('+r.missed.filter(i=>i.cat!=='study'&&i.cat!=='extra').map(i=>i.title+' '+penOf(i)).join(', ')+')':''].filter(Boolean).join(' + ')}${r.raw>r.extraTomorrow?', capped':''}), done before going out.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
   <button class="btn sec" id="copy">Copy summary to send</button><button class="btn sec" id="x">Back</button>`;
   $('#modal').classList.add('on');$('#x').onclick=closeM;$('#copy').onclick=()=>copyBtn($('#copy'),txt);
 }
@@ -470,6 +491,7 @@ function rWeek(){
   <tr><td class="l"><b>Study minutes</b></td>${data.map(o=>`<td class="${o.r.targetMet?'cell-ok':o.rec?'cell-bad':''}">${o.r.studied}/${o.r.target}</td>`).join('')}</tr>
   <tr><td class="l"><b>Prayers</b></td>${data.map(o=>cell(o.pr)).join('')}</tr>
   <tr><td class="l"><b>Routine &amp; chores</b></td>${data.map(o=>cell(o.ch)).join('')}</tr>
+  <tr><td class="l"><b>Pocket money (AED)</b></td>${days.map(d=>{if(!hasRec(kid,d)||d>today())return'<td>–</td>';const m=money(kid,d,d===today());return`<td class="${m.aed?'cell-ok':'cell-bad'}">${m.aed}</td>`;}).join('')}</tr>
   <tr><td class="l"><b>Extra study that day</b></td>${data.map(o=>`<td>${o.r.extra?'<b class="bad">+'+o.r.extra+'</b>':'0'}</td>`).join('')}</tr>
   <tr><td class="l">Day type</td>${data.map(o=>{const m=dayMode(o.s).mode;return`<td style="font-size:10px">${m==='holiday'?'Holiday':m==='school'?(pd(o.s).getDay()===5?'School (Fri)':'School'):'Weekend'}</td>`;}).join('')}</tr></table>
   <p class="note">The target includes any extra study carried over. Days with nothing ticked are not counted.</p></div>`;
