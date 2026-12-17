@@ -230,22 +230,35 @@ function night(L,s,kid){
 }
 const BED_START='2026-12-18';
 const kidName=k=>((S.settings.emails||{})[k+'Name'])||(k==='MA'?'Mikaeel':'Omar');
-const bedTurn=s=>(((dnum(s)-dnum(BED_START))%2)+2)%2===0?'MA':'OA';
+let BED_CACHE={};
+const otherKid=k=>k==='MA'?'OA':'MA';
+function bedTurn(s){
+  if(s<=BED_START)return(((dnum(s)-dnum(BED_START))%2)+2)%2===0?'MA':'OA';
+  if(BED_CACHE[s])return BED_CACHE[s];
+  let d=addD(s,-60);if(d<BED_START)d=BED_START;
+  let turn=bedTurn(d);
+  while(d<s){
+    const ma=stat('MA',d).bed==='done',oa=stat('OA',d).bed==='done';
+    turn=ma&&!oa?'OA':oa&&!ma?'MA':otherKid(turn);
+    d=addD(d,1);BED_CACHE[d]=turn;
+  }
+  return turn;
+}
 function bedRota(L,s,kid,a,b,wakeNote){
   L.push(I('wake',a,b,'routine','Wake up',wakeNote));
-  if(bedTurn(s)===kid)L.push(I('bed',a,b,'chore','Make the bed · your turn today','Wherever you slept, shared bed included. Parents tap "Not home" if you were away.',{bedTurn:true}));
-  else L.push(I('bedoff',a,b,'free','Bed: '+kidName(kid==='MA'?'OA':'MA')+'\'s turn today','Your turn is tomorrow.'));
+  if(bedTurn(s)===kid)L.push(I('bed',a,b,'chore','Make the bed · your turn today','Wherever you slept, shared bed included. Whoever makes it today, the other one does it tomorrow.',{bedTurn:true}));
+  else L.push(I('bed',a,b,'chore','Make the bed · '+kidName(otherKid(kid))+'\'s turn today','Tick only if '+kidName(kid)+' made it instead. Then tomorrow is '+kidName(otherKid(kid))+'\'s turn.',{bedTurn:true,optional:true}));
 }
 function buildDay(kid,s,extra){
   const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
   const aText=A?esc(A.subject+' '+A.type+' on '+short(A.date)+(A.notes?' ('+A.notes+')':'')):'';
   const pt=prayerTimes(s);let outFrom,extraAt;
   if(mode==='holiday'||mode==='weekend'){
-    bedRota(L,s,kid,'08:00','08:30','Up by 8:30 at the latest.');
-    L.push(I('shower','08:30','09:00','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
-    L.push(I('bfast','09:00','09:30','routine','Breakfast, then clear your plate',''));
-    if(kid==='MA'){L.push(I('birdf','09:30','09:35','chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','09:35','09:40','chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));L.push(I('mchore','09:40','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
-    else L.push(I('mchore','09:30','10:00','chore','Morning tidy-up chore & desk ready',pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
+    bedRota(L,s,kid,'09:00','09:10','Up by 9:00.');
+    L.push(I('shower','09:10','09:30','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
+    L.push(I('bfast','09:30','09:45','routine','Breakfast, then clear your plate',''));
+    if(kid==='MA'){L.push(I('birdf','09:45','09:50','chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','09:45','09:50','chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));L.push(I('mchore','09:50','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
+    else L.push(I('mchore','09:45','10:00','chore','Morning tidy-up chore & desk ready',pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     if(kid==='MA'){
       const even=dnum(s)%2===0;
       L.push(st('s1','10:00','11:00','Study 1 · '+(even?'Maths':'Science'),(even?pick(BANK.maMaths,s):pick(BANK.maSci,s))+'. 5-minute stretch halfway.'));
@@ -347,6 +360,7 @@ function evalDay(kid,s,depth=0,uptoNow){
   const r={items,extra,target:0,studied:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0};
   items.forEach(it=>{
     if(!TRACK.includes(it.cat))return;
+    if(it.optional&&stt[it.id]!=='done')return;
     const v=stt[it.id],isStudy=it.cat==='study'||it.cat==='extra',due=!uptoNow||it.end<=nm;
     if(isStudy){r.target+=it.mins;
       if(v==='done'){r.studied+=it.mins;r.met.push(it);}
@@ -403,6 +417,7 @@ $('#kidsel').onchange=e=>{kid=e.target.value;try{localStorage.setItem('fp_kid',k
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render(true);});
 const CATN={routine:'Routine',chore:'Chore',study:'Study',extra:'Extra study',prayer:'Prayer',play:'Play',free:'Free'};
 function render(top){
+  BED_CACHE={};
   if(!API||!KEY)return rSetup();
   if(!loaded)return;
   $('#setbtn').style.display=ro()?'none':'';
@@ -427,7 +442,7 @@ function rDay(){
   ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.raw>r.extraTomorrow?' (capped)':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}<div class="card">`;
   r.items.forEach(it=>{
     const v=stt[it.id],tr=TRACK.includes(it.cat),isStudy=it.cat==='study'||it.cat==='extra',due=cur<T||(isToday&&nm>=it.end);
-    const miss=tr&&due&&(v===undefined||(typeof v==='number'&&v<it.mins));
+    const miss=tr&&!it.optional&&due&&(v===undefined||(typeof v==='number'&&v<it.mins));
     const cls=miss?' miss':(isToday&&nm>=it.start&&nm<it.end?' now':'');
     let btn='<div class="ph"></div>';
     if(tr){let c='',t='';
