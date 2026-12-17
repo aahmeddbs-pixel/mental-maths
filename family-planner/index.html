@@ -217,7 +217,8 @@ const revTask=(sub,s)=>({Maths:pick(BANK.maMaths,s),English:pick(BANK.maEng,s),S
 function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
-function night(L,s,kid,from){
+function night(L,s,kid,from,scr){
+  scr=scr||0;const XS=(a,m)=>L.push({id:'xs_scr',start:a,end:a+m,cat:'extra',title:'Extra study · '+m+' min',detail:'Instead of screen time, because of yesterday\'s missed targets.',mins:m});
   const sch=dayMode(addD(s,1)).mode==='school';
   if(sch){
     let t=Math.max(t2m('18:00'),from||0);
@@ -227,8 +228,9 @@ function night(L,s,kid,from){
     const g=Math.max(t,t2m('19:00'));
     L.push(I('gp',g,g+30,'chore','Call grandparents','7:00–7:30 pm on school nights.'));t=g+30;
     if(kid==='MA'){L.push(I('shoes',t,t+10,'chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));t+=10;}
+    if(scr>0){XS(t,scr);t+=scr;}
     const bt=Math.max(t,t2m('20:00'));
-    if(t<bt)L.push(I('wind',t,bt,'free','Wind down','Screen time allowed. Teeth brushed.'));
+    if(t<bt)L.push(I('wind',t,bt,'free','Wind down',(scr>0?'Screen time shorter today because of extra study. ':'Screen time allowed. ')+'Teeth brushed.'));
     L.push(I('bedtime',bt,bt+5,'routine','In bed, ready to sleep by '+(bt===t2m('20:00')?'8 pm':m2t(bt)),''));
     return t2m('18:00');
   }
@@ -237,8 +239,10 @@ function night(L,s,kid,from){
   L.push(I('gp','20:30','21:00','chore','Call grandparents','8:30–9:00 pm.'));
   L.push(I('dinner','21:00','21:30','free','Dinner',''));
   L.push(I('tidy','21:30','21:45','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
-  L.push(I('wind','21:45','22:00','free','Wind down','Screen time allowed. Teeth brushed.'));
-  L.push(I('bedtime','22:00','22:05','routine','In bed by 10 pm',''));
+  if(scr>0)XS(t2m('21:45'),scr);
+  const w=t2m('21:45')+scr;
+  if(w<t2m('22:00'))L.push(I('wind',w,'22:00','free','Wind down',(scr>0?'Screen time shorter today because of extra study. ':'Screen time allowed. ')+'Teeth brushed.'));
+  L.push(I('bedtime',Math.max(t2m('22:00'),w),Math.max(t2m('22:00'),w)+5,'routine','In bed by '+(w>t2m('22:00')?m2t(w):'10 pm'),''));
   return t2m('20:00');
 }
 const BED_START='2026-12-18';
@@ -265,7 +269,7 @@ function bedRota(L,s,kid,a,b,wakeNote){
 function buildDay(kid,s,extra){
   const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
   const aText=A?esc(A.subject+' '+A.type+' on '+short(A.date)+(A.notes?' ('+A.notes+')':'')):'';
-  const pt=prayerTimes(s);let outFrom,extraAt;
+  const pt=prayerTimes(s);let outFrom,extraAt,rem=extra||0,scr=0,onl=0;
   if(mode==='holiday'||mode==='weekend'){
     bedRota(L,s,kid,'09:00','09:10','Up by 9:00.');
     L.push(I('shower','09:10','09:30','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
@@ -293,9 +297,14 @@ function buildDay(kid,s,extra){
     }
     if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?'Assessment prep: '+aText:'Priority subject. '+pick(BANK.maIS,s)));
     else{L.push(st('s5','14:30','15:00','Times tables & maths games',pick(BANK.oaMaths.slice(0,4),s,1)));L.push(st('s6','15:00','15:30','Spelling & reading','Learn 5 spellings, then read for 15 minutes.'));}
+    // extra study replaces online play first, latest slot first
+    const slots=L.filter(i=>i.cat==='play'&&/^online/.test(i.id)).sort((a,b)=>b.start-a.start);let n=0;
+    for(const sl of slots){if(rem<=0)break;const take=Math.min(rem,sl.end-sl.start);sl.end-=take;rem-=take;onl+=take;
+      L.push({id:n?'xs'+(n+1):'xs',start:sl.end,end:sl.end+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Instead of online play, because of yesterday\'s missed targets.',mins:take});n++;
+      if(sl.end<=sl.start)L.splice(L.indexOf(sl),1);else sl.detail='Shorter today because of extra study. '+sl.detail;}
     const asrAt=Math.max(pt[2],t2m('15:30'));
-    L.push({id:'p2',start:asrAt,end:asrAt+10,cat:'prayer',title:extra>0?'Pray Asr':'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'.'});
-    extraAt=asrAt+10;outFrom=extraAt+(extra||0);
+    L.push({id:'p2',start:asrAt,end:asrAt+10,cat:'prayer',title:rem>0?'Pray Asr':'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'.'});
+    extraAt=asrAt+10;
   } else {
     bedRota(L,s,kid,'05:30','05:40','Up by 5:30.');
     L.push(I('shower','05:40','05:55','routine','Wash & put on uniform',''));
@@ -318,7 +327,7 @@ function buildDay(kid,s,extra){
         L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?aText:pick(BANK.oaMaths,s)));
         L.push(I('ff','16:15','17:00','free','Free time',''));
       }
-      extraAt=t2m('17:00');outFrom=extraAt+(extra||0);
+      extraAt=t2m('17:00');
     } else {
       const h=t2m(HOME);
       L.push(I('snack',h,h+10,'free','Home, snack & change',''));
@@ -331,13 +340,16 @@ function buildDay(kid,s,extra){
       else if(pk==='study'){tt='Study · '+sub;dd=(A&&A.subject===sub?'Assessment prep: '+aText+'. ':'')+task+'.';}
       else{tt='Homework or study';dd='Pick one: homework for an hour, or study '+sub+' for an hour.';}
       L.push(Object.assign(st('h1',t,t+60,tt,dd),{pickable:true,sub,pk}));t+=60;
-      extraAt=t;outFrom=t+(extra||0);
+      extraAt=t;
     }
     L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Asr prayer',detail:fri?'':'Prayed at school.'});
   }
-  if(extra>0)L.push({id:'xs',start:extraAt,end:extraAt+extra,cat:'extra',title:'Extra study · '+extra+' min',detail:'Added because of yesterday\'s missed targets. Done before going out.',mins:extra});
-  const homeAt=night(L,s,kid,outFrom);
-  if(outFrom<homeAt)L.push({id:'play',start:outFrom,end:homeAt,cat:'play',title:'Out & play',detail:(extra>0?'Starts later today because of extra study. ':'')+'In by '+(homeAt===t2m('18:00')?'6 pm':'8 pm')+'. Pray Maghrib'+(homeAt>t2m('19:30')?' and Isha':'')+' on time.'});
+  if(mode==='school'&&rem>0){ // screen time is the online time on school days
+    const tmp=[];night(tmp,s,kid,extraAt,0);const w=tmp.find(i=>i.id==='wind');scr=Math.min(rem,w?w.end-w.start:0);rem-=scr;}
+  outFrom=extraAt+rem;
+  if(rem>0)L.push({id:onl?'xs'+(L.filter(i=>i.cat==='extra').length+1):'xs',start:extraAt,end:extraAt+rem,cat:'extra',title:'Extra study · '+rem+' min',detail:'Online '+(mode==='school'?'screen time':'play')+' wasn\'t enough to cover it, so this comes out of going-out time.',mins:rem});
+  const homeAt=night(L,s,kid,outFrom,scr);
+  if(outFrom<homeAt)L.push({id:'play',start:outFrom,end:homeAt,cat:'play',title:'Out & play',detail:(rem>0?'Starts later today because of extra study. ':'')+'In by '+(homeAt===t2m('18:00')?'6 pm':'8 pm')+'. Pray Maghrib'+(homeAt>t2m('19:30')?' and Isha':'')+' on time.'});
   if(S.settings.trackFajr||mode==='school')L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
   if(fri)L.push({id:'p1',start:t2m('12:45'),end:t2m('13:30'),cat:'prayer',title:'Jumu\'ah at the mosque',detail:'Friday prayer, 12:45.'});
   else L.push({id:'p1',start:pt[1],end:pt[1]+10,cat:'prayer',title:'Dhuhr prayer',detail:mode==='school'?'Prayed at school.':''});
@@ -474,7 +486,7 @@ function rDay(){
     <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
-  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study comes before going out.</p></div>
+  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). Only if it's more than that does it cut into going-out time.</p></div>
   <button class="btn" id="sum">End-of-day summary</button>`;
   $('#view').innerHTML=h;
   $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
@@ -525,7 +537,7 @@ function summary(){
   <h3 class="bad">Not met</h3><ul>${li(r.missed,i=>`<li>${m2t(i.start)} ${esc(i.title)}${i.got!=null?' (only '+i.got+' of '+i.mins+' min)':''}</li>`)}</ul>
   ${r.exc.length?`<h3>Excused</h3><ul>${li(r.exc,i=>`<li>${esc(i.title)}</li>`)}</ul>`:''}
   ${r.pending.length?`<h3>Still to come</h3><ul>${li(r.pending,i=>`<li>${m2t(i.start)} ${esc(i.title)}</li>`)}</ul>`:''}
-  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.short?r.short+' min study not done':'',r.penalty?r.penalty+' min for missed tasks ('+r.missed.filter(i=>i.cat!=='study'&&i.cat!=='extra').map(i=>i.title+' '+penOf(i)).join(', ')+')':''].filter(Boolean).join(' + ')}${r.raw>r.extraTomorrow?', capped':''}), done before going out.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
+  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.short?r.short+' min study not done':'',r.penalty?r.penalty+' min for missed tasks ('+r.missed.filter(i=>i.cat!=='study'&&i.cat!=='extra').map(i=>i.title+' '+penOf(i)).join(', ')+')':''].filter(Boolean).join(' + ')}${r.raw>r.extraTomorrow?', capped':''}). It replaces online play first, then going-out time.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
   <button class="btn sec" id="copy">Copy summary to send</button><button class="btn sec" id="x">Back</button>`;
   $('#modal').classList.add('on');$('#x').onclick=closeM;$('#copy').onclick=()=>copyBtn($('#copy'),txt);
 }
