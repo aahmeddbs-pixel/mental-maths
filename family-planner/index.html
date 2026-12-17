@@ -112,6 +112,7 @@ footer{text-align:center;color:var(--grey);font-size:12px;margin-top:20px}
     <button data-v="day" class="on">Today</button>
     <button data-v="week">Week</button>
     <button data-v="tt">Timetable</button>
+    <button data-v="sc">Scores</button>
     <button data-v="as">Assessments</button>
     <button data-v="set" id="setbtn">Settings</button>
   </div>
@@ -129,7 +130,7 @@ const KEY=(Q.get('k')||'').replace(/[^A-Za-z0-9]/g,'');
 const API=AID?'https://script.google.com/macros/s/'+AID+'/exec':'';
 const PAGE=location.origin+location.pathname;
 const DEF={extraChore:10,extraPrayer:10,capMA:60,capOA:30,trackFajr:false};
-let S={days:{},assess:{},settings:Object.assign({},DEF),overrides:{}};
+let S={days:{},assess:{},scores:{},settings:Object.assign({},DEF),overrides:{}};
 let role=null,rev='',loaded=false,lastSync=0,busyWrites=0;
 const ro=()=>role!=='edit';
 const $=q=>document.querySelector(q);
@@ -337,7 +338,7 @@ function load(force){
     role=r.role;lastSync=Date.now();
     if(!r.same&&!busyWrites){
       const days={};Object.entries(r.days||{}).forEach(([k,v])=>{days[k]={st:Object.assign({},v.st||{})};});
-      S.days=days;S.assess=r.assess||{};
+      S.days=days;S.assess=r.assess||{};S.scores=r.scores||{};
       S.settings=Object.assign({},DEF,(r.cfg||{}).settings||{});S.overrides=Object.assign({},(r.cfg||{}).overrides||{});
       rev=r.rev;
       if(!loaded||!$('#modal').classList.contains('on'))render();
@@ -364,7 +365,7 @@ function render(top){
   if(!loaded)return;
   $('#setbtn').style.display=ro()?'none':'';
   if(ro()&&view==='set')view='day';
-  ({day:rDay,week:rWeek,tt:rTT,as:rAs,set:rSet})[view]();
+  ({day:rDay,week:rWeek,tt:rTT,sc:rSc,as:rAs,set:rSet})[view]();
   if(top)window.scrollTo(0,0);
 }
 
@@ -486,6 +487,38 @@ function rTT(){
   $('#view').innerHTML=h;
 }
 
+const SUBS={MA:['Maths','English','Science','I&S','Design','Language acquisition','Arts','PHE','Other'],OA:['Maths','English','Unit of Inquiry','Arabic','Other']};
+const pctOf=r=>Math.round(r.score/r.outOf*1000)/10;
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
+const monOf=s=>addD(s,-((pd(s).getDay()+6)%7));
+function rSc(){
+  const all=Object.entries(S.scores).map(([id,r])=>Object.assign({id},r)).filter(r=>r.kid===kid).sort((a,b)=>a.date<b.date?1:-1);
+  const T=today(),thisMon=monOf(T),weeks=[...Array(8)].map((_,i)=>addD(thisMon,-7*(7-i)));
+  const inW=(r,m)=>r.date>=m&&r.date<=addD(m,6);
+  const wkAvg=weeks.map(m=>avg(all.filter(r=>inW(r,m)).map(pctOf)));
+  const subs=[...new Set(all.map(r=>r.subject))].sort();
+  const cur7=all.filter(r=>inW(r,thisMon)),last7=all.filter(r=>inW(r,addD(thisMon,-7)));
+  const col=v=>v==null?'':v>=75?'cell-ok':v>=60?'cell-mid':'cell-bad';
+  let h=ro()?'':`<div class="card"><h2>Add a score for ${kid}</h2>
+  <div class="grid2"><div><label class="lbl" for="sd">Date</label><input type="date" id="sd" value="${T}"></div><div><label class="lbl" for="ss">Subject</label><select id="ss">${SUBS[kid].map(x=>`<option>${x}</option>`).join('')}</select></div></div>
+  <label class="lbl" for="stp">Topic</label><input id="stp" maxlength="80" placeholder="e.g. Fractions, Criterion D source analysis">
+  <div class="grid2"><div><label class="lbl" for="sv1">Score</label><input id="sv1" type="number" inputmode="decimal" min="0"></div><div><label class="lbl" for="sv2">Out of</label><input id="sv2" type="number" inputmode="decimal" min="1"></div></div>
+  <label class="lbl" for="sty">Type</label><select id="sty"><option>Quiz</option><option>Test</option><option>Summative</option><option>Homework</option><option>Practice at home</option></select><br><br>
+  <button class="btn" id="sadd">Add score</button></div>`;
+  h+=`<div class="card"><h2>This week · ${kid}</h2><div class="tgt"><div><b>${avg(cur7.map(pctOf))??'–'}${cur7.length?'%':''}</b>average</div><div><b>${cur7.length}</b>scores</div><div><b>${avg(last7.map(pctOf))??'–'}${last7.length?'%':''}</b>last week</div></div>
+  <p class="note" style="margin-top:10px">A weekly email with these averages goes out every Sunday at 7 pm (set the addresses in Settings).</p></div>`;
+  h+=`<div class="card"><h2>Weekly average, last 8 weeks</h2><div class="bars">${weeks.map((m,i)=>`<div><span style="font-weight:bold;color:var(--navy)">${wkAvg[i]==null?'':wkAvg[i]+'%'}</span><i style="height:${wkAvg[i]==null?2:Math.max(4,wkAvg[i])}px;background:${wkAvg[i]==null?'#e3e7ef':wkAvg[i]>=75?'var(--ok)':wkAvg[i]>=60?'var(--warn)':'var(--no)'}"></i>${pd(m).getDate()} ${MON[pd(m).getMonth()]}</div>`).join('')}</div></div>`;
+  if(subs.length)h+=`<div class="card scroll"><h2>Subject averages by week</h2><table><tr><th class="l">Subject</th>${weeks.slice(-4).map(m=>`<th>w/c ${pd(m).getDate()} ${MON[pd(m).getMonth()]}</th>`).join('')}<th>All time</th></tr>
+  ${subs.map(sb=>{const rs=all.filter(r=>r.subject===sb);return`<tr><td class="l"><b>${esc(sb)}</b></td>${weeks.slice(-4).map(m=>{const v=avg(rs.filter(r=>inW(r,m)).map(pctOf));return`<td class="${col(v)}">${v==null?'–':v+'%'}</td>`;}).join('')}<td class="${col(avg(rs.map(pctOf)))}">${avg(rs.map(pctOf))}%</td></tr>`;}).join('')}</table><p class="note">Green 75%+, amber 60–74%, red below 60%.</p></div>`;
+  h+=`<div class="card list"><h2>All scores</h2>${all.map(r=>`<div class="it"><div><b>${short(r.date)}</b> · ${esc(r.subject)}${r.topic?' · '+esc(r.topic):''}<br><span class="note">${esc(r.type||'')} · ${r.score}/${r.outOf} = <b>${pctOf(r)}%</b></span></div>${ro()?'':`<button data-i="${esc(r.id)}">Remove</button>`}</div>`).join('')||'<p class="note">No scores yet.</p>'}</div>`;
+  $('#view').innerHTML=h;
+  if(ro())return;
+  $('#sadd').onclick=()=>{const item={kid,date:$('#sd').value,subject:$('#ss').value,topic:$('#stp').value.trim(),type:$('#sty').value,score:parseFloat($('#sv1').value),outOf:parseFloat($('#sv2').value)};
+    if(!item.date||!(item.outOf>0)||!(item.score>=0)){alertBox('Enter a date, a score and what it was out of.');return;}
+    $('#sadd').textContent='Adding…';save({action:'addScore',item}).then(r=>{if(r&&r.ok){S.scores[r.id]=item;rSc();}else $('#sadd').textContent='Add score';});};
+  document.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{const id=b.dataset.i;delete S.scores[id];rSc();save({action:'delScore',id});});
+}
+
 function rAs(){
   const subs=kid==='MA'?['Maths','English','Science','I&S','Design','Language acquisition','Arts','PHE','Other']:['Maths','English','Unit of Inquiry','Arabic','Other'];
   const list=Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid).sort((a,b)=>a.date<b.date?-1:1);
@@ -512,12 +545,21 @@ function rSet(){
   <div class="card"><h2>Change a day's type</h2><p class="note">For Eid, in-service days, illness or travel.</p>
   <div class="grid2"><div><label class="lbl" for="od">Date</label><input type="date" id="od" value="${cur}"></div><div><label class="lbl" for="om">Use</label><select id="om"><option value="holiday">Holiday routine</option><option value="school">School routine</option><option value="">Automatic</option></select></div></div><br><button class="btn sec" id="osv">Apply</button>
   <div class="list">${ov.map(([d,m])=>`<div class="it"><div>${short(d)} ${d.slice(0,4)} → ${m==='holiday'?'Holiday':'School'}</div><button data-d="${d}">Remove</button></div>`).join('')}</div></div>
+  <div class="card"><h2>Weekly score emails</h2><p class="note">Every Sunday at 7 pm: each child's report goes to both parents and to that child.</p>
+  <label class="lbl" for="em1">Your email</label><input id="em1" type="email" value="${esc((s.emails||{}).me||'')}">
+  <div class="grid2"><div><label class="lbl" for="en2">Other parent's name</label><input id="en2" value="${esc((s.emails||{}).parent2Name||'Nasrin')}"></div><div><label class="lbl" for="em2">Their email</label><input id="em2" type="email" value="${esc((s.emails||{}).parent2||'')}"></div>
+  <div><label class="lbl" for="en3">MA's name</label><input id="en3" value="${esc((s.emails||{}).MAName||'Mikaeel')}"></div><div><label class="lbl" for="em3">MA's email</label><input id="em3" type="email" value="${esc((s.emails||{}).MA||'')}"></div>
+  <div><label class="lbl" for="en4">OA's name</label><input id="en4" value="${esc((s.emails||{}).OAName||'Omar')}"></div><div><label class="lbl" for="em4">OA's email</label><input id="em4" type="email" value="${esc((s.emails||{}).OA||'')}"></div></div><br>
+  <button class="btn" id="esv">Save emails &amp; turn on weekly email</button><button class="btn sec" id="enow">Send this week's email now</button></div>
   <div class="card"><h2>Links</h2><label class="lbl">This parents link (edit)</label><div class="copyrow"><input readonly value="${esc(location.href)}"><button id="cp1">Copy</button></div>${viewKeyNote}</div>`;
   const cfg=()=>save({action:'saveCfg',settings:S.settings,overrides:S.overrides});
   $('#sv').onclick=()=>{Object.assign(s,{extraChore:+$('#ec').value||0,extraPrayer:+$('#ep').value||0,capMA:+$('#cm1').value||0,capOA:+$('#cm2').value||0,trackFajr:$('#fj').checked});cfg().then(r=>{if(r&&r.ok)$('#sv').textContent='Saved ✓';});};
   $('#osv').onclick=()=>{const d=$('#od').value,m=$('#om').value;if(!d)return;if(m)S.overrides[d]=m;else delete S.overrides[d];cfg();rSet();};
   document.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{delete S.overrides[b.dataset.d];cfg();rSet();});
   $('#cp1').onclick=()=>copyBtn($('#cp1'),location.href);
+  $('#esv').onclick=()=>{const emails={me:$('#em1').value.trim(),parent2:$('#em2').value.trim(),MA:$('#em3').value.trim(),OA:$('#em4').value.trim(),parent2Name:$('#en2').value.trim(),MAName:$('#en3').value.trim(),OAName:$('#en4').value.trim()};
+    s.emails=emails;$('#esv').textContent='Saving…';save({action:'saveEmails',emails}).then(r=>{$('#esv').textContent=r&&r.ok?'Saved ✓ · weekly email on':'Save emails & turn on weekly email';});};
+  $('#enow').onclick=()=>{$('#enow').textContent='Sending…';save({action:'sendNow'}).then(r=>{$('#enow').textContent=r&&r.ok?('Sent ✓ ('+r.sent+' email'+(r.sent===1?'':'s')+')'):'Send this week\'s email now';});};
 }
 
 /* ================= first-time set-up ================= */

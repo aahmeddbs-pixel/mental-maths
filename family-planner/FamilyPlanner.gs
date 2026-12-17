@@ -60,15 +60,16 @@ function handle_(b) {
   if (a === 'load') {
     var rev = p.getProperty('REV') || '0';
     if (b.rev && String(b.rev) === rev) return { ok: true, role: role, same: true, rev: rev };
-    var all = p.getProperties(), days = {}, assess = {};
+    var all = p.getProperties(), days = {}, assess = {}, scores = {};
     for (var key in all) {
       if (key.indexOf('d_') === 0) {
         var dt = key.slice(5);
         if ((!b.from || dt >= b.from) && (!b.to || dt <= b.to)) { try { days[key.slice(2)] = JSON.parse(all[key]); } catch (x) {} }
       } else if (key.indexOf('a_') === 0) { try { assess[key.slice(2)] = JSON.parse(all[key]); } catch (x) {} }
+      else if (key.indexOf('r_') === 0) { try { scores[key.slice(2)] = JSON.parse(all[key]); } catch (x) {} }
     }
     var cfg = {}; try { cfg = all.CFG ? JSON.parse(all.CFG) : {}; } catch (x) {}
-    return { ok: true, role: role, rev: rev, days: days, assess: assess, cfg: cfg };
+    return { ok: true, role: role, rev: rev, days: days, assess: assess, scores: scores, cfg: cfg };
   }
 
   if (role !== 'edit') return { ok: false, error: 'This is a view-only link.' };
@@ -99,6 +100,23 @@ function handle_(b) {
       return { ok: true, id: id };
     }
     if (a === 'delAssess') { p.deleteProperty('a_' + String(b.id || '')); bump_(p); return { ok: true }; }
+    if (a === 'addScore') {
+      var r = b.item || {}, sc = Number(r.score), of = Number(r.outOf);
+      if (!okKid_(r.kid) || !okDate_(r.date) || !(of > 0) || !(sc >= 0)) return { ok: false, error: 'Check the date, score and out-of.' };
+      var rid = 'r' + Date.now();
+      p.setProperty('r_' + rid, JSON.stringify({ kid: r.kid, date: r.date, subject: String(r.subject || '').slice(0, 40), topic: String(r.topic || '').slice(0, 80), type: String(r.type || '').slice(0, 40), score: sc, outOf: of }));
+      bump_(p);
+      return { ok: true, id: rid };
+    }
+    if (a === 'delScore') { p.deleteProperty('r_' + String(b.id || '')); bump_(p); return { ok: true }; }
+    if (a === 'saveEmails') {
+      var cfg0 = {}; try { cfg0 = JSON.parse(p.getProperty('CFG') || '{}'); } catch (x) {}
+      cfg0.settings = cfg0.settings || {}; cfg0.settings.emails = cleanEmails_(b.emails || {});
+      p.setProperty('CFG', JSON.stringify(cfg0)); bump_(p);
+      setupWeeklyEmail();
+      return { ok: true };
+    }
+    if (a === 'sendNow') { var n = sendWeeklyReport(true); return { ok: true, sent: n }; }
     return { ok: false, error: 'Unknown action' };
   } finally { lock.releaseLock(); }
 }
@@ -106,9 +124,11 @@ function handle_(b) {
 function prune_() {
   var p = P_(), all = p.getKeys(), cut = new Date(Date.now() - KEEP_DAYS * 864e5);
   var c = Utilities.formatDate(cut, 'Asia/Dubai', 'yyyy-MM-dd');
+  var c2 = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), 'Asia/Dubai', 'yyyy-MM-dd');
   all.forEach(function (k) {
     if (k.indexOf('d_') === 0 && k.slice(5) < c) p.deleteProperty(k);
     if (k.indexOf('a_') === 0) { try { if (JSON.parse(p.getProperty(k)).date < c) p.deleteProperty(k); } catch (x) {} }
+    if (k.indexOf('r_') === 0) { try { if (JSON.parse(p.getProperty(k)).date < c2) p.deleteProperty(k); } catch (x) {} }
   });
 }
 
@@ -125,4 +145,74 @@ function resetLinks() {
   p.setProperties({ KEY_EDIT: rnd_(), KEY_VIEW: rnd_() });
   bump_(p);
   Logger.log('New links made. Run showMyLinks to see them.');
+}
+
+
+/* ---------- weekly score emails ---------- */
+var NAMES = { MA: 'MA (Grade 7 · MYP 2)', OA: 'OA (Grade 3 · PYP)' };
+function cleanEmails_(e) {
+  var ok = function (v) { v = String(v || '').trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : ''; };
+  return { me: ok(e.me), parent2: ok(e.parent2), MA: ok(e.MA), OA: ok(e.OA), parent2Name: String(e.parent2Name || '').slice(0, 40), MAName: String(e.MAName || '').slice(0, 40), OAName: String(e.OAName || '').slice(0, 40) };
+}
+function setupWeeklyEmail() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendWeeklyReport') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('sendWeeklyReport').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(19).inTimezone('Asia/Dubai').create();
+}
+function ymd_(d) { return Utilities.formatDate(d, 'Asia/Dubai', 'yyyy-MM-dd'); }
+function weekRange_(endDate) {
+  // week = Monday..Sunday ending on the Sunday on/before endDate (Dubai time)
+  var d = new Date(endDate.getTime());
+  var dow = Number(Utilities.formatDate(d, 'Asia/Dubai', 'u')); // 1=Mon..7=Sun
+  var end = new Date(d.getTime() - ((dow % 7) * 864e5));
+  if (dow === 7) end = d;
+  var start = new Date(end.getTime() - 6 * 864e5);
+  return { from: ymd_(start), to: ymd_(end) };
+}
+function weekToDate_(d) {
+  var dow = Number(Utilities.formatDate(d, 'Asia/Dubai', 'u'));
+  return { from: ymd_(new Date(d.getTime() - (dow - 1) * 864e5)), to: ymd_(d) };
+}
+function pct_(r) { return Math.round(r.score / r.outOf * 1000) / 10; }
+function avg_(a) { return a.length ? Math.round(a.reduce(function (s, x) { return s + x; }, 0) / a.length * 10) / 10 : null; }
+function sendWeeklyReport(soFar) {
+  soFar = soFar === true;
+  var p = P_(), all = p.getProperties(), cfg = {};
+  try { cfg = JSON.parse(all.CFG || '{}'); } catch (x) {}
+  var em = (cfg.settings || {}).emails || {};
+  var wk = soFar ? weekToDate_(new Date()) : weekRange_(new Date()), prevEnd = new Date(new Date(wk.from + 'T12:00:00').getTime() - 864e5), pw = weekRange_(prevEnd);
+  var scores = [];
+  for (var k in all) if (k.indexOf('r_') === 0) { try { scores.push(JSON.parse(all[k])); } catch (x) {} }
+  var sent = 0;
+  ['MA', 'OA'].forEach(function (kid) {
+    var to = [em.me, em.parent2, em[kid]].filter(function (x) { return x; });
+    if (!to.length) return;
+    var mine = scores.filter(function (r) { return r.kid === kid; });
+    var thisW = mine.filter(function (r) { return r.date >= wk.from && r.date <= wk.to; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var lastW = mine.filter(function (r) { return r.date >= pw.from && r.date <= pw.to; });
+    var subs = {};
+    thisW.forEach(function (r) { (subs[r.subject] = subs[r.subject] || []).push(pct_(r)); });
+    var lastSubs = {};
+    lastW.forEach(function (r) { (lastSubs[r.subject] = lastSubs[r.subject] || []).push(pct_(r)); });
+    var overall = avg_(thisW.map(pct_)), lastOverall = avg_(lastW.map(pct_));
+    var name = em[kid + 'Name'] || NAMES[kid];
+    var th = 'style="text-align:left;padding:8px;border-bottom:2px solid #1B2D4E;color:#1B2D4E;font-size:13px"', td = 'style="padding:8px;border-bottom:1px solid #e3e7ef;font-size:14px"';
+    var change = function (now, before) { if (now == null || before == null) return '–'; var d = Math.round((now - before) * 10) / 10; return (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d + ' pts'; };
+    var h = '<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;border-top:6px solid #DC2B3E;padding:18px;background:#fff">' +
+      '<h2 style="color:#8E1B2E;margin:0">Weekly scores · ' + name + '</h2>' +
+      '<p style="color:#1B2D4E;margin:6px 0 16px">' + (soFar ? 'This week so far: ' : 'Week ') + wk.from + ' to ' + wk.to + '</p>' +
+      '<p style="font-size:16px"><b>Overall average: ' + (overall == null ? 'no scores this week' : overall + '%') + '</b>' + (overall != null && lastOverall != null ? ' <span style="color:#6b7280">(' + change(overall, lastOverall) + ' on last week)</span>' : '') + '</p>';
+    if (thisW.length) {
+      h += '<h3 style="color:#1B2D4E;font-size:15px">Average by subject</h3><table style="border-collapse:collapse;width:100%"><tr><th ' + th + '>Subject</th><th ' + th + '>Average</th><th ' + th + '>Pieces</th><th ' + th + '>vs last week</th></tr>';
+      Object.keys(subs).sort().forEach(function (s) { var a = avg_(subs[s]); h += '<tr><td ' + td + '>' + s + '</td><td ' + td + '><b>' + a + '%</b></td><td ' + td + '>' + subs[s].length + '</td><td ' + td + '>' + change(a, avg_(lastSubs[s] || [])) + '</td></tr>'; });
+      h += '</table><h3 style="color:#1B2D4E;font-size:15px">Every score this week</h3><table style="border-collapse:collapse;width:100%"><tr><th ' + th + '>Date</th><th ' + th + '>Subject</th><th ' + th + '>Topic</th><th ' + th + '>Score</th></tr>';
+      thisW.forEach(function (r) { h += '<tr><td ' + td + '>' + r.date + '</td><td ' + td + '>' + r.subject + '</td><td ' + td + '>' + (r.topic || '') + (r.type ? ' <span style="color:#6b7280">(' + r.type + ')</span>' : '') + '</td><td ' + td + '><b>' + r.score + '/' + r.outOf + '</b> · ' + pct_(r) + '%</td></tr>'; });
+      h += '</table>';
+      var weak = Object.keys(subs).filter(function (s) { return avg_(subs[s]) < 60; });
+      if (weak.length) h += '<p style="background:#fde6e8;color:#c62836;padding:10px;border-radius:8px;margin-top:14px"><b>Focus next week:</b> ' + weak.join(', ') + ' (below 60%).</p>';
+    } else h += '<p style="color:#6b7280">No scores were recorded this week.</p>';
+    h += '<p style="color:#6b7280;font-size:12px;margin-top:20px">Full details: open the Family Planner and choose Scores.</p></div>';
+    MailApp.sendEmail({ to: to.join(','), subject: 'Weekly scores · ' + name + ' · week ending ' + wk.to, htmlBody: h, name: 'Family Planner' });
+    sent++;
+  });
+  return sent;
 }
