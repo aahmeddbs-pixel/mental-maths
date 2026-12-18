@@ -213,6 +213,36 @@ const pick=(a,s,o=0)=>a[(dnum(s)+o)%a.length];
 const REV={1:'Maths',2:'I&S',3:'English',4:'I&S'};
 const revTask=(sub,s)=>({Maths:pick(BANK.maMaths,s),English:pick(BANK.maEng,s),Science:pick(BANK.maSci,s),'I&S':pick(BANK.maIS,s)}[sub]||'Review class notes for '+sub);
 
+/* ===== timed study plans: every block is filled minute for minute ===== */
+const bare=t=>String(t).replace(/\s*\(\d+ questions\)/i,'').replace(/:\s*\d+ questions/i,'').replace(/\s*\d+ questions$/i,'');
+const N=(m,r)=>Math.max(2,Math.round(m*r));
+// segs: [[share, (min)=>text], ...] → minutes add up exactly to the block length
+function timed(mins,segs,lead){
+  let left=mins,t=0;const tot=segs.reduce((a,b)=>a+b[0],0);
+  const out=segs.map(([f,fn],i)=>{const m=i===segs.length-1?left:Math.max(2,Math.round(mins*f/tot));left-=m;const a=t;t+=m;return `<b>${a}–${t} min</b> · ${fn(m)}`;});
+  return (lead?lead+'<br>':'')+out.join('<br>')+`<br><i>Working the whole ${mins} minutes. Off task or finished early = the clock stops, so only minutes actually worked get ticked. Finished early? Do the next level of questions on the same topic.</i>`;
+}
+const PLAN={
+ MA:{
+  Maths:(m,tp)=>timed(m,[[.1,x=>`Warm-up: ${N(x,1.5)} quick mental maths questions, no calculator`],[.15,x=>`Learn: read the notes on <b>${esc(bare(tp))}</b> and copy 2 worked examples`],[.45,x=>`Practise: ${N(x,.5)} questions on ${esc(bare(tp))}, getting harder, all working shown`],[.15,x=>`Challenge: ${N(x,.25)} word problems using the same skill`],[.15,()=>`Mark every answer, then redo each wrong one in a different colour`]]),
+  English:(m,tp)=>timed(m,[[.1,x=>`Vocabulary: learn ${N(x,1)} new words and use each in a sentence`],[.3,x=>`Read about ${N(x,.8)} pages of your book, noting 3 key quotes`],[.4,x=>`Main task: <b>${esc(bare(tp))}</b> (about ${Math.round(x*8/10)*10} words of writing)`],[.15,()=>`Edit: check spelling, punctuation and paragraphs; improve 3 sentences`],[.05,()=>`Read your best paragraph aloud to a parent`]]),
+  Science:(m,tp)=>timed(m,[[.1,x=>`Recall: ${N(x,1)} quick questions on last week's science`],[.25,()=>`Learn: read the notes on <b>${esc(bare(tp))}</b> and draw one labelled diagram`],[.35,x=>`Practise: ${N(x,.5)} exam-style questions on this topic`],[.15,()=>`Explain: one longer answer (6 marks) using key words`],[.15,()=>`Mark, correct mistakes, and write 2 things to remember`]]),
+  'I&S':(m,tp)=>timed(m,[[.1,x=>`Recall: ${N(x,2)} key-term flashcards, test yourself until all are right`],[.45,()=>`Main task: <b>${esc(bare(tp))}</b>`],[.25,x=>`Answer ${N(x,.35)} questions with evidence from your notes or sources`],[.15,()=>`Check your work against the criterion descriptors and improve it`],[.05,()=>`Summary: 3 sentences on what you learned`]]),
+  Homework:m=>timed(m,[[.8,()=>`Homework, soonest due first. Check ManageBac`],[.2,()=>`Check it, then if all homework is done, practise the weakest subject from this week`]]),
+  Reading:m=>timed(m,[[.8,x=>`Read your book (about ${N(x,.8)} pages)`],[.2,()=>`Write a 3-sentence summary and 2 new words with meanings`]])
+ },
+ OA:{
+  Maths:(m,tp)=>timed(m,[[.15,()=>`Warm-up: count in 2s, 5s and 10s out loud`],[.5,x=>`Practise: ${N(x,1.3)} questions on <b>${esc(bare(tp))}</b>`],[.2,()=>`Maths game or real-life practice with a parent (coins, clock or shopping)`],[.15,()=>`Check with a parent and fix any mistakes`]]),
+  Tables:(m,tp)=>timed(m,[[.15,()=>`Say the tables out loud: <b>${esc(bare(tp))}</b>`],[.35,x=>`Write out each table in full, then ${N(x,2)} mixed facts`],[.35,x=>`Speed test: ${N(x,3)} facts against the clock`],[.15,()=>`Fix mistakes and say the tricky ones 3 times`]]),
+  Writing:(m,tp)=>timed(m,[[.15,()=>`Plan: draw and label your ideas`],[.5,x=>`Write: <b>${esc(bare(tp))}</b> (at least ${N(x,.5)} sentences)`],[.2,()=>`Check capital letters, full stops and finger spaces`],[.15,()=>`Read it aloud to a parent`]]),
+  Reading:m=>timed(m,[[.65,()=>`Read aloud to a parent`],[.2,()=>`Tell a parent 3 things that happened and what might happen next`],[.15,()=>`Find 3 new words and say what they mean`]]),
+  Inquiry:(m,tp)=>timed(m,[[.3,()=>`Find out: look at books or pictures about <b>${esc(bare(tp))}</b>`],[.5,()=>`Make or do it`],[.2,()=>`Explain to a parent what you found out`]]),
+  Spelling:m=>timed(m,[[.35,()=>`Learn 5 spellings: look, say, cover, write, check`],[.15,()=>`Spelling test with a parent, fix any wrong ones`],[.5,()=>`Read for the rest of the time`]]),
+  Homework:m=>timed(m,[[.8,()=>`Homework, soonest due first (read to a parent if there is none)`],[.2,()=>`Check it with a parent, then practise times tables`]])
+ }
+};
+const plan=(kid,type,m,tp,lead)=>{const p=PLAN[kid][type];return p?p(m,tp).replace(/^/,lead?lead+'<br>':''):(lead||'');};
+
 /* ================= routines ================= */
 function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
@@ -278,13 +308,13 @@ function buildDay(kid,s,extra){
     else L.push(I('mchore','09:45','10:00','chore','Morning tidy-up chore & desk ready',pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     if(kid==='MA'){
       const even=dnum(s)%2===0;
-      L.push(st('s1','10:00','11:00','Study 1 · '+(even?'Maths':'Science'),(even?pick(BANK.maMaths,s):pick(BANK.maSci,s))+'. 5-minute stretch halfway.'));
-      L.push(st('s2','11:00','12:00','Study 2 · '+(even?'English':'Maths'),(even?pick(BANK.maEng,s):pick(BANK.maMaths,s,4))+'. 5-minute stretch halfway.'));
+      L.push(st('s1','10:00','11:00','Study 1 · '+(even?'Maths':'Science'),plan('MA',even?'Maths':'Science',60,even?pick(BANK.maMaths,s):pick(BANK.maSci,s))));
+      L.push(st('s2','11:00','12:00','Study 2 · '+(even?'English':'Maths'),plan('MA',even?'English':'Maths',60,even?pick(BANK.maEng,s):pick(BANK.maMaths,s,4))));
     } else {
-      L.push(st('s1','10:00','10:30','Reading','Read aloud, then tell a parent 3 things that happened.'));
-      L.push(st('s2','10:30','11:00','Writing',pick(BANK.oaWrite,s)));
-      L.push(st('s3','11:00','11:30','Maths',pick(BANK.oaMaths,s)));
-      L.push(st('s4','11:30','12:00',A?'Practise for '+esc(A.subject):'Explore & create',A?aText:pick(BANK.oaInq,s)));
+      L.push(st('s1','10:00','10:30','Reading',plan('OA','Reading',30)));
+      L.push(st('s2','10:30','11:00','Writing',plan('OA','Writing',30,pick(BANK.oaWrite,s))));
+      L.push(st('s3','11:00','11:30','Maths',plan('OA','Maths',30,pick(BANK.oaMaths,s))));
+      L.push(st('s4','11:30','12:00',A?'Practise for '+esc(A.subject):'Explore & create',A?plan('OA',A.subject==='Maths'?'Maths':A.subject==='English'?'Writing':'Inquiry',30,A.subject+' practice','Assessment prep: '+aText):plan('OA','Inquiry',30,pick(BANK.oaInq,s))));
     }
     if(fri){
       L.push(I('ready','12:00','12:30','routine','Get ready for the mosque',''));
@@ -295,8 +325,8 @@ function buildDay(kid,s,extra){
       L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
       L.push(I('online2','13:30','14:30','play','Online play',''));
     }
-    if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?'Assessment prep: '+aText:'Priority subject. '+pick(BANK.maIS,s)));
-    else{L.push(st('s5','14:30','15:00','Times tables & maths games',pick(BANK.oaMaths.slice(0,4),s,1)));L.push(st('s6','15:00','15:30','Spelling & reading','Learn 5 spellings, then read for 15 minutes.'));}
+    if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',60,A.subject+' revision for the assessment','Assessment prep: '+aText):plan('MA','I&S',60,pick(BANK.maIS,s),'Priority subject.')));
+    else{L.push(st('s5','14:30','15:00','Times tables & maths games',plan('OA','Tables',30,pick(BANK.oaMaths.slice(0,4),s,1))));L.push(st('s6','15:00','15:30','Spelling & reading',plan('OA','Spelling',30)));}
     // extra study replaces online play first, latest slot first
     const slots=L.filter(i=>i.cat==='play'&&/^online/.test(i.id)).sort((a,b)=>b.start-a.start);let n=0;
     for(const sl of slots){if(rem<=0)break;const take=Math.min(rem,sl.end-sl.start);sl.end-=take;rem-=take;onl+=take;
@@ -319,12 +349,12 @@ function buildDay(kid,s,extra){
       L.push(I('lunch','13:30','14:15','chore','Lunch & clear your plate',''));
       L.push(I('rest','14:15','15:00','free','Rest',''));
       if(kid==='MA'){
-        L.push(st('f1','15:00','15:45','Homework','Do what is due soonest first. Check ManageBac.'));
-        L.push(st('f2','15:55','16:30',A?'Assessment prep':'Weekly I&S review',A?aText:'Priority subject. '+pick(BANK.maIS,s)));
-        L.push(st('f3','16:30','17:00','Reading','Read your book for 30 minutes.'));
+        L.push(st('f1','15:00','15:45','Homework',plan('MA','Homework',45)));
+        L.push(st('f2','15:55','16:30',A?'Assessment prep':'Weekly I&S review',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',35,A.subject+' revision for the assessment',aText):plan('MA','I&S',35,pick(BANK.maIS,s),'Priority subject.')));
+        L.push(st('f3','16:30','17:00','Reading',plan('MA','Reading',30)));
       } else {
-        L.push(st('f1','15:00','15:30','Homework / reading',''));
-        L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?aText:pick(BANK.oaMaths,s)));
+        L.push(st('f1','15:00','15:30','Homework / reading',plan('OA','Homework',30)));
+        L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?plan('OA',A.subject==='Maths'?'Maths':A.subject==='English'?'Writing':'Inquiry',30,A.subject+' practice',aText):plan('OA','Maths',30,pick(BANK.oaMaths,s))));
         L.push(I('ff','16:15','17:00','free','Free time',''));
       }
       extraAt=t2m('17:00');
@@ -334,11 +364,11 @@ function buildDay(kid,s,extra){
       let t=h+10;
       const pk=stat(kid,s)._pick;
       const sub=A&&['Maths','English','Science'].includes(A.subject)?A.subject:({1:'Maths',2:'English',3:'Science',4:'Maths'}[wd]||'Maths');
-      const task=kid==='MA'?revTask(sub,s):({Maths:pick(BANK.oaMaths,s),English:pick(BANK.oaWrite,s),Science:pick(BANK.oaInq,s)}[sub]);
+      const task=kid==='MA'?revTask(sub,s):({Maths:pick(BANK.oaMaths,s),English:pick(BANK.oaWrite,s),Science:pick(BANK.oaInq,s)}[sub]);const otype=kid==='MA'?sub:({Maths:'Maths',English:'Writing',Science:'Inquiry'}[sub]);
       let tt,dd;
-      if(pk==='hw'){tt='Homework';dd='One hour. Do what is due soonest first.'+(kid==='MA'?' Check ManageBac.':' Read to a parent if there is none.');}
-      else if(pk==='study'){tt='Study · '+sub;dd=(A&&A.subject===sub?'Assessment prep: '+aText+'. ':'')+task+'.';}
-      else{tt='Homework or study';dd='Pick one: homework for an hour, or study '+sub+' for an hour.';}
+      if(pk==='hw'){tt='Homework';dd=plan(kid,'Homework',60);}
+      else if(pk==='study'){tt='Study · '+sub;dd=plan(kid,otype,60,task,A&&A.subject===sub?'Assessment prep: '+aText+'.':'');}
+      else{tt='Homework or study';dd=plan(kid,otype,60,task,'Pick one: homework for an hour, or study '+sub+' for an hour. The study plan is:');}
       L.push(Object.assign(st('h1',t,t+60,tt,dd),{pickable:true,sub,pk}));t+=60;
       extraAt=t;
     }
@@ -490,7 +520,7 @@ function rDay(){
     <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
-  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
+  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
   <button class="btn" id="sum">End-of-day summary</button>`;
   $('#view').innerHTML=h;
   $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
@@ -573,7 +603,7 @@ function rTT(){
   const keys=[...new Set(per.flat().map(keyOf))];
   const pos=k=>{if(k[0]!=='P')return +k;const it=per.flat().find(i=>keyOf(i)===k);return it.start;};
   keys.sort((a,b)=>pos(a)-pos(b));
-  let h=`<div class="card"><h2>${kid} · Term-time week</h2><p class="note">School days: up 5:30, leave 6:15. Home 5:00 pm Mon, 4:45 Tue & Wed, 5:30 Thu, then snack, study (MA 45 min, OA 30) and play until 6 if there's time. Friday: home 12:15, mosque, lunch, rest, study until 17:00, play until 8 pm. School nights: in by 6, shower, grandparents called by 7:30, in bed by 8. Other nights: in by 8, bed at 10. Weekends follow the holiday routine. ${kid==='MA'?'I&amp;S gets the most time because it scored lowest.':''} Prayer times shown for 4–10 Jan 2027.</p></div>
+  let h=`<div class="card"><h2>${kid} · Term-time week</h2><p class="note">School days: up 5:30, leave 6:15. Home 5:00 pm Mon, 4:45 Tue & Wed, 5:30 Thu, then snack, an hour of homework or study and play until 6 if there's time. Friday: home 12:15, mosque, lunch, rest, study until 17:00, play until 8 pm. School nights: in by 6, shower, grandparents called by 7:30, in bed by 8. Other nights: in by 8, bed at 10. Weekends follow the holiday routine. ${kid==='MA'?'I&amp;S gets the most time because it scored lowest.':''} Prayer times shown for 4–10 Jan 2027.</p></div>
   <div class="card scroll"><table class="tt"><tr><th class="l">Time</th>${week.map(s=>`<th>${DAYS[pd(s).getDay()]}</th>`).join('')}</tr>`;
   keys.forEach(k=>{const isP=k[0]==='P',any=per.flat().find(i=>keyOf(i)===k);
     h+=`<tr><td class="l"><b>${isP?esc(any.title.replace(' prayer','').replace(', then go out','')):m2t(+k)}</b></td>`;
@@ -721,7 +751,7 @@ function checkRem(){
   const items=buildDay(kid,T,extraFor(kid,T)).filter(i=>i.cat!=='free'&&!i.optional);
   const by={};items.forEach(i=>{if(i.cat==='free')return;(by[i.start]=by[i.start]||[]).push(i);});
   Object.keys(by).map(Number).forEach(st=>{
-    const g=by[st],names=g.map(i=>i.title.replace(', then go out','')).join(' + '),detail=g.map(i=>i.detail).filter(Boolean)[0]||'';
+    const g=by[st],names=g.map(i=>i.title.replace(', then go out','')).join(' + '),detail=(g.map(i=>i.detail).filter(Boolean)[0]||'').split('<br>').slice(0,2).join(' · ').replace(/<[^>]+>/g,'');
     [['pre',st-5,'In 5 minutes · '+m2t(st)],['now',st,'Now · '+m2t(st)]].forEach(([ph,at,label])=>{
       if(nm>=at&&nm<at+3){const k='fp_rem_'+kid+'_'+T+'_'+st+'_'+ph;if(!remFired(k)){remMark(k);showRem(label,(kidName?kidName(kid)+': ':'')+names,detail);}}
     });
