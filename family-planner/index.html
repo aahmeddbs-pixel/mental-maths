@@ -48,6 +48,7 @@ input{font-weight:normal}
 .row .c b{font-size:15px;color:#1d2433}
 .tag{font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;margin-left:5px}
 .row .c p{margin:3px 0 0;font-size:13px;color:var(--grey);line-height:1.35}
+.golink{display:inline-block;margin:4px 0 6px;padding:7px 12px;border-radius:999px;background:#4b4fd6;color:#fff!important;font-weight:bold;text-decoration:none;font-size:13px}
 .row.now{background:#fff8e6;border-radius:10px;margin:0 -8px;padding:11px 8px}
 .row.miss{background:var(--nobg);border-radius:10px;margin:0 -8px;padding:11px 8px}
 .row.miss .t{color:var(--no)}
@@ -246,6 +247,38 @@ const PLAN={
 const FACTS=['Pilots and air traffic controllers all speak English on the radio, wherever they are in the world.','Runway numbers are compass directions: Runway 12 points to 120°.','Dubai International is one of the busiest airports in the world for international passengers.','The A380 wing is so big that about 70 cars could park on it.','Air traffic controllers keep planes at least 1,000 feet apart up and down.','A plane takes off into the wind because it gives the wings more lift.','"Mayday" comes from the French "m\'aidez", meaning "help me".','At cruising height the air outside can be colder than -50°C.','The control tower looks after the runway; radar controllers look after the sky around it.','Pilots train for hundreds of hours in flight simulators before flying passengers.','The Wright brothers\' first flight in 1903 lasted 12 seconds.','A plane\'s black box is actually bright orange so it is easy to find.'];
 const fact=t=>FACTS[[...String(t||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%FACTS.length];
 const plan=(kid,type,m,tp,lead)=>{const p=PLAN[kid][type];return p?p(m,tp).replace(/^/,lead?lead+'<br>':'')+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact((tp||type)+m)):(lead||'');};
+/* ===== links to the platforms: Study Plus (IB) for MA, Junior Pilot Academy for OA ===== */
+const SP_URL='https://aahmeddbs-pixel.github.io/sisd-design-and-computing/study.html#go=';
+const JPA_URL='https://aahmeddbs-pixel.github.io/junior-pilot-academy/#';
+const SPT={
+ Maths:['maths',[['integers','Integers and directed numbers'],['fdp','Fractions, decimals and percentages'],['algebra','Algebra: expressions and equations'],['ratio','Ratio and proportion'],['geometry','Geometry: angles, area and volume'],['stats','Statistics and probability'],['sequences','Sequences and patterns'],['transform','Coordinates and transformations'],['probbasics','Probability basics: the scale and P(event)'],['experimental','Relative frequency and expected outcomes'],['samplespace','Sample space diagrams'],['venn','Venn diagrams and two-way tables'],['independent','Independent events: the AND and OR rules'],['trees','Probability tree diagrams']]],
+ English:['english',[['grammar','Grammar: word classes and sentences'],['punctuation','Punctuation'],['figurative','Figurative language and poetry'],['persuasive','Persuasive language and media'],['reading','Reading: inference and text structure'],['vocab','Vocabulary: roots, prefixes and suffixes'],['writing','Writing: structure and register'],['litfigurative','Literary techniques 1: figurative language'],['litsound','Literary techniques 2: sound and repetition'],['litstructure','Literary techniques 3: mood, persuasion and structure'],['litanalysis','Literary techniques 4: analysing the effect (PEEL)']]],
+ Science:['science',[['cells','Cells and organisation'],['matter','Particles and states of matter'],['mixtures','Elements, compounds and mixtures'],['forces','Forces and motion'],['energy','Energy and ecosystems'],['body','Human body systems'],['waves','Light and sound'],['soundmaking','Sound waves 1: how sound is made and travels'],['soundpitch','Sound waves 2: pitch, loudness and wave traces'],['soundhearing','Sound waves 3: echoes, hearing and uses of sound'],['soundcalc','Sound waves 4: sound calculations']]],
+ 'I&S':['ins',[['maps','Map skills'],['climate','Weather and climate'],['civilisations','Early civilisations'],['trade','Trade and the Silk Road'],['population','Population and migration'],['uae','The UAE: geography and heritage'],['economics','Needs, wants and money'],['medievallife','Medieval times: life and the feudal system'],['blackdeath','The Black Death: causes and spread'],['blackdeathresponse','The Black Death: beliefs, treatments and prevention'],['blackdeathimpact','The Black Death: consequences and the Peasants\' Revolt']]]
+};
+const JPL=[['parts','Parts of a Plane','parts'],['forces','How Planes Fly','forces'],['types','Types of Aircraft','types'],['weather','Weather Watch','weather'],['airports','Airport Explorer','airports'],['instruments','Cockpit Instruments','instruments'],['routes','Flights from Dubai','fun'],['history','The Story of Flight','history'],['life','Being a Pilot','pilot'],['codes','Airport Codes','codes'],['radio','Language of the Sky','radio'],['space','Space & Astronauts','space'],['distance','Distance Lab','distance']];
+const DAY0='2026-12-21';
+const rot=(n,s,k,j)=>((((dnum(s)-dnum(DAY0))*2+j)%n)+n)%n; // two slots a day per subject, so topics move on without repeats
+const golink=(url,txt)=>`<a class="golink" href="${url}" target="_blank" rel="noopener">${txt} ›</a>`;
+const spWarm={Maths:'Warm-up: 5 quick mental maths questions in your book',English:'Warm-up: 5 new words from your reading, each in a sentence',Science:'Warm-up: write down 5 things you remember from last time',"I&S":'Warm-up: test yourself on 6 key terms'};
+// MA: a Study Plus topic for subject sub (k blocks of it today, this is number j)
+function spBlock(sub,s,m,k,j,lead){const E=SPT[sub];if(!E)return null;const[t,title]=E[1][rot(E[1].length,s,k||1,j||0)];
+  const url=SP_URL+E[0]+'/'+t;
+  return golink(url,'📲 Study Plus: '+esc(title))+'<br>'+(lead?lead+'<br>':'')+timed(m,[[.1,()=>spWarm[sub]],[.35,()=>`Learn it on Study Plus: theory, diagrams and videos, then make flashcards`],[.4,()=>`Answer the topic's quiz on Study Plus: check each answer and rate yourself`],[.15,()=>sub==='Maths'?`Pilot challenge: write and solve one air traffic control problem using this skill`:`Write 3 key points in your book and redo anything you got wrong`]])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(title+m));}
+// OA: a Junior Pilot Academy page for each kind of block
+function jpBlock(type,s,m,k,j,lead){const L=JPL[rot(JPL.length,s,k||1,(j||0)+(type==='Writing'?5:0))];
+  const lesson=golink(JPA_URL+L[0],'✈️ Pilot Academy: '+L[1]),quiz=`<a href="${JPA_URL}quiz-${L[2]}" target="_blank" rel="noopener">${L[1]} quiz</a>`,maths=golink(JPA_URL+'maths','✈️ Pilot Academy: Pilot Maths'),radio=golink(JPA_URL+'radio','✈️ Pilot Academy: Language of the Sky');
+  const P={
+   Inquiry:[lesson,[[.5,()=>`Explore the lesson: tap everything and turn on Read to me`],[.3,()=>`Make it: draw or build something from the lesson and label 4 things`],[.2,()=>`Take the ${quiz} and try for the badge`]]],
+   Writing:[lesson,[[.3,()=>`Read the lesson with Read to me on`],[.5,x=>`Write at least ${N(x,.5)} sentences about what you learned`],[.2,()=>`Check capital letters and full stops, then read it aloud to a parent`]]],
+   Maths:[maths,[[.6,()=>`Pilot Maths: pick your level and solve the 10 pilot problems`],[.25,()=>`Copy 5 of the problems into your book with your working`],[.15,()=>`Check with a parent and fix any mistakes`]]],
+   Tables:[maths,[[.15,()=>`Say the tables out loud`],[.35,x=>`Write out each table, then ${N(x,2)} mixed facts`],[.35,()=>`Pilot Maths on the Academy: one level, 10 problems`],[.15,()=>`Fix mistakes and say the tricky ones 3 times`]]],
+   Spelling:[radio,[[.35,()=>`Learn 5 aviation spellings: look, say, cover, write, check`],[.15,()=>`Spelling test with a parent`],[.5,()=>`Language of the Sky: learn the pilot alphabet and spell your name and 3 spellings with it`]]]
+  }[type];
+  if(!P)return null;
+  return P[0]+'<br>'+(lead?lead+'<br>':'')+timed(m,P[1])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(type+L[0]+m));}
+// the right linked plan for a block, or the ordinary plan
+const lplan=(kid,type,m,tp,lead,s,k,j)=>(kid==='MA'?spBlock(type,s,m,k,j,lead):jpBlock(type,s,m,k,j,lead))||plan(kid,type,m,tp,lead);
 
 /* ================= routines ================= */
 function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
@@ -343,8 +376,9 @@ function buildDay(kid,s,extra){
     const topic=(sb,i)=>kid==='MA'?({Maths:BANK.maMaths,English:BANK.maEng,Science:BANK.maSci,'I&S':BANK.maIS}[sb]):({Writing:BANK.oaWrite,Maths:BANK.oaMaths,Inquiry:BANK.oaInq,Tables:BANK.oaMaths.slice(0,4)}[sb]);
     const blk=(i,a)=>{const sb=subs[i],arr=topic(sb),tp=arr?pick(arr,s,i):'';
       if(A&&i===2){const ty=kid==='MA'?(PLAN.MA[A.subject]?A.subject:'I&S'):(A.subject==='Maths'?'Maths':A.subject==='English'?'Writing':'Inquiry');
-        return L.push(st('s'+(i+1),a,a+30,'Practise for '+esc(A.subject),plan(kid,ty,30,A.subject+' revision for the assessment','Assessment prep: '+aText)));}
-      L.push(st('s'+(i+1),a,a+30,kid==='MA'?(sb==='I&S'?'I&S focus':sb):OAT[sb],plan(kid,sb,30,tp,kid==='MA'&&sb==='I&S'?'Priority subject.':'')));};
+        return L.push(st('s'+(i+1),a,a+30,'Practise for '+esc(A.subject),lplan(kid,ty,30,A.subject+' revision for the assessment','Assessment prep: '+aText,s,1,7)));}
+      const k=subs.filter(x=>x===sb).length,j=subs.slice(0,i).filter(x=>x===sb).length;
+      L.push(st('s'+(i+1),a,a+30,kid==='MA'?(sb==='I&S'?'I&S focus':sb):OAT[sb],lplan(kid,sb,30,tp,kid==='MA'&&sb==='I&S'?'Priority subject.':'',s,k,j)));};
     if(MON21){
       [t2m('10:00'),t2m('10:30'),t2m('14:00'),t2m('14:30'),t2m('15:00'),t2m('15:30')].forEach((a,i)=>blk(i,a));
       L.push(I('away','11:00','14:00','free','Nothing scheduled','Out from 11 to 2. Learning is made up with shorter subject blocks and an hour less online play.'));
@@ -447,11 +481,11 @@ function buildDay(kid,s,extra){
       L.push(I('rest','14:15','15:00','free','Rest',''));
       if(kid==='MA'){
         L.push(st('f1','15:00','15:45','Homework',plan('MA','Homework',45)));
-        L.push(st('f2','15:55','16:30',A?'Assessment prep':'Weekly I&S review',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',35,A.subject+' revision for the assessment',aText):plan('MA','I&S',35,pick(BANK.maIS,s),'Priority subject.')));
+        L.push(st('f2','15:55','16:30',A?'Assessment prep':'Weekly I&S review',A?lplan('MA',PLAN.MA[A.subject]?A.subject:'I&S',35,A.subject+' revision for the assessment',aText,s,1,3):lplan('MA','I&S',35,pick(BANK.maIS,s),'Priority subject.',s,1,0)));
         L.push(st('f3','16:30','17:00','Reading',plan('MA','Reading',30)));
       } else {
         L.push(st('f1','15:00','15:30','Homework / reading',plan('OA','Homework',30)));
-        L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?plan('OA',A.subject==='Maths'?'Maths':A.subject==='English'?'Writing':'Inquiry',30,A.subject+' practice',aText):plan('OA','Maths',30,pick(BANK.oaMaths,s))));
+        L.push(st('f2','15:45','16:15',A?'Practise for '+esc(A.subject):'Maths games',A?lplan('OA',A.subject==='Maths'?'Maths':A.subject==='English'?'Writing':'Inquiry',30,A.subject+' practice',aText,s,1,0):lplan('OA','Maths',30,pick(BANK.oaMaths,s),'',s,1,0)));
         L.push(I('ff','16:15','17:00','free','Free time',''));
       }
       extraAt=t2m('17:00');
@@ -464,8 +498,8 @@ function buildDay(kid,s,extra){
       const task=kid==='MA'?revTask(sub,s):({Maths:pick(BANK.oaMaths,s),English:pick(BANK.oaWrite,s),Science:pick(BANK.oaInq,s)}[sub]);const otype=kid==='MA'?sub:({Maths:'Maths',English:'Writing',Science:'Inquiry'}[sub]);
       const blk=(m,part)=>{let tt,dd;const pt2=part?' ('+part+')':'';
         if(pk==='hw'){tt='Homework'+pt2;dd=plan(kid,'Homework',m);}
-        else if(pk==='study'){tt='Study · '+sub+pt2;dd=plan(kid,otype,m,task,A&&A.subject===sub?'Assessment prep: '+aText+'.':'');}
-        else{tt='Homework or study'+pt2;dd=plan(kid,otype,m,task,'Pick one: homework for an hour, or study '+sub+' for an hour. The study plan is:');}
+        else if(pk==='study'){tt='Study · '+sub+pt2;dd=lplan(kid,otype,m,task,A&&A.subject===sub?'Assessment prep: '+aText+'.':'',s,1,part==='part 2'?1:0);}
+        else{tt='Homework or study'+pt2;dd=lplan(kid,otype,m,task,'Pick one: homework for an hour, or study '+sub+' for an hour. The study plan is:',s,1,part==='part 2'?1:0);}
         return[tt,dd];};
       const ms=madSlot(kid,s);
       if(wd===2&&ms&&ms[0]===t2m('17:00')){ // goes first: madrasa, then the hour
