@@ -263,6 +263,7 @@ function night(L,s,kid,from,scr){
     L.push(I('gp',g,g+30,'chore','Call grandparents','7:00–7:30 pm on school nights.'));t=g+30;
     if(kid==='MA'){L.push(I('shoes',t,t+10,'chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));t+=10;}
     if(scr>0){XS(t,scr);t+=scr;}
+    if(s>=NEWHOL){L.push(I('bread',t,t+30,'routine','Bedtime reading · 30 min',kid==='MA'?'Read your book in bed, aviation or your class book. Teeth brushed first.':'Read a book in bed, or with a parent. Teeth brushed first.'));t+=30;}
     const bt=Math.max(t,t2m('20:00'));
     if(t<bt)L.push(I('wind',t,bt,'free','Wind down',(scr>0?'Screen time shorter today because of extra study. ':'Screen time allowed. ')+'Teeth brushed.'));
     L.push(I('bedtime',bt,bt+5,'routine','In bed, ready to sleep by '+(bt===t2m('20:00')?'8 pm':m2t(bt)),''));
