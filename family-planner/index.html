@@ -329,9 +329,16 @@ function buildDay(kid,s,extra){
     if(kid==='MA'){
       const even=dnum(s)%2===0;
       const ms=wkMad?madSlot('MA',s):null,s2a=ms&&ms[0]===t2m('11:00')?ms[1]:ms?ms[0]:t2m('11:00');
+      if(BUSY[s]){ // busy day: 30-minute blocks, 10:00-12:00
+        L.push(st('s1','10:00','10:30','Study 1 · '+(even?'Maths':'Science'),plan('MA',even?'Maths':'Science',30,even?pick(BANK.maMaths,s):pick(BANK.maSci,s))));
+        L.push(st('s2','10:30','11:00','Study 2 · '+(even?'English':'Maths'),plan('MA',even?'English':'Maths',30,even?pick(BANK.maEng,s):pick(BANK.maMaths,s,4))));
+        L.push(st('s3','11:00','11:30','Study 3 · I&S focus',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',30,A.subject+' revision for the assessment','Assessment prep: '+aText):plan('MA','I&S',30,pick(BANK.maIS,s),'Priority subject.')));
+        L.push(st('s4','11:30','12:00','Reading',plan('MA','Reading',30)));
+      } else {
       L.push(st('s1','10:00','11:00','Study 1 · '+(even?'Maths':'Science'),plan('MA',even?'Maths':'Science',60,even?pick(BANK.maMaths,s):pick(BANK.maSci,s))));
       if(ms)L.push(madItem(ms[0],ms[1]));
       L.push(st('s2',s2a,s2a+60,'Study 2 · '+(even?'English':'Maths'),plan('MA',even?'English':'Maths',60,even?pick(BANK.maEng,s):pick(BANK.maMaths,s,4))));
+      }
     } else {
       L.push(st('s1','10:00','10:30','Reading',plan('OA','Reading',30)));
       L.push(st('s2','10:30','11:00','Writing',plan('OA','Writing',30,pick(BANK.oaWrite,s))));
@@ -350,14 +357,15 @@ function buildDay(kid,s,extra){
         L.push(st('busy1',wkMad?'12:30':'12:00','13:00','Aviation project',plan(kid,'Project',wkMad?30:60,'','Busy day: no online play until 2 pm. Pray Dhuhr on time.')));
         L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
         L.push(I('busy2','13:30','14:00','chore','Helping job',(kid==='MA'?'Help a parent with a household job: kitchen, laundry or car.':'Help a parent: tidy the toy area, sort the washing or set things out.')+' Ask what needs doing.'));
-        L.push(I('online2','14:00','14:30','play','Online play','Only half an hour today.'));
+        L.push(I('online2','14:00','15:30','play','Online play','From 2 pm today, until Asr.'));
       } else {
       L.push(I('online1',wkMad?'12:30':'12:00','13:00','play','Online play',wkMad?'Shorter on Saturdays and Sundays because of madrasa. Pray Dhuhr on time.':'Stop and pray Dhuhr on time, then carry on.'));
       L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
       L.push(I('online2','13:30','14:30','play','Online play',''));
       }
     }
-    if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',60,A.subject+' revision for the assessment','Assessment prep: '+aText):plan('MA','I&S',60,pick(BANK.maIS,s),'Priority subject.')));
+    if(BUSY[s]){} // busy day: afternoon study already covered in the morning
+    else if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',60,A.subject+' revision for the assessment','Assessment prep: '+aText):plan('MA','I&S',60,pick(BANK.maIS,s),'Priority subject.')));
     else{L.push(st('s5','14:30','15:00','Times tables & maths games',plan('OA','Tables',30,pick(BANK.oaMaths.slice(0,4),s,1))));L.push(st('s6','15:00','15:30','Spelling & reading',plan('OA','Spelling',30)));}
     // extra study replaces online play first, latest slot first
     const slots=L.filter(i=>i.cat==='play'&&/^online/.test(i.id)).sort((a,b)=>b.start-a.start);let n=0;
