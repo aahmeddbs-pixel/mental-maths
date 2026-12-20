@@ -228,6 +228,7 @@ const PLAN={
   English:(m,tp)=>timed(m,[[.1,x=>`Vocabulary: learn ${N(x,1)} new words and use each in a sentence`],[.3,x=>`Read about ${N(x,.8)} pages of an aviation book or article, noting 3 key quotes`],[.4,x=>`Main task: <b>${esc(bare(tp))}</b> (about ${Math.round(x*8/10)*10} words of writing)`],[.15,()=>`Edit: check spelling, punctuation and paragraphs; improve 3 sentences`],[.05,()=>`Read your best paragraph aloud to a parent`]]),
   Science:(m,tp)=>timed(m,[[.1,x=>`Recall: ${N(x,1)} quick questions on last week's science`],[.25,()=>`Learn: read the notes on <b>${esc(bare(tp))}</b> and draw one labelled diagram`],[.35,x=>`Practise: ${N(x,.5)} exam-style questions on this topic`],[.15,()=>`Explain: one longer answer (6 marks) using key words`],[.15,()=>`Mark, correct mistakes, and write 2 things to remember`]]),
   'I&S':(m,tp)=>timed(m,[[.1,x=>`Recall: ${N(x,2)} key-term flashcards, test yourself until all are right`],[.45,()=>`Main task: <b>${esc(bare(tp))}</b>`],[.25,x=>`Answer ${N(x,.35)} questions with evidence from your notes or sources`],[.15,()=>`Check your work against the criterion descriptors and improve it`],[.05,()=>`Summary: 3 sentences on what you learned`]]),
+  Project:m=>timed(m,[[.15,()=>`Research: pick an aircraft or airport and find 8 facts (books, an encyclopedia or a parent-approved website)`],[.5,()=>`Build: an A3 fact file or poster with a labelled diagram, a route map from Dubai and a "day in the life" of a pilot or air traffic controller`],[.2,()=>`Write 5 quiz questions about your poster, with answers on the back`],[.15,()=>`Present it to a parent for 3 minutes, then tidy up`]]),
   Homework:m=>timed(m,[[.8,()=>`Homework, soonest due first. Check ManageBac`],[.2,()=>`Check it, then if all homework is done, practise the weakest subject from this week`]]),
   Reading:m=>timed(m,[[.8,x=>`Read an aviation book, or your class book (about ${N(x,.8)} pages)`],[.2,()=>`Write a 3-sentence summary and 2 new words with meanings`]])
  },
@@ -238,6 +239,7 @@ const PLAN={
   Reading:m=>timed(m,[[.65,()=>`Read an aviation book or story aloud to a parent`],[.2,()=>`Tell a parent 3 things that happened and what might happen next`],[.15,()=>`Find 3 new words and say what they mean`]]),
   Inquiry:(m,tp)=>timed(m,[[.3,()=>`Find out: look at books or pictures about <b>${esc(bare(tp))}</b>`],[.5,()=>`Make or do it`],[.2,()=>`Explain to a parent what you found out`]]),
   Spelling:m=>timed(m,[[.35,()=>`Learn 5 aviation spellings (pilot, runway, tower, wing, flight): look, say, cover, write, check`],[.15,()=>`Spelling test with a parent, fix any wrong ones`],[.5,()=>`Read an aviation book or story for the rest of the time`]]),
+  Project:m=>timed(m,[[.2,()=>`Look at pictures of planes and airports with a parent and choose your favourite plane`],[.5,()=>`Make it: draw and colour it, or build it from paper, card or recycling, and label 4 parts`],[.15,()=>`Write 3 sentences about your plane`],[.15,()=>`Show and tell: explain it to a parent, then tidy up`]]),
   Homework:m=>timed(m,[[.8,()=>`Homework, soonest due first (read to a parent if there is none)`],[.2,()=>`Check it with a parent, then practise times tables`]])
  }
 };
@@ -311,6 +313,8 @@ function carve(L,a,b){
     else if(it.start>=a&&it.end<=b)L.splice(L.indexOf(it),1);
     else if(it.start<a)it.end=a;else it.start=b;}
 }
+// Days a parent wants them kept busy 11:00-14:00 (no online play until 2 pm)
+const BUSY={'2026-12-21':1};
 function buildDay(kid,s,extra){
   const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
   const aText=A?esc(A.subject+' '+A.type+' on '+short(A.date)+(A.notes?' ('+A.notes+')':'')):'';
@@ -342,9 +346,16 @@ function buildDay(kid,s,extra){
       L.push(I('lunch','13:30','14:00','chore','Lunch & clear your plate',''));
       L.push(I('online','14:00','14:30','play','Online play','Shorter today because of Jumu\'ah.'));
     } else {
+      if(BUSY[s]){ // parent-set busy day: occupied 11:00-14:00, online play only 14:00-14:30
+        L.push(st('busy1',wkMad?'12:30':'12:00','13:00','Aviation project',plan(kid,'Project',wkMad?30:60,'','Busy day: no online play until 2 pm. Pray Dhuhr on time.')));
+        L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
+        L.push(I('busy2','13:30','14:00','chore','Helping job',(kid==='MA'?'Help a parent with a household job: kitchen, laundry or car.':'Help a parent: tidy the toy area, sort the washing or set things out.')+' Ask what needs doing.'));
+        L.push(I('online2','14:00','14:30','play','Online play','Only half an hour today.'));
+      } else {
       L.push(I('online1',wkMad?'12:30':'12:00','13:00','play','Online play',wkMad?'Shorter on Saturdays and Sundays because of madrasa. Pray Dhuhr on time.':'Stop and pray Dhuhr on time, then carry on.'));
       L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
       L.push(I('online2','13:30','14:30','play','Online play',''));
+      }
     }
     if(kid==='MA')L.push(st('s3','14:30','15:30','Study 3 · I&S focus',A?plan('MA',PLAN.MA[A.subject]?A.subject:'I&S',60,A.subject+' revision for the assessment','Assessment prep: '+aText):plan('MA','I&S',60,pick(BANK.maIS,s),'Priority subject.')));
     else{L.push(st('s5','14:30','15:00','Times tables & maths games',plan('OA','Tables',30,pick(BANK.oaMaths.slice(0,4),s,1))));L.push(st('s6','15:00','15:30','Spelling & reading',plan('OA','Spelling',30)));}
