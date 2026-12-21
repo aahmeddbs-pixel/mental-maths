@@ -261,22 +261,26 @@ const DAY0='2026-12-21';
 const rot=(n,s,k,j)=>((((dnum(s)-dnum(DAY0))*2+j)%n)+n)%n; // two slots a day per subject, so topics move on without repeats
 const golink=(url,txt)=>`<a class="golink" href="${url}" target="_blank" rel="noopener">${txt} ›</a>`;
 const spWarm={Maths:'Warm-up: 5 quick mental maths questions in your book',English:'Warm-up: 5 new words from your reading, each in a sentence',Science:'Warm-up: write down 5 things you remember from last time',"I&S":'Warm-up: test yourself on 6 key terms'};
-// MA: a Study Plus topic for subject sub (k blocks of it today, this is number j)
+const SPB='https://aahmeddbs-pixel.github.io/sisd-design-and-computing/study.html',JPB='https://aahmeddbs-pixel.github.io/junior-pilot-academy/';
+const sess=(kid,s,ps,pb,pc)=>'?ps='+ps+'&pb='+encodeURIComponent(pb)+'&pd='+s+'&pk='+kid+'&pc='+pc;
+const trackNote=ps=>`📊 <b>The first ${ps} min are tracked on screen:</b> stay on that page and keep working. Switching tabs, leaving the screen or stopping for 2+ minutes is logged and sent to Dad. Time up before it is finished = incomplete session.`;
+// MA: a Study Plus topic for subject sub (screen part first, then the book)
 function spBlock(sub,s,m,k,j,lead){const E=SPT[sub];if(!E)return null;const[t,title]=E[1][rot(E[1].length,s,k||1,j||0)];
-  const url=SP_URL+E[0]+'/'+t;
-  return golink(url,'📲 Study Plus: '+esc(title))+'<br>'+(lead?lead+'<br>':'')+timed(m,[[.1,()=>spWarm[sub]],[.35,()=>`Learn it on Study Plus: theory, diagrams and videos, then make flashcards`],[.4,()=>`Answer the topic's quiz on Study Plus: check each answer and rate yourself`],[.15,()=>sub==='Maths'?`Pilot challenge: write and solve one air traffic control problem using this skill`:`Write 3 key points in your book and redo anything you got wrong`]])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(title+m));}
-// OA: a Junior Pilot Academy page for each kind of block
+  const ps=Math.round(m*.8),url=SPB+sess('MA',s,ps,sub+': '+title,'quiz')+'#go='+E[0]+'/'+t;
+  return golink(url,'📲 Study Plus: '+esc(title))+'<br>'+(lead?lead+'<br>':'')+trackNote(ps)+'<br>'+timed(m,[[.4,()=>`On screen: learn it on Study Plus (theory, diagrams, videos), then make flashcards`],[.4,()=>`On screen: answer the topic's quiz, check each answer, rate yourself and submit`],[.2,()=>sub==='Maths'?`In your book: write and solve one pilot or air traffic control problem using this skill`:`In your book: 3 key points and anything you got wrong, corrected`]])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(title+m));}
+// OA: a Junior Pilot Academy page for each kind of block (screen part first)
 function jpBlock(type,s,m,k,j,lead){const L=JPL[rot(JPL.length,s,k||1,(j||0)+(type==='Writing'?5:0))];
-  const lesson=golink(JPA_URL+L[0],'✈️ Pilot Academy: '+L[1]),quiz=`<a href="${JPA_URL}quiz-${L[2]}" target="_blank" rel="noopener">${L[1]} quiz</a>`,maths=golink(JPA_URL+'maths','✈️ Pilot Academy: Pilot Maths'),radio=golink(JPA_URL+'radio','✈️ Pilot Academy: Language of the Sky');
+  const cfg={Inquiry:[L[0],L[1],.7,'quiz'],Writing:[L[0],L[1],.3,'lesson'],Maths:['maths','Pilot Maths',.6,'quiz'],Tables:['maths','Pilot Maths',.35,'quiz'],Spelling:['radio','Language of the Sky',.5,'lesson']}[type];
+  if(!cfg)return null;const ps=Math.max(5,Math.round(m*cfg[2])),q=sess('OA',s+'-'+type+(j||0),ps,type==='Inquiry'?'Explore: '+L[1]:type+': '+cfg[1],cfg[3]);
+  const link=golink(JPB+q+'#'+cfg[0],'✈️ Pilot Academy: '+cfg[1]),quiz=`<a href="${JPB+q}#quiz-${L[2]}" target="_blank" rel="noopener">${L[1]} quiz</a>`;
   const P={
-   Inquiry:[lesson,[[.5,()=>`Explore the lesson: tap everything and turn on Read to me`],[.3,()=>`Make it: draw or build something from the lesson and label 4 things`],[.2,()=>`Take the ${quiz} and try for the badge`]]],
-   Writing:[lesson,[[.3,()=>`Read the lesson with Read to me on`],[.5,x=>`Write at least ${N(x,.5)} sentences about what you learned`],[.2,()=>`Check capital letters and full stops, then read it aloud to a parent`]]],
-   Maths:[maths,[[.6,()=>`Pilot Maths: pick your level and solve the 10 pilot problems`],[.25,()=>`Copy 5 of the problems into your book with your working`],[.15,()=>`Check with a parent and fix any mistakes`]]],
-   Tables:[maths,[[.15,()=>`Say the tables out loud`],[.35,x=>`Write out each table, then ${N(x,2)} mixed facts`],[.35,()=>`Pilot Maths on the Academy: one level, 10 problems`],[.15,()=>`Fix mistakes and say the tricky ones 3 times`]]],
-   Spelling:[radio,[[.35,()=>`Learn 5 aviation spellings: look, say, cover, write, check`],[.15,()=>`Spelling test with a parent`],[.5,()=>`Language of the Sky: learn the pilot alphabet and spell your name and 3 spellings with it`]]]
+   Inquiry:[[.5,()=>`On screen: explore the lesson, tap everything and turn on Read to me`],[.2,()=>`On screen: take the ${quiz} and try for the badge`],[.3,()=>`Make it: draw or build something from the lesson and label 4 things`]],
+   Writing:[[.3,()=>`On screen: read the lesson with Read to me on`],[.5,x=>`Write at least ${N(x,.5)} sentences about what you learned`],[.2,()=>`Check capital letters and full stops, then read it aloud to a parent`]],
+   Maths:[[.6,()=>`On screen: Pilot Maths, pick your level and finish all 10 pilot problems`],[.25,()=>`Copy 5 of the problems into your book with your working`],[.15,()=>`Check with a parent and fix any mistakes`]],
+   Tables:[[.35,()=>`On screen: Pilot Maths, one level, all 10 problems`],[.15,()=>`Say the tables out loud`],[.35,x=>`Write out each table, then ${N(x,2)} mixed facts`],[.15,()=>`Fix mistakes and say the tricky ones 3 times`]],
+   Spelling:[[.5,()=>`On screen: Language of the Sky, learn the pilot alphabet and spell your name with it`],[.35,()=>`Learn 5 aviation spellings: look, say, cover, write, check`],[.15,()=>`Spelling test with a parent`]]
   }[type];
-  if(!P)return null;
-  return P[0]+'<br>'+(lead?lead+'<br>':'')+timed(m,P[1])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(type+L[0]+m));}
+  return link+'<br>'+(lead?lead+'<br>':'')+trackNote(ps)+'<br>'+timed(m,P)+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(type+L[0]+m));}
 // the right linked plan for a block, or the ordinary plan
 const lplan=(kid,type,m,tp,lead,s,k,j)=>(kid==='MA'?spBlock(type,s,m,k,j,lead):jpBlock(type,s,m,k,j,lead))||plan(kid,type,m,tp,lead);
 
