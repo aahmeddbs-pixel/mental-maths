@@ -285,7 +285,12 @@ function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a===
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
 function night(L,s,kid,from,scr){
-  scr=scr||0;const XS=(a,m)=>L.push({id:'xs_scr',start:a,end:a+m,cat:'extra',title:'Extra study · '+m+' min',detail:'Instead of screen time, because of yesterday\'s missed targets.',mins:m});
+  scr=scr||0;
+  if(kid==='MA'&&s>=NEWHOL){ // bird food and water: evening task, 7-8 pm on school nights, 8-9 pm otherwise
+    const schN=dayMode(addD(s,1)).mode==='school',ba=schN?t2m('19:00'):t2m('20:00'),win=schN?'7 and 8 pm':'8 and 9 pm';
+    L.push(I('birdf',ba,ba+60,'chore','Bird food','Fresh seed, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));
+    L.push(I('birdw',ba,ba+60,'chore','Bird water','Clean, full water, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));
+  }const XS=(a,m)=>L.push({id:'xs_scr',start:a,end:a+m,cat:'extra',title:'Extra study · '+m+' min',detail:'Instead of screen time, because of yesterday\'s missed targets.',mins:m});
   const sch=dayMode(addD(s,1)).mode==='school';
   if(sch){
     let t=Math.max(t2m('18:00'),from||0);
@@ -368,7 +373,7 @@ function buildDay(kid,s,extra){
     bedRota(L,s,kid,W,W+10,'Up by '+m2t(W)+'.');
     L.push(I('shower',W+10,W+30,'routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
     L.push(I('bfast',W+30,W+45,'routine','Breakfast, then clear your plate',''));
-    if(kid==='MA'){L.push(I('birdf',W+45,W+50,'chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw',W+45,W+50,'chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));L.push(I('mchore',W+50,W+60,'chore','Morning chore'+(wkd?'':' & desk ready'),pick(BANK.maChore,s)));}
+    if(kid==='MA'){L.push(I('mchore',W+45,W+60,'chore','Morning chore'+(wkd?'':' & desk ready'),pick(BANK.maChore,s)));}
     else L.push(I('mchore',W+45,W+60,'chore','Morning tidy-up chore'+(wkd?'':' & desk ready'),pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     const even=dnum(s)%2===0;
     const subs=kid==='MA'?(even?['Maths','English','I&S','Science','I&S','Maths']:['Science','Maths','I&S','English','I&S','English']):['Writing','Maths','Inquiry','Tables','Spelling','Maths'];
@@ -415,7 +420,7 @@ function buildDay(kid,s,extra){
     bedRota(L,s,kid,'09:00','09:10','Up by 9:00.');
     L.push(I('shower','09:10','09:30','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
     L.push(I('bfast','09:30','09:45','routine','Breakfast, then clear your plate',''));
-    if(kid==='MA'){L.push(I('birdf','09:45','09:50','chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','09:45','09:50','chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));L.push(I('mchore','09:50','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
+    if(kid==='MA'){if(s<NEWHOL){L.push(I('birdf','09:45','09:50','chore','Bird food','Fresh seed. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','09:45','09:50','chore','Bird water','Clean, full water. Missed = 15 min extra study.',{pen:15}));}L.push(I('mchore',s<NEWHOL?'09:50':'09:45','10:00','chore','Morning chore & desk ready',pick(BANK.maChore,s)));}
     else L.push(I('mchore','09:45','10:00','chore','Morning tidy-up chore & desk ready',pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     if(kid==='MA'){
       const even=dnum(s)%2===0;
@@ -470,7 +475,7 @@ function buildDay(kid,s,extra){
     bedRota(L,s,kid,'05:30','05:40','Up by 5:30.');
     L.push(I('shower','05:40','05:55','routine','Wash & put on uniform',''));
     L.push(I('bfast','05:55','06:10','routine','Breakfast & bag check','PE kit, homework, laptop charged.'));
-    if(kid==='MA'){L.push(I('birdf','06:05','06:10','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','06:05','06:10','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
+    if(kid==='MA'&&s<NEWHOL){L.push(I('birdf','06:05','06:10','chore','Bird food','Fresh seed before school. Missed = 15 min extra study.',{pen:15}));L.push(I('birdw','06:05','06:10','chore','Bird water','Clean, full water before school. Missed = 15 min extra study.',{pen:15}));}
     L.push(I('leave','06:15','06:20','routine','Leave home by 6:15',''));
     const HOME={1:'17:00',2:'16:45',3:'16:45',4:'17:30',5:'12:15'}[wd]||'17:00';
     L.push(I('travel','06:20','07:00','free','On the way to school',''));
