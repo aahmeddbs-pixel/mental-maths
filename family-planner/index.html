@@ -262,28 +262,28 @@ const rot=(n,s,k,j)=>((((dnum(s)-dnum(DAY0))*2+j)%n)+n)%n; // two slots a day pe
 const golink=(url,txt)=>`<a class="golink" href="${url}" target="_blank" rel="noopener">${txt} ›</a>`;
 const spWarm={Maths:'Warm-up: 5 quick mental maths questions in your book',English:'Warm-up: 5 new words from your reading, each in a sentence',Science:'Warm-up: write down 5 things you remember from last time',"I&S":'Warm-up: test yourself on 6 key terms'};
 const SPB='https://aahmeddbs-pixel.github.io/sisd-design-and-computing/study.html',JPB='https://aahmeddbs-pixel.github.io/junior-pilot-academy/';
-const sess=(kid,s,ps,pb,pc)=>'?ps='+ps+'&pb='+encodeURIComponent(pb)+'&pd='+s+'&pk='+kid+'&pc='+pc;
-const trackNote=ps=>`📊 <b>The first ${ps} min are tracked on screen:</b> stay on that page and keep working. Switching tabs, leaving the screen or stopping for 2+ minutes is logged and sent to Dad. Time up before it is finished = incomplete session.`;
-// MA: a Study Plus topic for subject sub (screen part first, then the book)
-function spBlock(sub,s,m,k,j,lead){const E=SPT[sub];if(!E)return null;const[t,title]=E[1][rot(E[1].length,s,k||1,j||0)];
-  if(sub==='Maths'){ // Study Plus, then Pilot Maths on the Pilot Academy (his own login): both tracked, pilot time adds to his Study Plus total
-    const ps1=Math.round(m*.7),ps2=Math.max(5,Math.round(m*.2)),url=SPB+sess('MA',s,ps1,sub+': '+title,'quiz')+'#go='+E[0]+'/'+t,pil=JPB+sess('MA',s+'-pilot'+(j||0),ps2,'Pilot Maths','quiz')+'#maths';
-    return golink(url,'📲 Study Plus: '+esc(title))+' '+golink(pil,'✈️ Pilot Academy: Pilot Maths')+'<br>'+(lead?lead+'<br>':'')+`📊 <b>Tracked on screen:</b> ${ps1} min on Study Plus, then ${ps2} min on Pilot Maths (sign in with your own pilot login). Switching tabs, leaving the screen or stopping for 2+ minutes is logged and sent to Dad. Pilot Academy time is added to your Study Plus work time.`+'<br>'+timed(m,[[.35,()=>`On screen: learn it on Study Plus (theory, diagrams, videos), then make flashcards`],[.35,()=>`On screen: answer the topic's quiz, check each answer, rate yourself and submit`],[.2,()=>`On screen: Pilot Maths on the Pilot Academy, finish one level of 10 pilot problems`],[.1,()=>`In your book: write one pilot problem using today's skill and solve it`]])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(title+m));}
-  const ps=Math.round(m*.8),url=SPB+sess('MA',s,ps,sub+': '+title,'quiz')+'#go='+E[0]+'/'+t;
-  return golink(url,'📲 Study Plus: '+esc(title))+'<br>'+(lead?lead+'<br>':'')+trackNote(ps)+'<br>'+timed(m,[[.4,()=>`On screen: learn it on Study Plus (theory, diagrams, videos), then make flashcards`],[.4,()=>`On screen: answer the topic's quiz, check each answer, rate yourself and submit`],[.2,()=>`In your book: 3 key points and anything you got wrong, corrected`]])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(title+m));}
-// OA: a Junior Pilot Academy page for each kind of block (screen part first)
+const sess=(kid,s,ps,pb,pc,pq)=>'?ps='+ps+'&pm='+Math.round(ps*25/30)+'&pq='+(pq||0)+'&pb='+encodeURIComponent(pb)+'&pd='+s+'&pk='+kid+'&pc='+pc;
+// questions expected in a 30-minute session (points: easy ½, moderate 1, hard 1⅓), e.g. Maths 20 = 20 moderate, 15 hard or 40 easy
+const PQ={MA:{Maths:20,Science:18,'I&S':15,English:12},OA:{Inquiry:20,Writing:15,Maths:25,Tables:25,Spelling:15}};
+const rules=(ps,pq,kid)=>`📊 <b>All ${ps} minutes are on screen and tracked.</b> You can only hand in after at least ${Math.round(ps*25/30)} minutes of active work and about ${pq} questions${kid==='MA'?' (for example '+pq+' moderate, '+Math.round(pq*.75)+' hard or '+pq*2+' easy)':''}. Finish early and more questions appear. Switching tabs, leaving the screen or stopping for 2+ minutes is logged and sent to Dad.`;
+// MA: Study Plus only. A 60-minute block is two 30-minute sessions on two topics
+function spBlock(sub,s,m,k,j,lead){const E=SPT[sub];if(!E)return null;
+  if(m>=50){const h=Math.round(m/2);return [0,1].map(n=>spBlock(sub,s,n?m-h:h,k,(j||0)+n,n?'':lead)).join('<br><br><b>Part 2</b><br>');}
+  const[t,title]=E[1][rot(E[1].length,s,k||1,j||0)],ps=m,pq=Math.round(PQ.MA[sub]*m/30),url=SPB+sess('MA',s+'-'+(j||0),ps,sub+': '+title,'quiz',pq)+'#go='+E[0]+'/'+t;
+  return golink(url,'📲 Study Plus: '+esc(title))+'<br>'+(lead?lead+'<br>':'')+rules(ps,pq,'MA')+'<br>'+timed(m,[[.3,()=>`Learn it on Study Plus: theory, diagrams and videos, then make flashcards`],[.7,()=>`Answer the questions and hand in. New sets keep coming until you have done ${pq} questions and ${Math.round(ps*25/30)} minutes of active work.${sub==='English'||sub==='I&S'?' Written answers in your own words count if they mean the same.':''}`]])+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(title+m));}
+// OA: Pilot Academy, all on screen
 function jpBlock(type,s,m,k,j,lead){const L=JPL[rot(JPL.length,s,k||1,(j||0)+(type==='Writing'?5:0))];
-  const cfg={Inquiry:[L[0],L[1],.7,'quiz'],Writing:[L[0],L[1],.3,'lesson'],Maths:['maths','Pilot Maths',.6,'quiz'],Tables:['maths','Pilot Maths',.35,'quiz'],Spelling:['radio','Language of the Sky',.5,'lesson']}[type];
-  if(!cfg)return null;const ps=Math.max(5,Math.round(m*cfg[2])),q=sess('OA',s+'-'+type+(j||0),ps,type==='Inquiry'?'Explore: '+L[1]:type+': '+cfg[1],cfg[3]);
-  const link=golink(JPB+q+'#'+cfg[0],'✈️ Pilot Academy: '+cfg[1]),quiz=`<a href="${JPB+q}#quiz-${L[2]}" target="_blank" rel="noopener">${L[1]} quiz</a>`;
+  const cfg={Inquiry:[L[0],L[1]],Writing:[L[0],L[1]],Maths:['maths','Pilot Maths'],Tables:['maths','Pilot Maths'],Spelling:['radio','Language of the Sky']}[type];
+  if(!cfg)return null;const ps=m,pq=Math.round(PQ.OA[type]*m/30),q=sess('OA',s+'-'+type+(j||0),ps,type==='Inquiry'?'Explore: '+L[1]:type+': '+cfg[1],'quiz',pq);
+  const link=golink(JPB+q+'#'+cfg[0],'✈️ Pilot Academy: '+cfg[1]),quiz=`<a href="${JPB+q}#quiz-${L[2]}" target="_blank" rel="noopener">${L[1]} quiz</a>`,codes=`<a href="${JPB+q}#quiz-codes" target="_blank" rel="noopener">Airport Codes quiz</a>`;
   const P={
-   Inquiry:[[.5,()=>`On screen: explore the lesson, tap everything and turn on Read to me`],[.2,()=>`On screen: take the ${quiz} and try for the badge`],[.3,()=>`Make it: draw or build something from the lesson and label 4 things`]],
-   Writing:[[.3,()=>`On screen: read the lesson with Read to me on`],[.5,x=>`Write at least ${N(x,.5)} sentences about what you learned`],[.2,()=>`Check capital letters and full stops, then read it aloud to a parent`]],
-   Maths:[[.6,()=>`On screen: Pilot Maths, pick your level and finish all 10 pilot problems`],[.25,()=>`Copy 5 of the problems into your book with your working`],[.15,()=>`Check with a parent and fix any mistakes`]],
-   Tables:[[.35,()=>`On screen: Pilot Maths, one level, all 10 problems`],[.15,()=>`Say the tables out loud`],[.35,x=>`Write out each table, then ${N(x,2)} mixed facts`],[.15,()=>`Fix mistakes and say the tricky ones 3 times`]],
-   Spelling:[[.5,()=>`On screen: Language of the Sky, learn the pilot alphabet and spell your name with it`],[.35,()=>`Learn 5 aviation spellings: look, say, cover, write, check`],[.15,()=>`Spelling test with a parent`]]
+   Inquiry:[[.4,()=>`Explore the lesson: tap everything and turn on Read to me`],[.6,()=>`Take the ${quiz}, then more quizzes until you have done ${pq} questions`]],
+   Writing:[[.4,()=>`Read the lesson with Read to me on`],[.6,()=>`Take the ${quiz}, then more quizzes until you have done ${pq} questions`]],
+   Maths:[[1,()=>`Pilot Maths: finish level after level of pilot problems until you have done ${pq} questions`]],
+   Tables:[[.2,()=>`Say your tables out loud to warm up`],[.8,()=>`Pilot Maths: level after level until you have done ${pq} questions`]],
+   Spelling:[[.4,()=>`Language of the Sky: learn the pilot alphabet and spell your name with it`],[.6,()=>`Take the ${codes} and other quizzes until you have done ${pq} questions`]]
   }[type];
-  return link+'<br>'+(lead?lead+'<br>':'')+trackNote(ps)+'<br>'+timed(m,P)+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(type+L[0]+m));}
+  return link+'<br>'+(lead?lead+'<br>':'')+rules(ps,pq,'OA')+'<br>'+timed(m,P)+'<br>✈️ <b>Flight deck fact:</b> '+esc(fact(type+L[0]+m));}
 // the right linked plan for a block, or the ordinary plan
 const lplan=(kid,type,m,tp,lead,s,k,j)=>(kid==='MA'?spBlock(type,s,m,k,j,lead):jpBlock(type,s,m,k,j,lead))||plan(kid,type,m,tp,lead);
 
@@ -384,7 +384,7 @@ function buildDay(kid,s,extra){
     else L.push(I('mchore',W+45,W+60,'chore','Morning tidy-up chore'+(wkd?'':' & desk ready'),pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     const even=dnum(s)%2===0;
     const subs=kid==='MA'?(even?['Maths','English','I&S','Science','I&S','Maths']:['Science','Maths','I&S','English','I&S','English']):['Writing','Maths','Inquiry','Tables','Spelling','Maths'];
-    const OAT={Writing:'Writing',Maths:'Maths',Inquiry:'Explore & create',Tables:'Times tables',Spelling:'Spellings'};
+    const OAT={Writing:'Reading & quiz',Maths:'Maths',Inquiry:'Explore & create',Tables:'Times tables',Spelling:'Pilot alphabet & spelling'};
     const topic=(sb,i)=>kid==='MA'?({Maths:BANK.maMaths,English:BANK.maEng,Science:BANK.maSci,'I&S':BANK.maIS}[sb]):({Writing:BANK.oaWrite,Maths:BANK.oaMaths,Inquiry:BANK.oaInq,Tables:BANK.oaMaths.slice(0,4)}[sb]);
     const blk=(i,a)=>{const sb=subs[i],arr=topic(sb),tp=arr?pick(arr,s,i):'';
       if(A&&i===2){const ty=kid==='MA'?(PLAN.MA[A.subject]?A.subject:'I&S'):(A.subject==='Maths'?'Maths':A.subject==='English'?'Writing':'Inquiry');
