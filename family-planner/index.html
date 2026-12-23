@@ -601,7 +601,8 @@ function evalDay(kid,s,depth=0,uptoNow){
   const dueStudy=uptoNow?items.filter(i=>(i.cat==='study'||i.cat==='extra')&&i.end<=nm).reduce((a,b)=>a+b.mins,0):r.target;
   r.short=Math.max(0,dueStudy-r.studied-r.excused);
   const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
-  r.raw=r.short+r.penalty;
+  r.carry=r.short>=15?r.short:0;   // study missed: under 15 min is forgiven, 15 min or more moves to the next day, taken from play time
+  r.raw=r.carry+r.penalty;
   r.deferred=items.deferred||0;r.capped=r.raw>cap;
   r.extraTomorrow=Math.min(cap,r.raw)+r.deferred;
   r.targetMet=r.studied+r.excused>=r.target;
@@ -667,7 +668,7 @@ function rDay(){
   h+=`<div class="card"><h2>Study target</h2><div class="tgt"><div><b>${r.target}</b>min target</div><div><b>${r.studied}</b>min studied</div><div><b class="${r.targetMet?'ok':''}">${r.targetMet?'Met ✓':(r.target-r.studied-r.excused)}</b>${r.targetMet?'target':'min to go'}</div></div>
   <div class="prog"><i style="width:${pct}%;background:${r.targetMet?'var(--ok)':'var(--study)'}"></i></div>
   ${r.deferred?`<div class="why bad"><b>${r.deferred} min held over.</b> On school nights extra study only replaces screen time, so the rest moves on to Friday after 5 pm (out of play time) or the holidays.</div>`:''}
-  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.short?pr.short+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
+  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.carry?pr.carry+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
   ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.capped?' (capped)':''}${r.deferred?' including '+r.deferred+' min held over from school nights':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}<div class="card">`;
   r.items.forEach(it=>{
     const v=stt[it.id],tr=TRACK.includes(it.cat),isStudy=it.cat==='study'||it.cat==='extra',due=cur<T||(isToday&&nm>=it.end);
@@ -682,7 +683,7 @@ function rDay(){
     <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
-  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study minutes carry over, plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
+  <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study of 15 minutes or more carries over (less than 15 minutes is forgiven), plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
   <button class="btn" id="sum">End-of-day summary</button>`;
   $('#view').innerHTML=h;
   $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
@@ -733,7 +734,7 @@ function summary(){
   <h3 class="bad">Not met</h3><ul>${li(r.missed,i=>`<li>${m2t(i.start)} ${esc(i.title)}${i.got!=null?' (only '+i.got+' of '+i.mins+' min)':''}</li>`)}</ul>
   ${r.exc.length?`<h3>Excused</h3><ul>${li(r.exc,i=>`<li>${esc(i.title)}</li>`)}</ul>`:''}
   ${r.pending.length?`<h3>Still to come</h3><ul>${li(r.pending,i=>`<li>${m2t(i.start)} ${esc(i.title)}</li>`)}</ul>`:''}
-  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.short?r.short+' min study not done':'',r.penalty?r.penalty+' min for missed tasks ('+r.missed.filter(i=>i.cat!=='study'&&i.cat!=='extra').map(i=>i.title+' '+penOf(i)).join(', ')+')':''].filter(Boolean).join(' + ')}${r.capped?', capped':''}${r.deferred?' + '+r.deferred+' min held over from school nights':''}). It replaces online play first, then going-out time.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
+  <h3>Tomorrow</h3><p class="note">${r.extraTomorrow?`<b>${r.extraTomorrow} min extra study</b> (${[r.carry?r.carry+' min study not done':(r.short?r.short+' min study not done (under 15 min, forgiven)':''),r.penalty?r.penalty+' min for missed tasks ('+r.missed.filter(i=>i.cat!=='study'&&i.cat!=='extra').map(i=>i.title+' '+penOf(i)).join(', ')+')':''].filter(Boolean).join(' + ')}${r.capped?', capped':''}${r.deferred?' + '+r.deferred+' min held over from school nights':''}). It replaces online play first, then going-out time.`:'No extra study tomorrow.'} Days with nothing ticked are not counted.</p></div>
   <button class="btn sec" id="copy">Copy summary to send</button><button class="btn sec" id="x">Back</button>`;
   $('#modal').classList.add('on');$('#x').onclick=closeM;$('#copy').onclick=()=>copyBtn($('#copy'),txt);
 }
