@@ -556,20 +556,29 @@ function money(kid,s,uptoNow){
   const base=(r.missed.length===0&&r.targetMet)?1:0;
   let bonus=0,bonusNeed='';
   if(kid==='MA'){const shoes=r.items.some(i=>i.id==='shoes');bonus=(done('birdf')&&done('birdw')&&(!shoes||done('shoes')))?1:0;bonusNeed=shoes?'bird food, bird water and Dad\'s shoes':'bird food and bird water';}
-  return{aed:base+bonus,base,bonus,bonusNeed,max:kid==='MA'?2:1,r};
+  // missed work: study minutes not done + the minutes each missed task is worth; 1 AED an hour, 25 fils for every 15 minutes (rounded up)
+  const missedMin=(r.short||0)+(r.penalty||0),deduct=Math.ceil(missedMin/15)*0.25;
+  return{aed:Math.round((base+bonus-deduct)*100)/100,base,bonus,bonusNeed,missedMin,deduct,r};
+}
+const fmtA=n=>(n<0?'−':'')+Math.abs(n).toFixed(2)+' AED';
+function moneyTotal(kid,T,isToday){ // every day with ticks, from the first one up to today
+  const days=Object.keys(S.days).filter(k=>k.startsWith(kid+'_')).map(k=>k.slice(kid.length+1)).filter(d=>d<=T).sort();
+  let tot=0;days.forEach(d=>{if(hasRec(kid,d))tot+=money(kid,d,d===T&&isToday).aed;});return Math.round(tot*100)/100;
 }
 function moneyCard(T,isToday){
-  const max=kid==='MA'?2:1;
-  const rule=kid==='MA'?'1 AED for meeting every target, plus 1 AED for bird food and bird water (and Dad\'s shoes on school days).':'1 AED for meeting every target.';
-  if(cur>T)return`<div class="card"><h2>Pocket money</h2><p class="note">Up to ${max} AED a day. ${rule}</p></div>`;
+  const rule=kid==='MA'?'Earn 1 AED for meeting every target, plus 1 AED for bird food and bird water (and Dad\'s shoes on school days).':'Earn 1 AED for meeting every target.';
+  const lose='Minus 1 AED for every hour of work or tasks not done: 25 fils for every 15 minutes missed (rounded up to the next 15 minutes).';
+  if(cur>T)return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b>${fmtA(moneyTotal(kid,T,true))}</b>total so far</div></div><p class="note">${rule} ${lose}</p></div>`;
   const m=money(kid,cur,isToday),mon=addD(cur,-((pd(cur).getDay()+6)%7));
-  let wk=0;for(let d=mon;d<=cur;d=addD(d,1)){if(hasRec(kid,d)&&(d<T||(d===T&&!isToday)))wk+=money(kid,d,false).aed;}
+  let wk=0;for(let d=mon;d<=cur;d=addD(d,1)){if(hasRec(kid,d))wk+=money(kid,d,d===T&&isToday).aed;}
+  const tot=moneyTotal(kid,cur===T?T:cur,isToday&&cur===T);
   const lost=m.r.missed.length>0,doneAll=!lost&&m.r.targetMet;
-  const baseTxt=doneAll?'✓ Every target met: 1 AED':lost?`✗ ${m.r.missed.length} target${m.r.missed.length>1?'s':''} missed: no daily dirham`:(isToday?'On track for 1 AED (keep going)':'✗ Study target not met: no daily dirham');
+  const baseTxt=doneAll?'✓ Every target met: +1 AED':lost?`✗ ${m.r.missed.length} target${m.r.missed.length>1?'s':''} missed: no daily dirham`:(isToday?'On track for +1 AED (keep going)':'✗ Study target not met: no daily dirham');
   const bonTxt=kid==='MA'?(m.bonus?`✓ ${m.bonusNeed} done: +1 AED`:`${isToday?'Still to do':'✗ Not all done'}: ${m.bonusNeed} for +1 AED`):'';
-  const shown=isToday&&!doneAll&&!lost?m.bonus:m.aed;
-  return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b class="${m.aed?'ok':''}">${shown} AED</b>${isToday?'today so far':'this day'}</div><div><b>${max} AED</b>possible a day</div><div><b>${wk+(isToday?0:0)} AED</b>this week${isToday?' (before today)':''}</div></div>
-  <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<p class="note" style="margin-top:6px">${rule}</p></div>`;
+  const dedTxt=m.missedMin?`✗ ${m.missedMin} min of work or tasks missed: −${m.deduct.toFixed(2)} AED`:'✓ Nothing missed: no deductions';
+  const shown=Math.round(((isToday&&!doneAll&&!lost?0:m.base)+m.bonus-m.deduct)*100)/100;
+  return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b class="${shown>0?'ok':shown<0?'bad':''}">${fmtA(shown)}</b>${isToday?'today so far':'this day'}</div><div><b class="${wk<0?'bad':''}">${fmtA(Math.round(wk*100)/100)}</b>this week</div><div><b class="${tot<0?'bad':'ok'}">${fmtA(tot)}</b>total made</div></div>
+  <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<div class="why ${m.missedMin?'bad':'ok'}">${dedTxt}</div><p class="note" style="margin-top:6px">${rule} ${lose}</p></div>`;
 }
 function evalDay(kid,s,depth=0,uptoNow){
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
@@ -741,7 +750,7 @@ function rWeek(){
   <tr><td class="l"><b>Study minutes</b></td>${data.map(o=>`<td class="${o.r.targetMet?'cell-ok':o.rec?'cell-bad':''}">${o.r.studied}/${o.r.target}</td>`).join('')}</tr>
   <tr><td class="l"><b>Prayers</b></td>${data.map(o=>cell(o.pr)).join('')}</tr>
   <tr><td class="l"><b>Routine &amp; chores</b></td>${data.map(o=>cell(o.ch)).join('')}</tr>
-  <tr><td class="l"><b>Pocket money (AED)</b></td>${days.map(d=>{if(!hasRec(kid,d)||d>today())return'<td>–</td>';const m=money(kid,d,d===today());return`<td class="${m.aed?'cell-ok':'cell-bad'}">${m.aed}</td>`;}).join('')}</tr>
+  <tr><td class="l"><b>Pocket money (AED)</b></td>${days.map(d=>{if(!hasRec(kid,d)||d>today())return'<td>–</td>';const m=money(kid,d,d===today());return`<td class="${m.aed>0?'cell-ok':m.aed<0?'cell-bad':'cell-mid'}">${m.aed.toFixed(2)}</td>`;}).join('')}</tr>
   <tr><td class="l"><b>Extra study that day</b></td>${data.map(o=>`<td>${o.r.extra?'<b class="bad">+'+o.r.extra+'</b>':'0'}</td>`).join('')}</tr>
   <tr><td class="l">Day type</td>${data.map(o=>{const m=dayMode(o.s).mode;return`<td style="font-size:10px">${m==='holiday'?'Holiday':m==='school'?(pd(o.s).getDay()===5?'School (Fri)':'School'):'Weekend'}</td>`;}).join('')}</tr></table>
   <p class="note">The target includes any extra study carried over. Days with nothing ticked are not counted.</p></div>`;
