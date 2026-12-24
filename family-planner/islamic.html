@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Islamic Studies</title>
+<style>
+:root{--navy:#1B2D4E;--teal:#1F7A6B;--gold:#C9962B;--bg:#F6F3EC;--card:#fff;--ok:#1E8A55;--no:#C0283A;--mut:#5E6B7E;--line:#E4DED1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:17px/1.6 Georgia,"Times New Roman",serif;color:#1d2433}
+header{background:var(--navy);color:#fff;padding:14px 16px 10px}
+header .k{font:bold 13px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#E9D7A8}
+header h1{margin:4px 0 2px;font-size:22px;line-height:1.25}
+header .who{font:13px Arial,sans-serif;color:#cfd6e3}
+nav{display:flex;gap:6px;padding:10px 12px;background:#14233F;position:sticky;top:0;z-index:5}
+nav button{flex:1;border:0;border-radius:999px;padding:9px 8px;font:bold 14px Arial,sans-serif;background:#2B4170;color:#fff}
+nav button.on{background:var(--gold);color:#1b1b1b}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+h2{font-size:21px;color:var(--navy);margin:22px 0 6px;line-height:1.3}
+h2.hl{background:#FFF4D6;border-radius:6px;padding:2px 6px;transition:background 1s}
+.meta{font:14px/1.5 Arial,sans-serif;color:var(--mut)}
+.meta b{color:var(--navy)}
+.q,.hd{border-radius:10px;padding:12px 14px;margin:12px 0;font-style:italic}
+.q{background:#EAF4F1;border-left:5px solid var(--teal)}
+.hd{background:#F7F0E1;border-left:5px solid var(--gold)}
+.q .r,.hd .r{display:block;font:bold 12.5px Arial,sans-serif;font-style:normal;color:var(--mut);margin-top:6px}
+.q .tag,.hd .tag{font:bold 11px Arial,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.hd .tag{color:#9A6F14}
+.stop{background:#EEF1FA;border:2px dashed #8EA0CC;border-radius:12px;padding:12px 14px;margin:14px 0;font-family:Arial,sans-serif;font-size:15px}
+.stop b{color:var(--navy)}
+.stop textarea{width:100%;min-height:62px;margin-top:8px;border:1px solid #B9C3DC;border-radius:8px;padding:8px;font:15px Arial,sans-serif}
+.stop .okmark{color:var(--ok);font-weight:bold;display:none}
+.stop.done .okmark{display:inline}
+ul.l{padding-left:22px}ul.l li{margin:4px 0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:bold 16px Arial,sans-serif;background:var(--navy);color:#fff;margin-top:10px;cursor:pointer}
+.btn.gold{background:var(--gold);color:#1b1b1b}.btn.ok{background:var(--ok)}.btn.sec{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.say{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:999px;padding:3px 10px;font:bold 12px Arial,sans-serif;margin-left:8px;vertical-align:middle;cursor:pointer}
+.gate{font:14px Arial,sans-serif;background:#FFF8E6;border:1px solid #EBCF86;border-radius:10px;padding:10px 12px;margin-top:10px}
+.gate .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.gate .y{color:var(--ok);font-weight:bold}.gate .n{color:var(--no);font-weight:bold}
+.qz{font-family:Arial,sans-serif}
+.qz .qq{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;background:#fff}
+.qz .qq p{margin:0 0 8px;font-weight:bold;color:var(--navy)}
+.qz label{display:block;border:1px solid #D6DCE8;border-radius:9px;padding:9px 11px;margin:6px 0;cursor:pointer;font-size:15px}
+.qz label.sel{border-color:var(--navy);background:#EEF2FA}
+.qz input{margin-right:8px}
+.qz .fix{background:#FDECEE;border:1px solid #F2B8C0;border-radius:9px;padding:10px;margin-top:8px;font-size:14.5px}
+.qz .fix a{color:var(--navy);font-weight:bold}
+.qz .right{background:#E8F6EE;border:1px solid #9FD6B6;border-radius:9px;padding:8px 10px;margin-top:8px;font-size:14.5px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font:bold 12px Arial,sans-serif;background:#E8F6EE;color:var(--ok)}
+.pill.no{background:#FDECEE;color:var(--no)}
+.list .it{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;font-family:Arial,sans-serif;background:#fff;cursor:pointer}
+.list .it .ic{font-size:24px}.list .it .t{flex:1}.list .it small{display:block;color:var(--mut)}
+/* reflection */
+.rf{font-family:Arial,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.chip{border:1.5px solid #C9D1E2;background:#fff;border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.col{border-radius:12px;padding:10px;min-height:110px;font-size:13.5px}
+.col h3{margin:0 0 6px;font-size:14px}
+.col ul{margin:0;padding-left:16px}
+.col.g{background:#E8F6EE;border:1px solid #9FD6B6}.col.b{background:#FDECEE;border:1px solid #F2B8C0}.col.n{background:#F1F3F7;border:1px solid #D6DCE8}
+.col .c{font-size:24px;font-weight:bold}
+.addrow{display:flex;gap:6px;margin-top:8px}.addrow input{flex:1;border:1px solid #B9C3DC;border-radius:9px;padding:9px;font:15px Arial,sans-serif}
+.addrow button{border:0;border-radius:9px;background:var(--teal);color:#fff;font-weight:bold;padding:0 14px}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:8px 0}
+.tot div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 4px;font:13px Arial,sans-serif;color:var(--mut)}
+.tot b{display:block;font-size:24px;color:var(--navy)}
+.bar{height:14px;background:#E9E4D8;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.note{font:13.5px/1.5 Arial,sans-serif;color:var(--mut)}
+.truth{background:#1B2D4E;color:#fff;border-radius:14px;padding:14px 16px;font-family:Arial,sans-serif;font-size:14.5px}
+.truth b{color:#E9D7A8}
+.big{font-size:19px}
+@media(max-width:520px){.cols{grid-template-columns:1fr}}
+.oa body,body.oa{font-size:19px;line-height:1.7}
+body.oa h2{font-size:23px}
+</style>
+</head>
+<body>
+<header><div class="k" id="hk">Islamic Studies</div><h1 id="ht">…</h1><div class="who" id="hw"></div></header>
+<nav><button data-v="topic" class="on">📖 Today’s topic</button><button data-v="all">📚 All topics</button><button data-v="reflect">🌙 Reflection</button></nav>
+<main id="app"></main>
+<script src="islamic/ma-1.js"></script><script src="islamic/ma-2.js"></script><script src="islamic/ma-3.js"></script><script src="islamic/ma-4.js"></script>
+<script src="islamic/oa-1.js"></script><script src="islamic/oa-2.js"></script>
+<script src="/sisd-design-and-computing/planner-session.js?v=20261224c"></script>
+<script>
+/* Islamic Studies for Mikaeel (MA) and Omar (OA), opened from the family planner.
+   Read the topic (15–20 minutes, active time counted), answer every stop-and-think, then the quiz.
+   Every wrong answer is explained and must be answered again, correctly, before the topic is complete.
+   Finishing it ticks the Islamic slot on the planner and unlocks the rest of the day's study.
+   The Reflection tab sorts the day's deeds into good, bad and neutral, keeps a running count, and 300 good deeds
+   (after bad deeds are taken away) earn 10 AED of pocket money. */
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const Q=new URLSearchParams(location.search);
+const KID=(Q.get('kid')||Q.get('pk')||'MA').toUpperCase()==='OA'?'OA':'MA';
+const NAME=KID==='MA'?'Mikaeel':'Omar';
+const T=ISL[KID]||[];
+const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4',ALERT='https://ntfy.sh/sisd-sp-031ed9e22c9e0187';
+const PREVIEW=Q.has('preview');   // a parent trying it out: nothing is recorded or sent
+const MINREAD=PREVIEW?0:(KID==='MA'?15:12)*60000;          // active reading before the quiz opens
+const DUBAI=ms=>new Date(ms+4*3600000).toISOString().slice(0,10);
+const today=()=>DUBAI(Date.now());
+const rfDay=()=>Q.get('rfd')||DUBAI(Date.now()-3*3600000);   // a reflection after midnight (up to 3 am) still counts for the day before
+const DAY=Q.get('pdy')||today();
+const AID=(Q.get('a')||'').replace(/[^\w-]/g,''),AKEY=(Q.get('k')||'').replace(/[^A-Za-z0-9]/g,'');
+const API=AID?'https://script.google.com/macros/s/'+AID+'/exec':'';
+if(KID==='OA')document.body.classList.add('oa');
+$('#hw').textContent=NAME+' · '+(KID==='MA'?'Grade 7 (MYP 2)':'Grade 3 (PYP)')+(Q.has('preview')?' · PREVIEW (nothing is recorded)':'');
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
+const PROG=()=>ls('isl_prog_'+KID)||{};
+/* today's topic: the planner says which (ti); otherwise the first not yet completed */
+let TI=Q.has('ti')?((+Q.get('ti')||0)%T.length):(()=>{const P=PROG();const i=T.findIndex(t=>!P[t.id]);return i<0?Math.floor(Date.now()/864e5)%T.length:i;})();
+let VIEWING=TI;
+/* ---------- session (planner link) ---------- */
+let planner=false;
+try{if(window.PSESS&&!PREVIEW){PSESS.init({who:NAME,ntfy:'sisd-sp-031ed9e22c9e0187'});planner=PSESS.active()||!!PSESS.kind();}}catch(e){}
+/* ---------- active reading time (same rules as the study tracker: on screen, in use, 2 min without touching = paused) ---------- */
+const RK='isl_read_'+KID+'_'+DAY;
+let R=(PREVIEW?null:ls(RK))||{ms:0,t0:Date.now(),stops:{},scrolled:0,done:0,first:null,fixed:0,wrongs:[],pledge:''};
+let lastAct=Date.now();
+['keydown','pointerdown','pointermove','input','wheel','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now();},{capture:true,passive:true}));
+setInterval(()=>{let sp=false;try{sp=speechSynthesis.speaking}catch(e){}if(sp)lastAct=Date.now();
+  if(VIEWING!==TI||R.done||document.hidden||!document.hasFocus()||Date.now()-lastAct>120000)return;
+  R.ms+=1000;if(R.ms%5000===0&&!PREVIEW)ls(RK,R);gateUI();},1000);
+const mmss=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+/* ---------- read to me ---------- */
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=KID==='OA'?.92:1;u.lang='en-GB';speechSynthesis.speak(u);}catch(e){}}
+/* ---------- views ---------- */
+let VIEW='topic';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));if(VIEW==='topic')VIEWING=TI;render();scrollTo(0,0);});
+function render(){try{speechSynthesis.cancel()}catch(e){}({topic:rTopic,all:rAll,reflect:rReflect,quiz:rQuiz})[VIEW]();}
+function blockHTML(b,i,t){
+  if(b.h)return`<h2 id="h${i}">${esc(b.h)}<button class="say" data-say="${i}">🔊 Read to me</button></h2>`;
+  if(b.p)return`<p>${esc(b.p)}</p>`;
+  if(b.q)return`<div class="q"><span class="tag">Qur’an</span><br>${esc(b.q)}<span class="r">${esc(b.r)}</span></div>`;
+  if(b.hd)return`<div class="hd"><span class="tag">Hadith</span><br>${esc(b.hd)}<span class="r">${esc(b.r)}</span></div>`;
+  if(b.list)return`<ul class="l">${b.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(b.stop){const v=(R.stops[t.id+'_'+i]||'');return`<div class="stop ${ok(v)?'done':''}" data-k="${t.id}_${i}"><b>✋ ${esc(b.stop)}</b> <span class="okmark">✓</span><textarea placeholder="${KID==='MA'?'Write your answer (a sentence or two)…':'Write or say your answer…'}">${esc(v)}</textarea></div>`;}
+  return'';
+}
+const ok=v=>PREVIEW||String(v||'').trim().split(/\s+/).filter(Boolean).length>=(KID==='MA'?5:2);
+function rTopic(){
+  const t=T[VIEWING],isToday=VIEWING===TI;
+  $('#hk').textContent='Islamic Studies · '+(isToday?'today’s topic':'review');$('#ht').textContent=t.icon+' '+t.title;
+  const P=PROG()[t.id];
+  let h=`<div class="card meta"><b>People in this story:</b> ${esc(t.people)}<br><b>Qur’an and hadith:</b> ${t.refs.map(esc).join(' · ')}${P?`<br><span class="pill">✓ Completed ${esc(P.date)}: ${P.first}% first try, every mistake corrected</span>`:''}</div>`;
+  h+=`<div class="card" id="read">${t.read.map((b,i)=>blockHTML(b,i,t)).join('')}<div id="end"></div></div>`;
+  if(isToday&&!R.done)h+=`<div class="card"><b class="big">Ready for the quiz?</b><div class="gate" id="gate"></div><button class="btn gold" id="goQuiz" disabled>Start the quiz</button></div>`;
+  else if(isToday&&R.done)h+=`<div class="card"><span class="pill">✓ Today’s Islamic topic is complete</span><p class="note">Your other study for today is now unlocked on the planner. Come back to the Reflection tab tonight.</p></div>`;
+  else h+=`<div class="card"><button class="btn sec" id="back">Back to today’s topic</button></div>`;
+  $('#app').innerHTML=h;
+  document.querySelectorAll('.say').forEach(b=>b.onclick=()=>{const i=+b.dataset.say;const parts=[];for(let j=i;j<t.read.length;j++){const x=t.read[j];if(j>i&&x.h)break;parts.push(x.h||x.p||x.q||x.hd||(x.list||[]).join('. ')||x.stop||'');}say(parts.join('. '));});
+  document.querySelectorAll('.stop textarea').forEach(a=>a.oninput=()=>{const box=a.closest('.stop');R.stops[box.dataset.k]=a.value;box.classList.toggle('done',ok(a.value));ls(RK,R);gateUI();});
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&isToday){R.scrolled=1;ls(RK,R);gateUI();}})});io.observe($('#end'));
+  if($('#goQuiz'))$('#goQuiz').onclick=()=>{VIEW='quiz';QZ=null;render();scrollTo(0,0);};
+  if($('#back'))$('#back').onclick=()=>{VIEWING=TI;render();scrollTo(0,0);};
+  gateUI();
+}
+function need(){const t=T[TI],stops=t.read.map((b,i)=>b.stop?t.id+'_'+i:null).filter(Boolean),left=stops.filter(k=>!ok(R.stops[k])).length;
+  return{time:R.ms>=MINREAD,stops:left===0,left,end:!!R.scrolled};}
+function gateUI(){const g=$('#gate');if(!g)return;const n=need();
+  g.innerHTML=`<div class="row"><span>Reading time (active): ${mmss(R.ms)} of ${MINREAD/60000}:00</span><span class="${n.time?'y':'n'}">${n.time?'✓':'…'}</span></div>
+  <div class="row"><span>Stop-and-think answers</span><span class="${n.stops?'y':'n'}">${n.stops?'✓':n.left+' to go'}</span></div>
+  <div class="row"><span>Read to the end</span><span class="${n.end?'y':'n'}">${n.end?'✓':'…'}</span></div>`;
+  const b=$('#goQuiz');if(b)b.disabled=!(n.time&&n.stops&&n.end);}
+function rAll(){
+  $('#hk').textContent='Islamic Studies';$('#ht').textContent='All topics';const P=PROG();
+  $('#app').innerHTML=`<div class="card list">${T.map((t,i)=>`<div class="it" data-i="${i}"><span class="ic">${t.icon}</span><span class="t"><b>${esc(t.title)}</b><small>${i===TI?'Today’s topic · ':''}${P[t.id]?'✓ completed '+esc(P[t.id].date)+' · '+P[t.id].first+'% first try':'not done yet'}</small></span></div>`).join('')}</div>`;
+  document.querySelectorAll('.it').forEach(x=>x.onclick=()=>{VIEWING=+x.dataset.i;VIEW='topic';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='topic'));render();scrollTo(0,0);});
+}
+/* ---------- quiz: every mistake explained and answered again until right ---------- */
+let QZ=null;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function rQuiz(){
+  const t=T[TI];$('#hk').textContent='Islamic Studies · quiz';$('#ht').textContent=t.icon+' '+t.title;
+  if(!QZ){QZ={round:1,ask:t.quiz.map((_,i)=>i),ans:{},order:{},wrongNow:[],firstRight:null,fixedList:[]};}
+  QZ.ask.forEach(i=>{if(!QZ.order[i+'_'+QZ.round])QZ.order[i+'_'+QZ.round]=shuf(t.quiz[i].o.map((_,k)=>k));});
+  let h=`<div class="card qz">${QZ.round===1?`<p class="note">Answer every question. If you get one wrong, you will see why, read that part again, and answer it again until it is right.</p>`:`<p><b>Round ${QZ.round}: put these right.</b> Read the explanation and the part of the topic it points to, then answer again.</p>`}`;
+  QZ.ask.forEach((i,n)=>{const q=t.quiz[i],ord=QZ.order[i+'_'+QZ.round],prev=QZ.round>1?QZ.lastWrong[i]:null;
+    h+=`<div class="qq" data-i="${i}"><p>${n+1}. ${esc(q.q)}</p>${prev?`<div class="fix">❌ Last time you chose: “${esc(q.o[prev.c])}”.<br><b>Why that’s not right:</b> ${esc(q.why)}<br>📖 <a href="#" data-see="${esc(q.see)}">Read again: ${esc(q.see)}</a></div>`:''}
+    ${ord.map(k=>`<label><input type="radio" name="q${i}" value="${k}">${esc(q.o[k])}</label>`).join('')}</div>`;});
+  h+=`<button class="btn gold" id="sub">${QZ.round===1?'Hand in my answers':'Check my corrections'}</button></div>`;
+  $('#app').innerHTML=h;
+  document.querySelectorAll('.qz label').forEach(l=>l.onclick=()=>{l.parentNode.querySelectorAll('label').forEach(x=>x.classList.remove('sel'));l.classList.add('sel');});
+  document.querySelectorAll('[data-see]').forEach(a=>a.onclick=e=>{e.preventDefault();peek(a.dataset.see);});
+  $('#sub').onclick=()=>{const pick={};for(const i of QZ.ask){const c=document.querySelector(`input[name=q${i}]:checked`);if(!c){alertBox('Answer every question first.');return;}pick[i]=+c.value;}
+    const wrong={};QZ.ask.forEach(i=>{if(pick[i]!==t.quiz[i].a)wrong[i]={c:pick[i]};});
+    if(QZ.round===1){QZ.firstRight=QZ.ask.length-Object.keys(wrong).length;QZ.firstWrong=Object.keys(wrong).map(Number);}
+    else QZ.ask.forEach(i=>{if(!wrong[i])QZ.fixedList.push(i);});
+    if(Object.keys(wrong).length){QZ.lastWrong=wrong;QZ.ask=Object.keys(wrong).map(Number);QZ.round++;render();scrollTo(0,0);}
+    else finishQuiz();};
+}
+function peek(heading){const t=T[TI],i=t.read.findIndex(b=>b.h===heading);if(i<0)return;const parts=[];for(let j=i;j<t.read.length;j++){const x=t.read[j];if(j>i&&x.h)break;parts.push(x);}
+  const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center';
+  m.innerHTML=`<div style="background:#fff;max-width:760px;width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 18px">${parts.map((b,k)=>blockHTML(b,i+k,{id:'peek'})).join('').replace(/<div class="stop[\s\S]*?<\/div>/g,'')}<button class="btn" id="pclose">Back to the quiz</button></div>`;
+  document.body.appendChild(m);m.querySelectorAll('.say').forEach(b=>b.onclick=()=>say(parts.map(x=>x.h||x.p||x.q||x.hd||(x.list||[]).join('. ')).join('. ')));m.querySelector('#pclose').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}m.remove();};}
+function alertBox(t){const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.6);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML=`<div style="background:#fff;border-radius:14px;padding:18px;max-width:380px;font-family:Arial,sans-serif;text-align:center">${esc(t)}<button class="btn" style="margin-top:12px">OK</button></div>`;document.body.appendChild(m);m.querySelector('button').onclick=()=>m.remove();}
+function finishQuiz(){
+  const t=T[TI],n=t.quiz.length,first=Math.round(QZ.firstRight/n*100);
+  R.first=first;R.fixed=QZ.firstWrong.length;R.wrongs=QZ.firstWrong.map(i=>t.quiz[i].q);
+  let h=`<div class="card qz"><h2>✅ All correct now</h2><p>First try: <b>${QZ.firstRight} / ${n}</b> (${first}%).${QZ.firstWrong.length?` You corrected <b>${QZ.firstWrong.length}</b> mistake${QZ.firstWrong.length>1?'s':''}:`:' No mistakes. Excellent!'}</p>`;
+  if(QZ.firstWrong.length)h+=QZ.firstWrong.map(i=>`<div class="right"><b>${esc(t.quiz[i].q)}</b><br>✓ ${esc(t.quiz[i].o[t.quiz[i].a])}<br><span class="note">${esc(t.quiz[i].why)}</span></div>`).join('');
+  const apply=(t.read.find(b=>b.h&&/live this|What can I do/.test(b.h))?t.read[t.read.findIndex(b=>b.h&&/live this|What can I do/.test(b.h))+1]:null);
+  h+=`<h2>My action for today</h2><p class="note">Pick one thing from this topic that you will do today.</p><div class="chips" id="pl">${((apply&&apply.list)||[]).map((x,k)=>`<button class="chip" data-k="${k}">${esc(x)}</button>`).join('')}</div>
+  <button class="btn ok" id="done" disabled>Finish today’s Islamic topic</button></div>`;
+  $('#app').innerHTML=h;
+  document.querySelectorAll('#pl .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#pl .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');R.pledge=c.textContent;$('#done').disabled=false;});
+  $('#done').onclick=complete;
+}
+function complete(){
+  const t=T[TI],n=t.quiz.length;
+  if(PREVIEW){R.done=Date.now();alertBox('Preview: in a real session this would now tick the Islamic slot on the planner, unlock the day’s other study and send you the results.');VIEW='topic';render();return;}R.done=Date.now();ls(RK,R);
+  const P=PROG();P[t.id]={date:DAY,first:R.first,fixed:R.fixed};ls('isl_prog_'+KID,P);
+  const D=ls('isl_done')||{};D[KID]=DAY;ls('isl_done',D);
+  const mins=Math.round(R.ms/60000);
+  /* the planner: through the planner session when opened from its slot, otherwise straight from here */
+  let viaPlanner=false;
+  try{if(window.PSESS&&PSESS.active()){viaPlanner=true;const fin=()=>PSESS.work({qn:n,right:QZ.firstRight,pts:n,what:'Islamic: '+t.title+' · '+R.first+'% first try, '+R.fixed+' corrected'});
+    if(!fin()){const iv=setInterval(()=>{try{if(!PSESS.active()){clearInterval(iv);return;}if(PSESS.gate().ok){clearInterval(iv);PSESS.work({qn:0,right:0,pts:0,what:'Islamic: '+t.title});}}catch(e){clearInterval(iv);}},5000);
+      alertBox('Well done! The planner needs '+PSESS.need()+' before this slot is complete. Keep reading the topic or review the stories until then.');}}}catch(e){}
+  if(!viaPlanner){try{fetch(TICKS,{method:'POST',body:JSON.stringify({k:KID,d:DAY,i:'isl',sid:'isl'+R.t0,m:mins,q:n,sc:R.first,at:Date.now()}),keepalive:true}).catch(()=>{});}catch(e){}}
+  const stops=Object.entries(R.stops).filter(([k])=>k.startsWith(t.id+'_')).map(([,v])=>'• '+String(v).trim().slice(0,160)).join('\n');
+  try{fetch(ALERT,{method:'POST',body:NAME+' · '+t.title+'\nRead for '+mins+' min (active)\nQuiz first try: '+QZ.firstRight+'/'+n+' ('+R.first+'%)'+(R.fixed?' · corrected '+R.fixed+': '+R.wrongs.map(q=>q.slice(0,70)).join(' | '):' · no mistakes')+'\nAction today: '+R.pledge+(stops?'\nStop-and-think answers:\n'+stops:''),headers:{Title:'Islamic: '+NAME+' completed today\'s topic',Tags:'crescent_moon',Priority:'default'},keepalive:true}).catch(()=>{});}catch(e){}
+  VIEW='topic';VIEWING=TI;render();scrollTo(0,0);
+}
+/* ---------- reflection: good, bad and neutral deeds ---------- */
+const DEEDS={
+ MA:{g:['Prayed Fajr on time','Prayed Dhuhr on time','Prayed Asr on time','Prayed Maghrib on time','Prayed Isha on time','Read Qur’an','Made du‘a or dhikr','Did today’s Islamic topic','Finished my study properly','Helped Mum','Helped Dad','Was kind to Omar','Told the truth when it was hard','Kept a promise','Fed and watered the birds','Tidied my room or made my bed','Said salaam and smiled','Held back my anger','Forgave someone','Said sorry when I was wrong','Lowered my gaze and kept good manners online','Shared or gave charity','Respected my teachers and elders','Kept myself clean (shower, wudu, teeth)','Called my grandparents kindly','Was honest in this reflection'],
+     b:['Missed a prayer','Prayed late or rushed my prayer','Told a lie','Said “uff” or was rude to Mum or Dad','Argued or fought with Omar','Hit or pushed someone','Used bad words','Mocked or teased someone','Backbiting or gossip','Broke a promise','Wasted time on screens','Didn’t finish my study','Looked at something I shouldn’t have','Didn’t help when I was asked','Left a mess for someone else','Was unkind online or in a game chat'],
+     n:['Played games in my allowed time','Watched TV or videos','Went out to play','Played sport','Ate my meals','Rested or slept','Chatted with friends','Went out with the family']},
+ OA:{g:['Prayed Fajr','Prayed Dhuhr','Prayed Asr','Prayed Maghrib','Prayed Isha','Read Qur’an or Iqra’','Said Bismillah before eating','Said Alhamdulillah after eating','Did my Islamic topic','Finished my learning','Helped Mum','Helped Dad','Was kind to Mikaeel','Told the truth','Shared my things','Said thank you','Said sorry','Stayed calm when I was angry','Was kind to an animal','Tidied my toys or room','Said salaam and smiled','Made my wudu carefully','Was honest in this reflection'],
+     b:['Missed a prayer','Told a lie','Said “uff” to Mum or Dad','Fought with Mikaeel','Hit or pushed someone','Said mean words','Didn’t share','Didn’t listen to Mum or Dad','Got very angry and shouted','Wasted food','Left a mess','Didn’t finish my learning'],
+     n:['Played games','Watched TV','Played outside','Ate my food','Had a rest','Played with friends','Went out with the family']}
+}[KID];
+const BADW=/\b(lie|lied|lying|hit|hitting|punch|kick|kicked|push|pushed|fight|fought|rude|shout|shouted|yell|swear|swore|curse|bad word|mean|mock|mocked|tease|teased|bully|steal|stole|cheat|cheated|waste|wasted|missed|skip|skipped|argue|argued|annoy|annoyed|uff|gossip|backbit|disobey|ignored|lazy|broke)\w*/i;
+const GOODW=/\b(help|helped|pray|prayed|salah|qur|quran|iqra|kind|share|shared|gave|give|charity|sorry|forgive|forgave|thank|smile|clean|cleaned|tidy|tidied|honest|truth|salaam|salam|dua|du‘a|dhikr|study|studied|homework|fed|feed|water|respect|hug|patient|calm|bismillah|alhamdulillah|read|learn|learned|visit|called)\w*/i;
+const NEG=/\b(didn’t|didn't|did not|never|not|no|forgot to|refused to)\b/i;
+function classify(s){const b=BADW.test(s),g=GOODW.test(s),n=NEG.test(s);if(b&&n&&!g)return'g';if(g&&n)return'b';if(b)return'b';if(g)return'g';return'n';}
+const RFK='isl_rf_'+KID;
+function rfAll(){return ls(RFK)||{};}
+let SAVED=null;  // reflections the planner has saved: {date:{g,b,n,c}}
+function loadSaved(){if(!API||!AKEY)return Promise.resolve();const to=today(),from=new Date(Date.now()-50*864e5).toISOString().slice(0,10);
+  return fetch(API+'?action=load&k='+encodeURIComponent(AKEY)+'&from='+from+'&to='+to+'&n='+Date.now()).then(r=>r.json()).then(r=>{if(!r||!r.ok)return;SAVED={};
+    Object.entries(r.days||{}).forEach(([k,v])=>{if(!k.startsWith(KID+'_'))return;const st=(v&&v.st)||v||{};if(!st['+rf'])return;try{SAVED[k.slice(3)]=JSON.parse(st['+rf']);}catch(e){}});}).catch(()=>{});}
+function totals(){ // running count: the planner's last saved total, plus anything newer on this device
+  const L=rfAll(),days={};Object.entries(SAVED||{}).forEach(([d,x])=>days[d]=x);
+  Object.entries(L).forEach(([d,x])=>{if(!days[d]||(x.at||0)>(days[d].at||0))days[d]=x;});
+  const ds=Object.keys(days).sort();let c=0,base=0,bi=-1;
+  ds.forEach((d,i)=>{if(SAVED&&SAVED[d]&&SAVED[d].c!=null&&days[d]===SAVED[d]){base=SAVED[d].c;bi=i;}});
+  c=bi>=0?base:0;ds.forEach((d,i)=>{if(i>bi)c+=(days[d].g||0)-(days[d].b||0);});
+  let g=0,b=0,n=0;ds.forEach(d=>{g+=days[d].g||0;b+=days[d].b||0;n+=days[d].n||0;});
+  return{c,g,b,n,days};}
+let RF=null;
+function rReflect(){
+  $('#hk').textContent='Islamic Studies · end of the day';$('#ht').textContent='🌙 My deeds today';
+  const d=rfDay(),hr=new Date(Date.now()+4*3600000).getUTCHours(),open=PREVIEW||hr>=17||hr<3;
+  const L=rfAll();if(!RF||RF.d!==d)RF=Object.assign({d,sel:{},extra:[]},L[d]&&L[d].raw?L[d].raw:{});
+  const tot=totals(),c=tot.c,earned=Math.floor(Math.max(0,c)/300)*10,toNext=300-((c%300)+300)%300;
+  let h=`<div class="truth"><b>Be truthful.</b> Allah says: “He does not utter a single word without a watcher ready to record it” (Qur’an 50:18). Your angels have already written today. An honest reflection is itself a good deed, and hiding a bad deed would be another lie. Admit it, say astaghfirullah, and follow it with a good deed: the Prophet ﷺ said a good deed wipes out a bad one (Jami‘ al-Tirmidhi 1987).</div>`;
+  h+=`<div class="card rf"><b>My running total</b><div class="tot"><div><b>${c}</b>good deeds counted<br>(after bad deeds)</div><div><b>${earned} AED</b>earned so far</div><div><b>${toNext}</b>to the next 10 AED</div></div>
+  <div class="bar"><i style="width:${Math.round((((c%300)+300)%300)/3)}%"></i></div><p class="note">Every 300 good deeds, after bad deeds are taken away, earns 10 AED of pocket money. All-time: ${tot.g} good · ${tot.b} bad · ${tot.n} neutral.</p></div>`;
+  if(!open&&!L[d]){h+=`<div class="card rf"><p class="big">🌙 Come back this evening.</p><p class="note">Reflection opens at 5 pm, after the day’s work, and stays open until bedtime.</p></div>`;$('#app').innerHTML=h;loadSaved().then(()=>{if(VIEW==='reflect'&&SAVED){const t2=totals();if(t2.c!==c)rReflect();}});return;}
+  const chips=(cat)=>DEEDS[cat].map((x,i)=>`<button class="chip ${RF.sel[cat+i]?'on':''}" data-c="${cat}${i}">${esc(x)}</button>`).join('');
+  h+=`<div class="card rf"><p class="note">Tap everything you did today, good and bad. Be honest: Allah already knows.</p>
+  <h3>Things I did today</h3><div class="chips">${chips('g')}${chips('b').replace(/class="chip/g,'class="chip')}${chips('n')}</div>
+  <div class="addrow"><input id="ex" placeholder="Something else I did today…"><button id="add">Add</button></div>
+  <div class="cols"><div class="col g"><h3>Good deeds</h3><div class="c" id="cg">0</div><ul id="lg"></ul></div><div class="col b"><h3>Bad deeds</h3><div class="c" id="cb">0</div><ul id="lb"></ul></div><div class="col n"><h3>Neutral</h3><div class="c" id="cn">0</div><ul id="ln"></ul></div></div>
+  <button class="btn gold" id="rfsave">${L[d]?'Update tonight’s reflection':'Save tonight’s reflection'}</button>${L[d]?`<p class="note">Saved ${new Date(L[d].at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'})}. You can update it until bedtime.</p>`:''}</div>`;
+  $('#app').innerHTML=h;
+  // mix the chips so the list doesn't show which ones are bad
+  const box=document.querySelector('.rf .chips');[...box.children].sort(()=>Math.random()-.5).forEach(x=>box.appendChild(x));
+  document.querySelectorAll('.rf .chip').forEach(b=>b.onclick=()=>{const k=b.dataset.c;RF.sel[k]=!RF.sel[k];b.classList.toggle('on',RF.sel[k]);cols();});
+  const addEx=()=>{const v=$('#ex').value.trim();if(!v)return;RF.extra.push({t:v.slice(0,80),c:classify(v)});$('#ex').value='';cols();};
+  $('#add').onclick=addEx;$('#ex').onkeydown=e=>{if(e.key==='Enter')addEx();};
+  $('#rfsave').onclick=saveRF;cols();
+  loadSaved().then(()=>{if(VIEW==='reflect'&&SAVED){const t2=totals();if(t2.c!==c)rReflect();}});
+}
+function lists(){const G=[],B=[],N=[];Object.keys(RF.sel).forEach(k=>{if(!RF.sel[k])return;const cat=k[0],i=+k.slice(1),x=DEEDS[cat][i];(cat==='g'?G:cat==='b'?B:N).push(x);});
+  RF.extra.forEach(e=>(e.c==='g'?G:e.c==='b'?B:N).push(e.t+' ✎'));return{G,B,N};}
+function cols(){const{G,B,N}=lists();const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('#lg').innerHTML=li(G);$('#lb').innerHTML=li(B);$('#ln').innerHTML=li(N);$('#cg').textContent=G.length;$('#cb').textContent=B.length;$('#cn').textContent=N.length;}
+function saveRF(){const{G,B,N}=lists();if(PREVIEW){alertBox('Preview: in a real reflection this would be saved: '+G.length+' good, '+B.length+' bad, '+N.length+' neutral, and added to the running total.');return;}if(!G.length&&!B.length&&!N.length){alertBox('Tap at least one thing you did today.');return;}
+  const L=rfAll(),rec={g:G.length,b:B.length,n:N.length,G,B,N,at:Date.now(),raw:{d:RF.d,sel:RF.sel,extra:RF.extra}};L[RF.d]=rec;ls(RFK,L);
+  const tot=totals();
+  try{fetch(TICKS,{method:'POST',body:JSON.stringify({k:KID,d:RF.d,rf:{g:rec.g,b:rec.b,n:rec.n,G:G.slice(0,30).map(x=>x.slice(0,50)),B:B.slice(0,20).map(x=>x.slice(0,50)),N:N.slice(0,12).map(x=>x.slice(0,40)),at:rec.at},sid:'rf'+RF.d,at:Date.now()}),keepalive:true}).catch(()=>{});}catch(e){}
+  try{fetch(ALERT,{method:'POST',body:NAME+' · reflection for '+RF.d+'\nGood '+rec.g+' · Bad '+rec.b+' · Neutral '+rec.n+'\nRunning total: '+tot.c+' (next 10 AED at '+(Math.floor(Math.max(0,tot.c)/300)+1)*300+')\nGood: '+G.join('; ')+'\nBad: '+(B.join('; ')||'none')+'\nNeutral: '+(N.join('; ')||'none'),headers:{Title:'Reflection: '+NAME,Tags:'last_quarter_moon',Priority:'default'},keepalive:true}).catch(()=>{});}catch(e){}
+  alertBox('Saved. '+rec.g+' good, '+rec.b+' bad, '+rec.n+' neutral today. Your running total is now '+tot.c+'.');rReflect();}
+/* start */
+if(Q.get('tab')==='reflect'){VIEW='reflect';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='reflect'));}
+render();
+</script>
+</body>
+</html>

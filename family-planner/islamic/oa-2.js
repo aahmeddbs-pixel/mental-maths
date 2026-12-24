@@ -1,0 +1,157 @@
+/* Islamic Studies · Omar · topics 5–8 */
+window.ISL = window.ISL || {}; ISL.OA = ISL.OA || [];
+ISL.OA.push({
+ id: "eating", icon: "🍽️", title: "Bismillah and good manners when we eat",
+ people: "The Prophet Muhammad ﷺ and the boy ‘Umar ibn Abi Salamah",
+ refs: ["Qur’an 7:31", "Sahih al-Bukhari 5376 and Sahih Muslim 2022", "Sunan Abi Dawud 3767", "Sahih Muslim 2020", "Sahih al-Bukhari 3563 and Sahih Muslim 2064", "Sahih Muslim 2734"],
+ read: [
+  {h: "A boy at the Prophet’s table"},
+  {p: "There was a boy called ‘Umar ibn Abi Salamah. He was about your age. His mother was Umm Salamah, and she was married to the Prophet ﷺ, so ‘Umar lived in the Prophet’s house and ate with him."},
+  {p: "One day they were eating together from one big plate. Young ‘Umar was very hungry! His hand was going all over the plate, grabbing food from here, there and everywhere."},
+  {p: "The Prophet ﷺ did not shout at him. He did not get cross. He gently said: “Young boy, say Bismillah, eat with your right hand, and eat from what is in front of you” (Sahih al-Bukhari 5376, Sahih Muslim 2022)."},
+  {p: "‘Umar never forgot those words. When he grew up, he said that he always ate like that for the rest of his life."},
+  {stop: "Stop and think: what were the three things the Prophet ﷺ taught ‘Umar?"},
+  {h: "Three golden rules"},
+  {list: ["1. Say Bismillah: “In the name of Allah” before you start.", "2. Eat with your right hand.", "3. Eat from the food in front of you, not from all over the plate or from other people’s side."]},
+  {p: "These three rules are so easy, but they make every meal a good deed!"},
+  {h: "Why Bismillah?"},
+  {p: "When we say Bismillah, we remember that the food is a gift from Allah. The Prophet ﷺ taught that when we say Bismillah, Shaytan cannot share our food. When we forget, Shaytan joins in!"},
+  {p: "What if you forget to say Bismillah at the start? Don’t worry. The Prophet ﷺ taught us: when you remember, say “Bismillahi awwalahu wa akhirahu” — “In the name of Allah, at the beginning and at the end” (Sunan Abi Dawud 3767)."},
+  {h: "Why the right hand?"},
+  {p: "The Prophet ﷺ said: “When one of you eats, let him eat with his right hand, and when he drinks, let him drink with his right hand, because Shaytan eats and drinks with his left hand” (Sahih Muslim 2020). So we eat and drink with our right hand, and we use our left hand for cleaning in the toilet."},
+  {stop: "Stop and think: which hand do you hold your cup with? Try the right hand next time!"},
+  {h: "Never say “Yuck!”"},
+  {p: "Here is something special about the Prophet ﷺ. Abu Hurayrah said that the Prophet ﷺ never complained about food. Never! If he liked it, he ate it. If he didn’t like it, he just left it quietly (Sahih al-Bukhari 3563)."},
+  {p: "He never said “Yuck!” or “I hate this!” Someone worked hard to make that food. So if you don’t like something, just say “No, thank you,” politely."},
+  {h: "Don’t waste and don’t overeat"},
+  {p: "Allah says: “Eat and drink, but don’t waste. Allah does not love people who waste” (Qur’an 7:31, meaning). So take only what you can eat. Finish what is on your plate. Don’t throw good food away."},
+  {h: "Saying Alhamdulillah"},
+  {p: "When we finish eating, we say “Alhamdulillah”: “All praise and thanks are for Allah.” The Prophet ﷺ said that Allah is pleased with a person who eats something and thanks Him for it, and drinks something and thanks Him for it (Sahih Muslim 2734)."},
+  {p: "Just one word, Alhamdulillah, and Allah is pleased with you! Then clear your plate and say thank you to the person who made the food."},
+  {h: "What can I do?"},
+  {list: ["Wash my hands before I eat.", "Say Bismillah.", "Eat and drink with my right hand.", "Eat from the food in front of me.", "Never say “Yuck!” — say “No, thank you.”", "Don’t waste food.", "Say Alhamdulillah, clear my plate and say thank you."]}
+ ],
+ quiz: [
+  {q: "Who was the boy the Prophet ﷺ taught good eating manners to?", o: ["‘Umar ibn Abi Salamah", "Bilal", "Musa", "Yusuf"], a: 0, why: "He was a boy who lived in the Prophet’s house (Bukhari 5376).", see: "A boy at the Prophet’s table"},
+  {q: "How did the Prophet ﷺ correct the boy?", o: ["Gently, with kind words", "He shouted at him", "He sent him away", "He took his food"], a: 0, why: "He said gently: “Young boy, say Bismillah, eat with your right hand, and eat from what is in front of you.”", see: "A boy at the Prophet’s table"},
+  {q: "Which hand should we eat and drink with?", o: ["The right hand", "The left hand", "Either hand", "Both hands always"], a: 0, why: "Eat and drink with the right hand; Shaytan eats with his left (Muslim 2020).", see: "Why the right hand?"},
+  {q: "What should you say if you forget Bismillah at the start?", o: ["“Bismillahi awwalahu wa akhirahu”", "Nothing, it’s too late", "“Goodbye”", "Start the meal again"], a: 0, why: "“In the name of Allah, at the beginning and at the end” (Abu Dawud 3767).", see: "Why Bismillah?"},
+  {q: "What did the Prophet ﷺ do if he didn’t like a food?", o: ["He left it quietly and never complained", "He said “Yuck!”", "He threw it away", "He got angry"], a: 0, why: "He never criticised food (Bukhari 3563).", see: "Never say “Yuck!”"},
+  {q: "What does Allah say about wasting food?", o: ["Don’t waste; Allah does not love those who waste", "Wasting is fine", "Only waste on Fridays", "Take as much as you like"], a: 0, why: "Qur’an 7:31: eat and drink, but don’t waste.", see: "Don’t waste and don’t overeat"},
+  {q: "What do we say when we finish eating?", o: ["Alhamdulillah", "Bismillah", "Assalamu alaikum", "Insha’Allah"], a: 0, why: "We thank Allah by saying Alhamdulillah, and Allah is pleased (Muslim 2734).", see: "Saying Alhamdulillah"},
+  {q: "Your brother says: “It doesn’t matter which hand I eat with.” What is right?", o: ["The Sunnah is to eat and drink with the right hand", "He is right", "Use the left hand for eating", "Hands don’t matter in Islam"], a: 0, why: "The Prophet ﷺ taught us to eat and drink with the right hand.", see: "Why the right hand?"}
+ ]
+});
+ISL.OA.push({
+ id: "animals", icon: "🐦", title: "Being kind to animals",
+ people: "The Prophet Muhammad ﷺ, a thirsty man, a woman and a cat, a camel, a mother bird",
+ refs: ["Qur’an 6:38", "Sahih al-Bukhari 2363 and Sahih Muslim 2244", "Sahih al-Bukhari 3318 and Sahih Muslim 2242", "Sunan Abi Dawud 2549", "Sunan Abi Dawud 2675"],
+ read: [
+  {h: "Animals are Allah’s creatures too"},
+  {p: "Allah made lots of animals: birds, cats, camels, fish, ants and many more. Allah says in the Qur’an that all the animals on the earth and the birds that fly are communities, like us (Qur’an 6:38). They feel hunger, thirst and pain, just like we do. Islam teaches us to be kind to every animal."},
+  {h: "The man and the thirsty dog"},
+  {p: "The Prophet ﷺ told a true story. A man was walking on a very hot day. He became very, very thirsty. He found a well, climbed down, drank some water and climbed back up."},
+  {p: "Then he saw a dog. The dog was so thirsty that its tongue was hanging out and it was licking the wet ground. The man thought: “This dog is as thirsty as I was!”"},
+  {p: "So he climbed back down into the well. He filled his leather sock with water, held it in his mouth so he could use his hands to climb, and brought it up. Then he gave the water to the dog."},
+  {p: "Allah was so pleased with what he did that He forgave all his sins! The companions were surprised. They asked: “Do we get rewards for being kind to animals?” The Prophet ﷺ said: “Yes. There is a reward for being kind to every living thing” (Sahih al-Bukhari 2363, Sahih Muslim 2244)."},
+  {stop: "Stop and think: the man climbed down the well twice. Why do you think Allah loved what he did so much?"},
+  {h: "The woman and the cat"},
+  {p: "The Prophet ﷺ also told a sad story. There was a woman who had a cat. She locked the cat up. She did not give it any food. She did not let it out to find food for itself. The poor cat died."},
+  {p: "The Prophet ﷺ said that this woman was punished because of the cat (Sahih al-Bukhari 3318, Sahih Muslim 2242). Being cruel to an animal is a very bad deed."},
+  {h: "The crying camel"},
+  {p: "One day, the Prophet ﷺ went into a garden in Madinah. There was a camel there. When the camel saw the Prophet ﷺ, it made a sad sound and tears came from its eyes."},
+  {p: "The Prophet ﷺ went to the camel and gently stroked it behind its ears, and it became calm. Then he asked: “Who owns this camel?” A young man came. The Prophet ﷺ said: “Don’t you fear Allah about this animal that Allah has given you? It has complained to me that you keep it hungry and make it work too hard” (Sunan Abi Dawud 2549)."},
+  {stop: "Stop and think: how did the Prophet ﷺ know the camel was unhappy?"},
+  {h: "The mother bird"},
+  {p: "Once, the Prophet ﷺ and his companions were on a journey. Some of the companions found a bird’s nest with two baby birds in it, and they took the babies. The mother bird came back. She flew round and round in circles above them, flapping her wings, very upset."},
+  {p: "The Prophet ﷺ came and asked: “Who has upset this bird by taking her babies? Give her babies back to her!” (Sunan Abi Dawud 2675). The Prophet ﷺ cared about a little bird’s feelings."},
+  {h: "Looking after our birds"},
+  {p: "At home, your brother looks after the birds. He gives them fresh seed and clean water every evening. That is a good deed! Every time someone gives food and water to an animal, Allah writes a reward, just like the man and the thirsty dog. You can help too."},
+  {h: "What can I do?"},
+  {list: ["Never hurt an animal, not even an insect, just for fun.", "Don’t chase cats or throw things at birds.", "Give food and water to animals that need it.", "Help look after our birds.", "Be gentle when I touch an animal.", "Remember: there is a reward for kindness to every living thing!"]}
+ ],
+ quiz: [
+  {q: "What did the man do for the thirsty dog?", o: ["He climbed down the well and brought water up for it", "He chased it away", "He ignored it", "He gave it some bread"], a: 0, why: "He filled his leather sock with water and gave it to the dog (Bukhari 2363).", see: "The man and the thirsty dog"},
+  {q: "What did Allah do because of the man’s kindness to the dog?", o: ["He forgave his sins", "Nothing", "He made him rich", "He made him a king"], a: 0, why: "Allah was pleased and forgave him.", see: "The man and the thirsty dog"},
+  {q: "What did the Prophet ﷺ say about rewards for kindness to animals?", o: ["There is a reward for kindness to every living thing", "There is no reward", "Only for camels", "Only for big animals"], a: 0, why: "“There is a reward for being kind to every living thing.”", see: "The man and the thirsty dog"},
+  {q: "Why was the woman in the story punished?", o: ["She locked up a cat without food until it died", "She had too many cats", "She gave the cat too much food", "She let the cat play outside"], a: 0, why: "Being cruel to an animal is a very bad deed (Bukhari 3318).", see: "The woman and the cat"},
+  {q: "Why was the camel crying?", o: ["It was kept hungry and made to work too hard", "It wanted to play", "It had lost its ball", "It was too hot in the sun"], a: 0, why: "The Prophet ﷺ said the camel complained it was kept hungry and worked too hard (Abu Dawud 2549).", see: "The crying camel"},
+  {q: "What did the Prophet ﷺ say when the mother bird was upset?", o: ["“Give her babies back to her!”", "“Keep the babies”", "“Chase the bird away”", "Nothing"], a: 0, why: "He told them to return the babies to the mother bird (Abu Dawud 2675).", see: "The mother bird"},
+  {q: "Allah says animals and birds are…", o: ["Communities, like us", "Toys", "Not important", "Only for eating"], a: 0, why: "Qur’an 6:38: they are communities like us.", see: "Animals are Allah’s creatures too"},
+  {q: "A boy says: “Insects are tiny, so it’s fine to squash them for fun.” What is right?", o: ["Hurting any creature for fun is wrong; we are kind to every living thing", "He is right", "Only big animals matter", "It’s fine if no one sees"], a: 0, why: "There is a reward for kindness to every living thing, so hurting them for fun is a bad deed.", see: "What can I do?"}
+ ]
+});
+ISL.OA.push({
+ id: "anger", icon: "🌬️", title: "Staying calm when I feel angry",
+ people: "The Prophet Muhammad ﷺ, Anas ibn Malik, a man who asked for advice",
+ refs: ["Qur’an 3:134", "Sahih al-Bukhari 6114 and Sahih Muslim 2609", "Sahih al-Bukhari 6116", "Sahih al-Bukhari 3282", "Sunan Abi Dawud 4782", "Sahih al-Bukhari 6038"],
+ read: [
+  {h: "Who is really strong?"},
+  {p: "Who do you think is the strongest person? The one with the biggest muscles? The one who wins every wrestling match? The Prophet ﷺ said something surprising: “The strong person is not the one who wins a wrestling match. The strong person is the one who controls himself when he is angry” (Sahih al-Bukhari 6114)."},
+  {p: "So when your brother takes your toy, or you lose a game, and you feel angry but you stay calm, you are being really strong!"},
+  {h: "“Don’t get angry”"},
+  {p: "One day, a man came to the Prophet ﷺ and said: “Please give me some advice.” The Prophet ﷺ said: “Don’t get angry.” The man asked again, and again. Each time, the Prophet ﷺ said the same thing: “Don’t get angry” (Sahih al-Bukhari 6116)."},
+  {p: "Why did he say it so many times? Because when people get very angry, they often do bad things: shouting, hitting, breaking things, or saying unkind words. If we stay calm, we stop all of those bad deeds."},
+  {stop: "Stop and think: what do you sometimes do when you get angry?"},
+  {h: "Anas and the Prophet ﷺ"},
+  {p: "There was a boy called Anas. When he was about ten, his mother took him to the Prophet ﷺ to be his helper. Anas helped the Prophet ﷺ for ten whole years."},
+  {p: "Anas said something amazing. In those ten years, the Prophet ﷺ never once said “uff” to him. He never said: “Why did you do that?” when Anas did something wrong. He never said: “Why didn’t you do this?” when Anas forgot (Sahih al-Bukhari 6038). He was always gentle and kind."},
+  {p: "Anas was a boy, so sometimes he made mistakes, just like you. But the Prophet ﷺ never shouted at him."},
+  {h: "What to do when I feel angry"},
+  {p: "The Prophet ﷺ taught us some special things to do when we feel angry:"},
+  {list: ["1. Say “A‘udhu billahi min ash-shaytan ir-rajim” — “I ask Allah to protect me from Shaytan.” Shaytan wants us to get angry. The Prophet ﷺ said these words take anger away (Sahih al-Bukhari 3282).", "2. If you are standing, sit down. If you are still angry, lie down (Sunan Abi Dawud 4782).", "3. Stay quiet. Don’t say anything until you feel calm.", "4. Go and make wudu. Cool water helps you calm down.", "5. Take some deep, slow breaths."]},
+  {stop: "Stop and think: can you say “A‘udhu billahi min ash-shaytan ir-rajim” out loud now, so you remember it when you need it?"},
+  {h: "Forgiving is even better"},
+  {p: "Allah tells us about the people of Paradise. He says they are the people who hold in their anger and forgive others (Qur’an 3:134). First, we stay calm. Then, we forgive. If your brother says sorry, say: “It’s okay, I forgive you.” And if you did something wrong, say sorry quickly."},
+  {h: "Calm in games"},
+  {p: "Games can make us feel very angry, especially when we lose. But a Muslim stays calm and kind even when losing. Don’t throw the controller, don’t shout, and don’t say mean things. Say “Good game!” and try again later. That is being strong like the Prophet ﷺ taught."},
+  {h: "What can I do?"},
+  {list: ["When I feel angry, I say “A‘udhu billahi min ash-shaytan ir-rajim”.", "I sit down and stay quiet.", "I make wudu if I am still angry.", "I never hit or say mean words.", "I forgive my brother when he says sorry.", "I say sorry quickly when I make a mistake.", "When I lose a game, I say “Good game!”"]}
+ ],
+ quiz: [
+  {q: "Who did the Prophet ﷺ say is the strong person?", o: ["The one who controls himself when he is angry", "The one with the biggest muscles", "The one who wins every match", "The one who shouts the loudest"], a: 0, why: "Bukhari 6114: the strong one controls himself when angry.", see: "Who is really strong?"},
+  {q: "What advice did the Prophet ﷺ give again and again?", o: ["“Don’t get angry”", "“Eat more”", "“Run faster”", "“Sleep longer”"], a: 0, why: "Bukhari 6116.", see: "“Don’t get angry”"},
+  {q: "How long did Anas help the Prophet ﷺ?", o: ["Ten years", "One day", "Two weeks", "Fifty years"], a: 0, why: "Anas served him for ten years.", see: "Anas and the Prophet ﷺ"},
+  {q: "What did the Prophet ﷺ never say to Anas in ten years?", o: ["“Uff”", "“Assalamu alaikum”", "“Thank you”", "“Bismillah”"], a: 0, why: "He never said “uff” to him or scolded him for mistakes (Bukhari 6038).", see: "Anas and the Prophet ﷺ"},
+  {q: "What should we say when we feel angry?", o: ["“A‘udhu billahi min ash-shaytan ir-rajim”", "“It’s not fair!”", "“I’m never playing again!”", "Nothing, just shout"], a: 0, why: "Asking Allah to protect us from Shaytan takes anger away (Bukhari 3282).", see: "What to do when I feel angry"},
+  {q: "If you are angry and standing up, what should you do?", o: ["Sit down, and if still angry, lie down", "Jump up and down", "Run around the house", "Stamp your feet"], a: 0, why: "Abu Dawud 4782.", see: "What to do when I feel angry"},
+  {q: "What does Allah say the people of Paradise do?", o: ["Hold in their anger and forgive others", "Always win arguments", "Never play games", "Get angry quickly"], a: 0, why: "Qur’an 3:134.", see: "Forgiving is even better"},
+  {q: "You lose a game and feel really angry. What is the best thing to do?", o: ["Stay calm and say “Good game!”", "Throw the controller", "Shout at your brother", "Say mean words"], a: 0, why: "A Muslim stays calm and kind, even when losing.", see: "Calm in games"}
+ ]
+});
+ISL.OA.push({
+ id: "sharing", icon: "🤲", title: "Sharing and saying thank you",
+ people: "The Prophet Muhammad ﷺ, Abu Talhah and his wife, a hungry guest, the Ansar and the Muhajirun",
+ refs: ["Qur’an 59:9", "Qur’an 14:7", "Sahih al-Bukhari 3798 and Sahih Muslim 2054", "Sunan Abi Dawud 4811", "Jami‘ al-Tirmidhi 1956", "Sahih al-Bukhari 13"],
+ read: [
+  {h: "The guest and the dark room"},
+  {p: "One day, a very hungry man came to the Prophet ﷺ. The Prophet ﷺ asked his wives if they had any food, but they only had water. So the Prophet ﷺ asked his companions: “Who will take this guest home tonight?”"},
+  {p: "A man from the Ansar called Abu Talhah said: “I will!” He took the guest home. But at home, his wife said: “We only have enough food for our children.”"},
+  {p: "What could they do? They had a clever and kind idea. They gently got the children to sleep. Then they put the food in front of the guest, and they put out the lamp, so the room was dark. In the dark, they moved their hands and mouths as if they were eating too, so the guest would not feel bad. The guest ate until he was full. Abu Talhah and his wife went to bed hungry."},
+  {p: "The next morning, the Prophet ﷺ told Abu Talhah that Allah was pleased with what they had done with their guest. Allah even sent down a verse of the Qur’an about people like them: “They give to others before themselves, even when they need it themselves” (Qur’an 59:9) (Sahih al-Bukhari 3798, Sahih Muslim 2054)."},
+  {stop: "Stop and think: Abu Talhah and his wife went to bed hungry so their guest could eat. How do you think they felt?"},
+  {h: "Brothers who shared everything"},
+  {p: "When the Muslims moved from Makkah to Madinah, they had to leave their homes and things behind. They were called the Muhajirun. The Muslims of Madinah, called the Ansar, welcomed them. The Prophet ﷺ made each Muhajir and each Ansari into brothers. The Ansar shared their homes, their food and their farms with their new brothers. That is real sharing!"},
+  {h: "Love for your brother"},
+  {p: "The Prophet ﷺ said: “None of you truly believes until he loves for his brother what he loves for himself” (Sahih al-Bukhari 13)."},
+  {p: "So if you love having a turn on the game, let your brother have a turn too. If you love sweets, share some. If you like it when people are kind to you, be kind to them."},
+  {h: "Saying thank you"},
+  {p: "The Prophet ﷺ said: “Whoever does not thank people has not thanked Allah” (Sunan Abi Dawud 4811). So saying “thank you” to Mum, Dad, your teacher, your brother and anyone who helps you is part of thanking Allah!"},
+  {p: "And Allah promises us something wonderful: “If you are thankful, I will give you more” (Qur’an 14:7, meaning). When we say Alhamdulillah and thank Allah for what we have, Allah gives us even more."},
+  {stop: "Stop and think: who has helped you today? Have you said thank you to them?"},
+  {h: "A smile is a gift"},
+  {p: "You don’t need money to give something. The Prophet ﷺ said: “Your smile at your brother is a charity” (Jami‘ al-Tirmidhi 1956). Even a smile is a good deed! You can share a smile, a kind word, a helping hand, or a turn on your toy."},
+  {h: "What can I do?"},
+  {list: ["Share my snacks and toys with my brother and friends.", "Let others have a turn.", "Say “thank you” whenever someone helps me.", "Say “Alhamdulillah” for the good things Allah gives me.", "Smile at people: it is a charity!", "Think of others first, like Abu Talhah."]}
+ ],
+ quiz: [
+  {q: "What did Abu Talhah and his wife do so their guest wouldn’t feel bad?", o: ["They put out the lamp and pretended to eat in the dark", "They sent the guest away", "They ate all the food themselves", "They asked the guest to cook"], a: 0, why: "They gave all the food to the guest and pretended to eat in the dark (Bukhari 3798).", see: "The guest and the dark room"},
+  {q: "What verse did Allah send about people like Abu Talhah?", o: ["“They give to others before themselves, even when they need it”", "“Keep everything for yourself”", "“Never have guests”", "“Eat in the dark”"], a: 0, why: "Qur’an 59:9.", see: "The guest and the dark room"},
+  {q: "Who were the Ansar?", o: ["The Muslims of Madinah who shared everything with the Muhajirun", "The people of Makkah", "A group of angels", "Animals in Madinah"], a: 0, why: "The Ansar welcomed and shared with the Muhajirun from Makkah.", see: "Brothers who shared everything"},
+  {q: "“None of you truly believes until he loves for his brother…”", o: ["“…what he loves for himself”", "“…nothing at all”", "“…less than himself”", "“…only on Fridays”"], a: 0, why: "Bukhari 13.", see: "Love for your brother"},
+  {q: "What did the Prophet ﷺ say about people who don’t thank others?", o: ["They have not thanked Allah", "They are very clever", "It doesn’t matter", "They will get more"], a: 0, why: "“Whoever does not thank people has not thanked Allah” (Abu Dawud 4811).", see: "Saying thank you"},
+  {q: "What does Allah promise if we are thankful?", o: ["“I will give you more”", "Nothing", "“I will take it away”", "“You will be bored”"], a: 0, why: "Qur’an 14:7.", see: "Saying thank you"},
+  {q: "What did the Prophet ﷺ say a smile is?", o: ["A charity", "A waste of time", "Something only for photos", "Rude"], a: 0, why: "“Your smile at your brother is a charity” (Tirmidhi 1956).", see: "A smile is a gift"},
+  {q: "Your friend says: “You can only give charity if you have money.” What is right?", o: ["A smile, kind words and sharing are charity too", "He is right", "Only rich people can give", "Charity is only money"], a: 0, why: "The Prophet ﷺ said even a smile is a charity.", see: "A smile is a gift"}
+ ]
+});

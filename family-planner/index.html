@@ -53,6 +53,7 @@ input{font-weight:normal}
 .row.miss{background:var(--nobg);border-radius:10px;margin:0 -8px;padding:11px 8px}
 .row.miss .t{color:var(--no)}
 .flag{display:inline-block;margin-top:5px;font-size:12px;font-weight:bold;color:var(--no)}
+.lockd{color:#8a5a00;font-weight:bold}
 .chk{flex:0 0 48px;width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:20px;font-weight:bold;cursor:pointer;color:#fff;align-self:center;font-family:inherit}
 .chk.done{background:var(--ok);border-color:var(--ok)}
 .chk.part{background:var(--warn);border-color:var(--warn);font-size:12px}
@@ -291,6 +292,7 @@ const lplan=(kid,type,m,tp,lead,s,k,j)=>(kid==='MA'?spBlock(type,s,m,k,j,lead):j
 function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
+const reflLink=(kid,s)=>golink(ISLB+'?kid='+kid+'&tab=reflect&rfd='+s+islQ(),'🌙 Reflection')+'<br>Tap everything you did today, good and bad. It sorts them into good, bad and neutral and keeps your running count. Be honest: an honest reflection is a good deed, and hiding a bad one would be a lie. 300 good deeds (after bad deeds) = 10 AED.';
 function night(L,s,kid,from,scr){
   scr=scr||0;
   if(kid==='MA'&&s>=NEWHOL){ // bird food and water: evening task, 7-8 pm on school nights, 8-9 pm otherwise
@@ -308,6 +310,7 @@ function night(L,s,kid,from,scr){
     L.push(I('gp',g,g+30,'chore','Call grandparents','7:00–7:30 pm on school nights.'));t=g+30;
     if(kid==='MA'){L.push(I('shoes',t,t+10,'chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));t+=10;}
     if(scr>0){XS(t,scr);t+=scr;}
+    if(s>=ISL0){L.push(I('refl',t,t+10,'routine','Reflection: my deeds today',reflLink(kid,s)));t+=10;}
     if(s>=NEWHOL){L.push(I('bread',t,t+30,'routine','Bedtime reading · 30 min',kid==='MA'?'Read your book in bed, aviation or your class book. Teeth brushed first.':'Read a book in bed, or with a parent. Teeth brushed first.'));t+=30;}
     const bt=Math.max(t,t2m('20:00'));
     if(t<bt)L.push(I('wind',t,bt,'free','Wind down',(scr>0?'Screen time shorter today because of extra study. ':'Screen time allowed. ')+'Teeth brushed.'));
@@ -321,7 +324,8 @@ function night(L,s,kid,from,scr){
     L.push(I('dinner','21:00','21:20','free','Dinner',''));
     L.push(I('tidy','21:20','21:30','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
     if(scr>0)XS(t2m('21:30'),scr);
-    const r0=t2m('21:30')+scr;
+    let r0=t2m('21:30')+scr;
+    if(s>=ISL0){L.push(I('refl',r0,r0+10,'routine','Reflection: my deeds today',reflLink(kid,s)));r0+=10;}
     L.push(I('bread',r0,r0+30,'routine','Bedtime reading · 30 min',kid==='MA'?'Read your book in bed, aviation or your class book. Teeth brushed first.':'Read a book in bed, or with a parent. Teeth brushed first.'));
     L.push(I('bedtime',r0+30,r0+35,'routine','Lights out'+(r0+30>t2m('22:00')?' by '+m2t(r0+30):' at 10 pm'),''));
     return t2m('20:00');
@@ -370,6 +374,18 @@ function carve(L,a,b){
 }
 // Days a parent wants them kept busy 11:00-14:00 (no online play until 2 pm)
 const BUSY={};
+/* Islamic Studies (from 25 Dec 2026): first study block on every holiday weekday and school day (not Tuesday in term: madrasa),
+   read 15–20 min then a quiz with every mistake corrected; the day's other study links stay locked until it is complete.
+   Every evening: a reflection of good, bad and neutral deeds; 300 good deeds after bad ones = 10 AED. */
+const ISL0='2026-12-25',ISLB='https://aahmeddbs-pixel.github.io/mental-maths/family-planner/islamic.html';
+const ISLT={MA:['Truthfulness: speaking the truth even when it costs you','Growing up: puberty (bulugh) and responsibility','Purity and cleanliness: half of faith','A young man at home: parents and family','Haya and respect: how a young man treats girls and women','Salah: the gift from above the heavens','Controlling anger and guarding the tongue','Time, screens and the Day of Judgement'],
+ OA:['Always tell the truth','Salah: our gift from Allah','Being clean: wudu and miswak','Being kind to Mum and Dad','Bismillah and good manners when we eat','Being kind to animals','Staying calm when I feel angry','Sharing and saying thank you']};
+function islDay(s){if(s<ISL0)return false;const m=dayMode(s).mode,wd=pd(s).getDay();return(m==='holiday'&&wd!==0&&wd!==6)||(m==='school'&&wd!==2);}
+function islIndex(s){let n=0;for(let d=ISL0;d<s;d=addD(d,1))if(islDay(d))n++;return n%ISLT.MA.length;}
+const islQ=()=>'&a='+encodeURIComponent(AID)+'&k='+encodeURIComponent(KEY);
+function islItem(kid,s,a){const i=islIndex(s),tt=ISLT[kid][i],pq=kid==='MA'?10:8;
+  const url=ISLB+'?ps=30&pm=20&pq='+pq+'&pb='+encodeURIComponent('Islamic: '+tt)+'&pd='+s+'-isl&pk='+kid+'&pc=quiz&kid='+kid+'&ti='+i+islQ();
+  return Object.assign(st('isl',a,a+30,'Islamic · '+tt,golink(url,'🕌 Islamic Studies: '+esc(tt))+'<br>📖 <b>Do this first.</b> Read the story and the lessons ('+(kid==='MA'?'about 15–20':'about 12–15')+' minutes, with Read to me if you like), answer each stop-and-think question, then take the quiz. Every mistake is explained and must be answered again until it is right. 🔒 Your other study links for today open as soon as this is complete.'),{isl:true});}
 const NEWHOL='2026-12-21'; // from here: break days use 30-min blocks; from 22 Dec wake at 10, no learning at weekends
 function buildDay(kid,s,extra){
   const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
@@ -404,10 +420,17 @@ function buildDay(kid,s,extra){
       const asr=Math.max(pt[2],t2m('14:30'));
       L.push({id:'p2',start:asr,end:asr+10,cat:'prayer',title:'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'. No learning today: it\'s the weekend.'});
     } else if(fri){
-      [t2m('11:00'),t2m('11:30'),t2m('14:30'),t2m('15:00'),t2m('15:30'),t2m('16:00')].forEach((a,i)=>blk(i,a));
+      if(islDay(s)){L.push(islItem(kid,s,t2m('11:00')));[t2m('11:30'),t2m('14:30'),t2m('15:00'),t2m('15:30'),t2m('16:00'),t2m('16:30')].forEach((a,i)=>blk(i,a));}
+      else [t2m('11:00'),t2m('11:30'),t2m('14:30'),t2m('15:00'),t2m('15:30'),t2m('16:00')].forEach((a,i)=>blk(i,a));
       L.push(I('ready','12:00','12:30','routine','Get ready for the mosque',''));
       L.push(I('lunch','13:30','14:00','chore','Lunch & clear your plate',''));
       L.push(I('online1','14:00','14:30','play','Online play','Shorter today because of Jumu\'ah.'));
+      L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Pray Asr',detail:'Asr begins at '+m2t(pt[2])+'.'});
+    } else if(islDay(s)){ // Islamic first at 11; the six subject blocks follow, online play is half an hour shorter
+      L.push(islItem(kid,s,t2m('11:00')));
+      [t2m('11:30'),t2m('12:00'),t2m('12:30'),t2m('15:00'),t2m('15:30'),t2m('16:00')].forEach((a,i)=>blk(i,a));
+      L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
+      L.push(I('online1','13:30','15:00','play','Online play','Stop and pray Asr on time, then carry on.'));
       L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Pray Asr',detail:'Asr begins at '+m2t(pt[2])+'.'});
     } else {
       [t2m('11:00'),t2m('11:30'),t2m('12:00'),t2m('12:30'),t2m('15:30'),t2m('16:00')].forEach((a,i)=>blk(i,a));
@@ -490,7 +513,8 @@ function buildDay(kid,s,extra){
     if(fri){
       L.push(I('ready','12:15','12:40','routine','Home, wash & get ready for mosque',''));
       L.push(I('lunch','13:30','14:15','chore','Lunch & clear your plate',''));
-      L.push(I('rest','14:15','15:00','free','Rest',''));
+      if(islDay(s)){L.push(islItem(kid,s,t2m('14:15')));L.push(I('rest','14:45','15:00','free','Rest',''));}
+      else L.push(I('rest','14:15','15:00','free','Rest',''));
       if(kid==='MA'){
         L.push(st('f1','15:00','15:45','Homework',plan('MA','Homework',45)));
         L.push(st('f2','15:55','16:30',A?'Assessment prep':'Weekly I&S review',A?lplan('MA',PLAN.MA[A.subject]?A.subject:'I&S',35,A.subject+' revision for the assessment',aText,s,1,3):lplan('MA','I&S',35,pick(BANK.maIS,s),'Priority subject.',s,1,0)));
@@ -521,7 +545,8 @@ function buildDay(kid,s,extra){
         const a1=ms[0]-5-t;let[tt,dd]=blk(a1,'part 1');L.push(Object.assign(st('h1',t,t+a1,tt,dd),{pickable:true,sub,pk}));
         L.push(I('mready',ms[0]-5,ms[0],'free','Get ready for madrasa',''));L.push(madItem(ms[0],ms[1]));t=ms[1];
         [tt,dd]=blk(60-a1,'part 2');L.push(Object.assign(st('h1b',t,t+60-a1,tt,dd),{sub,pk}));t+=60-a1;
-      } else {const[tt,dd]=blk(60);L.push(Object.assign(st('h1',t,t+60,tt,dd),{pickable:true,sub,pk}));t+=60;}
+      } else if(islDay(s)){L.push(islItem(kid,s,t));t+=30;const[tt,dd]=blk(30);L.push(Object.assign(st('h1',t,t+30,tt,dd),{pickable:true,sub,pk}));t+=30;}
+      else {const[tt,dd]=blk(60);L.push(Object.assign(st('h1',t,t+60,tt,dd),{pickable:true,sub,pk}));t+=60;}
       extraAt=t;
     }
     L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Asr prayer',detail:fri?'':'Prayed at school.'});
@@ -540,7 +565,7 @@ function buildDay(kid,s,extra){
   L.push({id:'p4',start:pt[4],end:pt[4]+10,cat:'prayer',title:'Isha prayer',detail:''});
   if(mode!=='school'&&wd===2){const ms=madSlot(kid,s);carve(L,ms[0],ms[1]);L.push(madItem(ms[0],ms[1],'Come in from playing 5 minutes before. '));}
   // each platform link carries the slot it belongs to, so a finished session can tick it automatically
-  L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&ps=');if(it.cat==='study')it.subj=subjOf(it);});
+  L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&ps=');if(it.cat==='study')it.subj=it.isl?'Islamic':subjOf(it);});
   L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
   L.deferred=L.deferred||0;
   return L;
@@ -569,8 +594,22 @@ function money(kid,s,uptoNow){
   if(kid==='MA'){const shoes=r.items.some(i=>i.id==='shoes');bonus=(done('birdf')&&done('birdw')&&(!shoes||done('shoes')))?1:0;bonusNeed=shoes?'bird food, bird water and Dad\'s shoes':'bird food and bird water';}
   // missed work: study minutes not done + the minutes each missed task is worth; 1 AED an hour, 25 fils for every 15 minutes (rounded up)
   const missedMin=(r.short||0)+(r.penalty||0),deduct=Math.ceil(missedMin/15)*0.25;
-  return{aed:Math.round((base+bonus-deduct)*100)/100,base,bonus,bonusNeed,missedMin,deduct,r};
+  const deed=s>=ISL0?deedAED(kid,s):0;
+  return{aed:Math.round((base+bonus-deduct+deed)*100)/100,base,bonus,bonusNeed,missedMin,deduct,deed,r};
 }
+function rfOf(kid,d){try{return JSON.parse((stat(kid,d)||{})['+rf']||'null');}catch(e){return null;}}
+function deedsUpTo(kid,upto){ // running total (good − bad) and the highest it has reached, over every reflection up to that day
+  const days=Object.keys(S.days).filter(k=>k.startsWith(kid+'_')).map(k=>k.slice(kid.length+1)).filter(d=>d>=ISL0&&d<=upto).sort();
+  let c=0,max=0,g=0,b=0,n=0,first=true;days.forEach(d=>{const x=rfOf(kid,d);if(!x)return;
+    if(first&&x.c!=null)c=x.c-(x.g-x.b);first=false;c+=x.g-x.b;max=Math.max(max,c);g+=x.g;b+=x.b;n+=x.n;});
+  return{c,max,g,b,n};}
+function deedAED(kid,d){const x=rfOf(kid,d);if(!x)return 0;const a=deedsUpTo(kid,d),p=deedsUpTo(kid,addD(d,-1));return(Math.floor(Math.max(0,a.max)/300)-Math.floor(Math.max(0,p.max)/300))*10;}
+function deedsCard(){const T=today(),upto=cur<T?cur:T,a=deedsUpTo(kid,upto),x=rfOf(kid,cur),earned=Math.floor(Math.max(0,a.max)/300)*10,pos=((a.c%300)+300)%300;
+  const li=l=>(l||[]).map(t=>`<li>${esc(t)}</li>`).join('');
+  return`<div class="card"><h2>Deeds (reflection)</h2><div class="tgt"><div><b>${a.c}</b>good deeds counted (after bad)</div><div><b class="ok">${earned} AED</b>earned from deeds</div><div><b>${300-pos}</b>to the next 10 AED</div></div>
+  <div class="prog"><i style="width:${Math.round(pos/3)}%;background:var(--ok)"></i></div>
+  ${x?`<div class="why ok">${cur===T?'Tonight':'This day'}: ${x.g} good · ${x.b} bad · ${x.n} neutral</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;margin-top:6px"><div><b>Good</b><ul style="margin:2px 0;padding-left:16px">${li(x.G)}</ul></div><div><b>Bad</b><ul style="margin:2px 0;padding-left:16px">${li(x.B)}</ul></div><div><b>Neutral</b><ul style="margin:2px 0;padding-left:16px">${li(x.N)}</ul></div></div>`:`<p class="note">${cur>=ISL0?'No reflection saved for this day yet. It opens at 5 pm on the Islamic page (Reflection slot below).':'Reflections start on 25 Dec.'}</p>`}
+  <p class="note">All-time: ${a.g} good · ${a.b} bad · ${a.n} neutral. Every 300 good deeds after bad deeds are taken away earns 10 AED, added to pocket money.</p></div>`;}
 const fmtA=n=>(n<0?'−':'')+Math.abs(n).toFixed(2)+' AED';
 function moneyTotal(kid,T,isToday){ // every day with ticks, from the first one up to today
   const days=Object.keys(S.days).filter(k=>k.startsWith(kid+'_')).map(k=>k.slice(kid.length+1)).filter(d=>d<=T).sort();
@@ -587,9 +626,9 @@ function moneyCard(T,isToday){
   const baseTxt=doneAll?'✓ Every target met: +1 AED':lost?`✗ ${m.r.missed.length} target${m.r.missed.length>1?'s':''} missed: no daily dirham`:(isToday?'On track for +1 AED (keep going)':'✗ Study target not met: no daily dirham');
   const bonTxt=kid==='MA'?(m.bonus?`✓ ${m.bonusNeed} done: +1 AED`:`${isToday?'Still to do':'✗ Not all done'}: ${m.bonusNeed} for +1 AED`):'';
   const dedTxt=m.missedMin?`✗ ${m.missedMin} min of work or tasks missed: −${m.deduct.toFixed(2)} AED`:'✓ Nothing missed: no deductions';
-  const shown=Math.round(((isToday&&!doneAll&&!lost?0:m.base)+m.bonus-m.deduct)*100)/100;
+  const shown=Math.round(((isToday&&!doneAll&&!lost?0:m.base)+m.bonus-m.deduct+(m.deed||0))*100)/100;
   return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b class="${shown>0?'ok':shown<0?'bad':''}">${fmtA(shown)}</b>${isToday?'today so far':'this day'}</div><div><b class="${wk<0?'bad':''}">${fmtA(Math.round(wk*100)/100)}</b>this week</div><div><b class="${tot<0?'bad':'ok'}">${fmtA(tot)}</b>total made</div></div>
-  <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<div class="why ${m.missedMin?'bad':'ok'}">${dedTxt}</div><p class="note" style="margin-top:6px">${rule} ${lose}</p></div>`;
+  <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<div class="why ${m.missedMin?'bad':'ok'}">${dedTxt}</div>${m.deed?`<div class="why ok">🌙 300 more good deeds reached: +${m.deed} AED</div>`:''}<p class="note" style="margin-top:6px">${rule} ${lose} Plus 10 AED for every 300 good deeds in the evening reflection (after bad deeds).</p></div>`;
 }
 function evalDay(kid,s,depth=0,uptoNow){
   if(Date.now()-EVT>1500){EVC={};EVT=Date.now();}const ck=kid+'|'+s+'|'+(uptoNow?1:0);if(EVC[ck])return EVC[ck];
@@ -703,8 +742,11 @@ function rDay(){
     return (bi?`<div class="why ok">Extra study time brought in from earlier days: <b>${bi}</b>. It covers the same subject's sessions first.</div>`:'')+(bo?`<div class="why ok">Extra time beyond today's sessions carries forward to the same subject: <b>${bo}</b>.</div>`:'');})()}
   ${r.deferred?`<div class="why bad"><b>${r.deferred} min held over.</b> On school nights extra study only replaces screen time, so the rest moves on to Friday after 5 pm (out of play time) or the holidays.</div>`:''}
   ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.carry?pr.carry+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
-  ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.capped?' (capped)':''}${r.deferred?' including '+r.deferred+' min held over from school nights':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}<div class="card">`;
+  ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.capped?' (capped)':''}${r.deferred?' including '+r.deferred+' min held over from school nights':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}${cur>=ISL0?deedsCard():''}<div class="card">`;
+  const islIt=r.items.find(i=>i.isl),islOpen=!islIt||stt.isl==='exc'||stt.isl==='nh'||(islIt.credit||0)>=islIt.mins;
   r.items.forEach(it=>{
+    if(!islOpen&&it.cat==='study'&&!it.isl&&it.detail&&!it._lk){it._lk=1;it.detail='<span class="lockd">🔒 Opens when today’s Islamic topic is complete.</span><br>'+it.detail.replace(/<a [^>]*>([\s\S]*?)<\/a>/g,'<span class="lockd">🔒 $1</span>');}
+    else if(islOpen&&it._lk){it._lk=0;}
     const v=stt[it.id],tr=TRACK.includes(it.cat),isStudy=it.cat==='study'||it.cat==='extra',due=cur<T||(isToday&&nm>=it.end);
     const sl=it.cat==='study'&&it.credit!=null,miss=tr&&!it.optional&&due&&(sl?(v!=='exc'&&v!=='nh'&&it.credit<it.mins):(v===undefined||(typeof v==='number'&&v<it.mins)));
     const cls=miss?' miss':(isToday&&nm>=it.start&&nm<it.end?' now':'');
@@ -722,6 +764,7 @@ function rDay(){
   h+=`</div><div class="card"><h2>When a study slot ticks itself</h2><p class="note">Start the session from the slot's button in this planner. The slot ticks itself as soon as <b>both</b> of these are met:</p>
   <ul class="note" style="margin:6px 0 6px 18px;padding:0">${kid==='MA'?'<li><b>Time:</b> at least 25 active minutes in a 30-minute session (55 in a 60-minute session).</li><li><b>Questions:</b> at least 20 questions in a 30-minute session (50 in a 60-minute session).</li>':'<li><b>Time:</b> at least 25 active minutes in a 30-minute session (55 in a 60-minute session).</li><li><b>Questions:</b> the target for that session, shown at the top of the Pilot Academy page (per 30 minutes: Maths and Tables 25, Inquiry and Spelling 20, Writing 15).</li>'}</ul>
   <p class="note">The score and any time off screen don't stop the tick. They still appear in the reports, and a score under 70% still sets review work for next time.</p>
+  <p class="note"><b>Islamic first:</b> from 25 Dec the first study block on study days is Islamic Studies. The other study links stay locked (🔒) until it is complete: the story read, every stop-and-think answered, and the quiz finished with every mistake corrected. It ticks itself when done.</p>
   <p class="note"><b>Real time studied:</b> the slot shows the actual active minutes (for example 42′). Once a session is complete, the tracker keeps counting while he carries on with the same subject, up to double the slot. Time over the slot first covers any other session of the <b>same subject</b> that day, and anything left carries forward to that subject on the next days. It never covers a different subject.</p>`;
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
   <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study of 15 minutes or more carries over (less than 15 minutes is forgiven), plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
@@ -735,10 +778,11 @@ function rDay(){
 }
 /* ===== automatic ticks: a study session finished on Study Plus or the Pilot Academy (time, questions and 70%+ all met) ticks its slot ===== */
 const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
-let AUTO={};
+let AUTO={},RFT={};
 function pullTicks(){fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
   let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
+  if(x.rf&&!x.i){RFT[x.k+'|'+x.d]=x.rf;return;}
   if(!(/^[a-z0-9]{1,6}$/i.test(i)||/^\+[\w&]{1,12}$/.test(i)))return;
   const key=x.k+'|'+x.d+'|'+i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
   if(!o||(+x.m||0)>=o.m)A.ses[sid]={m:Math.max(0,Math.min(240,+x.m||0)),q:+x.q||0,sc:+x.sc||0};}catch(e){}});applyTicks(true);}).catch(()=>{});}
@@ -753,6 +797,12 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
     if(!ro()){const last=+done[key]||0;if(last>1e6?false:x.m<=last)return;   // a value a parent changed stays changed until more tracked time arrives
       const s2=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
     else{d.st=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});ch=true;}});
+  Object.entries(RFT).forEach(([key,x])=>{const[k0,d0]=key.split('|'),dk=k0+'_'+d0,d=S.days[dk]||(S.days[dk]={st:{}});let old=null;try{old=JSON.parse(d.st['+rf']||'null')}catch(e){}
+    if(old&&(old.at||0)>=(x.at||0))return;if(!ro()&&(+done['rf|'+key]||0)>=(x.at||0))return;
+    const rec={g:+x.g||0,b:+x.b||0,n:+x.n||0,G:(x.G||[]).slice(0,30),B:(x.B||[]).slice(0,20),N:(x.N||[]).slice(0,12),at:x.at||Date.now()};
+    const prev=deedsUpTo(k0,addD(d0,-1));rec.c=prev.c+rec.g-rec.b;
+    const s2=Object.assign({},d.st,{'+rf':JSON.stringify(rec)});if(s2.refl!=='exc')s2.refl='done';d.st=s2;ch=true;
+    if(!ro()){done['rf|'+key]=rec.at;save({action:'saveDay',kid:k0,date:d0,st:s2});}});
   try{localStorage.setItem('fp_autot',JSON.stringify(done))}catch(e){}
   if(ch){EVC={};if(doRender&&!$('#modal').classList.contains('on'))render();}}
 function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
