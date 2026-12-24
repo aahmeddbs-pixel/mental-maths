@@ -540,13 +540,19 @@ function buildDay(kid,s,extra){
   L.push({id:'p4',start:pt[4],end:pt[4]+10,cat:'prayer',title:'Isha prayer',detail:''});
   if(mode!=='school'&&wd===2){const ms=madSlot(kid,s);carve(L,ms[0],ms[1]);L.push(madItem(ms[0],ms[1],'Come in from playing 5 minutes before. '));}
   // each platform link carries the slot it belongs to, so a finished session can tick it automatically
-  L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&ps=');});
+  L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&ps=');if(it.cat==='study')it.subj=subjOf(it);});
   L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
   L.deferred=L.deferred||0;
   return L;
 }
 
 /* ================= consequences ================= */
+// which subject a study slot is for: from its Study Plus / Pilot Academy link, otherwise from its title
+function subjOf(it){const m=it.detail&&it.detail.match(/[?&]pb=([^&"']+)/);let x='';if(m){try{x=decodeURIComponent(m[1]);}catch(e){x=m[1];}x=x.split(':')[0];}
+  else x=String(it.title||'').replace(/^Study\s*·\s*/,'').replace(/\(.*$/,'').replace(/\s*part \d.*$/i,'');return x.trim()||'Study';}
+/* time over a slot's minutes counts for the same subject: first for other slots of that subject the same day, then on later days (from 24 Dec 2026) */
+const BANK0='2026-12-24';let EVC={},EVT=0;
+function bankIn(kid,s,depth){const prev=addD(s,-1);if(depth>45||prev<BANK0||prev>today())return{};return Object.assign({},evalDay(kid,prev,depth+1).bankOut||{});}
 const TRACK=['routine','chore','study','prayer','extra','madrasa'];
 const dayKey=(kid,s)=>kid+'_'+s;
 const stat=(kid,s)=>(S.days[dayKey(kid,s)]||{}).st||{};
@@ -583,13 +589,27 @@ function moneyCard(T,isToday){
   <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<div class="why ${m.missedMin?'bad':'ok'}">${dedTxt}</div><p class="note" style="margin-top:6px">${rule} ${lose}</p></div>`;
 }
 function evalDay(kid,s,depth=0,uptoNow){
+  if(Date.now()-EVT>1500){EVC={};EVT=Date.now();}const ck=kid+'|'+s+'|'+(uptoNow?1:0);if(EVC[ck])return EVC[ck];
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
-  const r={items,extra,target:0,studied:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0};
+  const r={items,extra,target:0,studied:0,actual:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0,bankIn:{},bankOut:{}};
+  // study slots: real minutes recorded (from the trackers or typed in); a slot the tracker marked as met counts in full
+  const bank=s>=BANK0?bankIn(kid,s,depth):{};r.bankIn=Object.assign({},bank);
+  const SI=items.filter(it=>it.cat==='study'&&!(it.optional&&stt[it.id]!=='done'));
+  SI.forEach(it=>{const v=stt[it.id],ok=!!stt['@'+it.id];it.got=v==='done'?it.mins:typeof v==='number'?v:0;it.own=(v==='done'||ok)?Math.max(it.got,it.mins):Math.min(it.got,it.mins);
+    it.sur=Math.max(0,it.got-it.mins);it.cov=0;it.fromBank=0;r.actual+=it.got;if(s>=BANK0)bank[it.subj]=(bank[it.subj]||0)+it.sur;});
+  if(s>=BANK0)SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
+    const f=Math.min(need,bank[it.subj]||0);if(f>0){it.cov=f;bank[it.subj]-=f;}});
+  SI.forEach(it=>{it.credit=Math.min(it.mins,it.own)+it.cov;});
+  Object.keys(bank).forEach(k=>{if(bank[k]>0)r.bankOut[k]=bank[k];});
   items.forEach(it=>{
     if(!TRACK.includes(it.cat))return;
     if(it.optional&&stt[it.id]!=='done')return;
     const v=stt[it.id],isStudy=it.cat==='study'||it.cat==='extra',due=!uptoNow||it.end<=nm;
-    if(isStudy){r.target+=it.mins;
+    if(it.cat==='study'){r.target+=it.mins;
+      if(v==='exc'){r.excused+=it.mins;r.exc.push(it);}
+      else{r.studied+=it.credit;if(it.credit>=it.mins)r.met.push(it);else if(due)r.missed.push(it.got||it.cov?Object.assign({},it,{got:it.got}):it);else r.pending.push(it);}
+    }
+    else if(isStudy){r.target+=it.mins;r.actual+=v==='done'?it.mins:typeof v==='number'?v:0;
       if(v==='done'){r.studied+=it.mins;r.met.push(it);}
       else if(v==='exc'){r.excused+=it.mins;r.exc.push(it);}
       else if(typeof v==='number'){r.studied+=v;(v>=it.mins?r.met:r.missed).push(Object.assign({},it,{got:v}));}
@@ -608,7 +628,7 @@ function evalDay(kid,s,depth=0,uptoNow){
   r.deferred=items.deferred||0;r.capped=r.raw>cap;
   r.extraTomorrow=Math.min(cap,r.raw)+r.deferred;
   r.targetMet=r.studied+r.excused>=r.target;
-  return r;
+  EVC[ck]=r;return r;
 }
 
 /* ================= server ================= */
@@ -648,7 +668,7 @@ $('#kidsel').onchange=e=>{kid=e.target.value;try{localStorage.setItem('fp_kid',k
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render(true);});
 const CATN={routine:'Routine',chore:'Chore',study:'Study',extra:'Extra study',prayer:'Prayer',madrasa:'Madrasa',play:'Play',free:'Free'};
 function render(top){
-  BED_CACHE={};
+  BED_CACHE={};EVC={};
   if(!API||!KEY)return rSetup();
   if(!loaded)return;
   $('#setbtn').style.display=ro()?'none':'';
@@ -667,26 +687,32 @@ function rDay(){
   h+=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous day">‹</button><div class="d"><b>${nice(cur)}</b><span class="badge ${bc}">${esc(dm.label)}</span>${isToday?'':'<br><button class="linkbtn" id="tod">Back to today</button>'}</div><button id="next" aria-label="Next day">›</button></div>
   <div class="prayers">${PNAMES.map((n,i)=>`<div>${fri&&i===1?'Jumu\'ah':n}<b>${fri&&i===1?'12:45':m2t(pt[i])}</b></div>`).join('')}</div></div>`;
   if(soon.length)h+=`<div class="bar-msg warn">Coming up: ${soon.map(a=>esc(a.subject+' '+a.type)+' · '+short(a.date)).join(' · ')}. Prep is built into the study blocks.</div>`;
-  h+=`<div class="card"><h2>Study target</h2><div class="tgt"><div><b>${r.target}</b>min target</div><div><b>${r.studied}</b>min studied</div><div><b class="${r.targetMet?'ok':''}">${r.targetMet?'Met ✓':(r.target-r.studied-r.excused)}</b>${r.targetMet?'target':'min to go'}</div></div>
+  h+=`<div class="card"><h2>Study target</h2><div class="tgt"><div><b>${r.target}</b>min target</div><div><b>${r.actual}</b>min studied</div><div><b class="${r.targetMet?'ok':''}">${r.targetMet?'Met ✓':(r.target-r.studied-r.excused)}</b>${r.targetMet?'target':'min to go'}</div></div>
   <div class="prog"><i style="width:${pct}%;background:${r.targetMet?'var(--ok)':'var(--study)'}"></i></div>
+  ${(()=>{const f=o=>Object.entries(o).filter(([k,v])=>v>0).map(([k,v])=>esc(k)+' '+v+' min').join(', ');const bi=f(r.bankIn),bo=f(r.bankOut);
+    return (bi?`<div class="why ok">Extra study time brought in from earlier days: <b>${bi}</b>. It covers the same subject's sessions first.</div>`:'')+(bo?`<div class="why ok">Extra time beyond today's sessions carries forward to the same subject: <b>${bo}</b>.</div>`:'');})()}
   ${r.deferred?`<div class="why bad"><b>${r.deferred} min held over.</b> On school nights extra study only replaces screen time, so the rest moves on to Friday after 5 pm (out of play time) or the holidays.</div>`:''}
   ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.carry?pr.carry+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
   ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.capped?' (capped)':''}${r.deferred?' including '+r.deferred+' min held over from school nights':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}<div class="card">`;
   r.items.forEach(it=>{
     const v=stt[it.id],tr=TRACK.includes(it.cat),isStudy=it.cat==='study'||it.cat==='extra',due=cur<T||(isToday&&nm>=it.end);
-    const miss=tr&&!it.optional&&due&&(v===undefined||(typeof v==='number'&&v<it.mins));
+    const sl=it.cat==='study'&&it.credit!=null,miss=tr&&!it.optional&&due&&(sl?(v!=='exc'&&v!=='nh'&&it.credit<it.mins):(v===undefined||(typeof v==='number'&&v<it.mins)));
     const cls=miss?' miss':(isToday&&nm>=it.start&&nm<it.end?' now':'');
     let btn='<div class="ph"></div>';
     if(tr){let c='',t='';
-      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c='part';t=v+'′';}else if(miss&&ro()){c='x';t='✗';}
+      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c=sl&&it.credit>=it.mins?'done':'part';t=v+'′';}else if(sl&&it.credit>=it.mins){c='done';t='✓';}else if(miss&&ro()){c='x';t='✗';}
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
-    const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):penOf(it)} min study tomorrow</span>`:'';
+    const left=sl?it.mins-it.credit:(it.mins-(typeof v==='number'?v:0));
+    const flag=miss?`<span class="flag">Not met · ${isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):'adds '+penOf(it)+' min study tomorrow'}</span>`:'';
+    const sx=sl?[(it.got&&typeof v==='number')?`⏱ <b>${it.got} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
+    const sxl=sx?`<span class="flag" style="color:#1B2D4E">${sx}</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
-    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${(x=>x?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked: ${x.m} min active · ${x.q} questions · ${x.sc}%</span>`:'')(AUTO[kid+'|'+cur+'|'+it.id])}</div>${btn}</div>`;
+    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${sxl}${(x=>x?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked from the tracker: ${x.m} min active · ${x.q} questions · ${x.sc}%${x.n>1?' · '+x.n+' sessions':''}</span>`:'')(autoSum(kid+'|'+cur+'|'+it.id))}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><h2>When a study slot ticks itself</h2><p class="note">Start the session from the slot's button in this planner. The slot ticks itself as soon as <b>both</b> of these are met:</p>
   <ul class="note" style="margin:6px 0 6px 18px;padding:0">${kid==='MA'?'<li><b>Time:</b> at least 25 active minutes in a 30-minute session (55 in a 60-minute session).</li><li><b>Questions:</b> at least 20 questions in a 30-minute session (50 in a 60-minute session).</li>':'<li><b>Time:</b> at least 25 active minutes in a 30-minute session (55 in a 60-minute session).</li><li><b>Questions:</b> the target for that session, shown at the top of the Pilot Academy page (per 30 minutes: Maths and Tables 25, Inquiry and Spelling 20, Writing 15).</li>'}</ul>
-  <p class="note">The score and any time off screen don't stop the tick. They still appear in the reports, and a score under 70% still sets review work for next time.</p>`;
+  <p class="note">The score and any time off screen don't stop the tick. They still appear in the reports, and a score under 70% still sets review work for next time.</p>
+  <p class="note"><b>Real time studied:</b> the slot shows the actual active minutes (for example 42′). Once a session is complete, the tracker keeps counting while he carries on with the same subject, up to double the slot. Time over the slot first covers any other session of the <b>same subject</b> that day, and anything left carries forward to that subject on the next days. It never covers a different subject.</p>`;
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
   <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study of 15 minutes or more carries over (less than 15 minutes is forgiven), plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
   <button class="btn" id="sum">End-of-day summary</button>`;
@@ -701,17 +727,24 @@ function rDay(){
 const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
 let AUTO={};
 function pullTicks(){fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
-  if((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&/^[a-z0-9]{1,6}$/i.test(x.i))AUTO[x.k+'|'+x.d+'|'+x.i]=x;}catch(e){}});applyTicks(true);}).catch(()=>{});}
+  if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&/^[a-z0-9]{1,6}$/i.test(x.i)))return;
+  const key=x.k+'|'+x.d+'|'+x.i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i:x.i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
+  if(!o||(+x.m||0)>=o.m)A.ses[sid]={m:Math.max(0,Math.min(240,+x.m||0)),q:+x.q||0,sc:+x.sc||0};}catch(e){}});applyTicks(true);}).catch(()=>{});}
+// all the tracked sessions for one slot added together (a session sends its latest minutes; extra time after completion included)
+function autoSum(key){const A=AUTO[key];if(!A)return null;const L=Object.values(A.ses);if(!L.length)return null;
+  const m=L.reduce((a,b)=>a+b.m,0),q=L.reduce((a,b)=>a+b.q,0),sc=q?Math.round(L.reduce((a,b)=>a+b.sc*b.q,0)/q):0;return{m,q,sc,n:L.length};}
 function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JSON.parse(localStorage.getItem('fp_autot')||'{}')}catch(e){}
-  Object.entries(AUTO).forEach(([key,x])=>{const k=x.k+'_'+x.d,d=S.days[k]||(S.days[k]={st:{}});if(d.st[x.i]==='done'||d.st[x.i]==='exc')return;
-    if(!ro()){if(done[key])return;const s2=Object.assign({},d.st,{[x.i]:'done'});d.st=s2;done[key]=Date.now();save({action:'saveDay',kid:x.k,date:x.d,st:s2});ch=true;}
-    else{d.st=Object.assign({},d.st,{[x.i]:'done'});ch=true;}});
+  Object.entries(AUTO).forEach(([key,A])=>{const x=autoSum(key);if(!x)return;const k=A.k+'_'+A.d,d=S.days[k]||(S.days[k]={st:{}}),v=d.st[A.i];if(v==='exc'||v==='nh')return;
+    if(typeof v==='number'&&v>=x.m&&d.st['@'+A.i])return;
+    if(!ro()){const last=+done[key]||0;if(last>1e6?false:x.m<=last)return;   // a value a parent changed stays changed until more tracked time arrives
+      const s2=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
+    else{d.st=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});ch=true;}});
   try{localStorage.setItem('fp_autot',JSON.stringify(done))}catch(e){}
-  if(ch&&doRender&&!$('#modal').classList.contains('on'))render();}
+  if(ch){EVC={};if(doRender&&!$('#modal').classList.contains('on'))render();}}
 function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
 function setVal(id,val){
   const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
-  if(val===undefined)delete s2[id];else s2[id]=val;d.st=s2;render();
+  if(val===undefined)delete s2[id];else s2[id]=val;delete s2['@'+id];d.st=s2;render();   // a parent's own entry replaces the tracker's
   save({action:'saveDay',kid,date:cur,st:s2});
 }
 function tap(id,it){
@@ -726,11 +759,11 @@ function tap(id,it){
     const m=it.mins,opts=[m,Math.round(m*.75),Math.round(m/2),Math.round(m/4)];
     $('#sheet').innerHTML=`<h2>${esc(it.title)}</h2><p class="note">How many of the ${m} minutes were studied?</p>
     <div class="opts">${opts.map((o,i)=>`<button data-m="${o}">${i===0?'All '+o:o} min</button>`).join('')}<button data-m="0">0 min</button><button data-x="1">Excused</button></div>
-    <label class="lbl" for="cm">Other amount (minutes)</label><input id="cm" type="number" inputmode="numeric" min="0" max="${m}"><br><br>
+    <label class="lbl" for="cm">Other amount (minutes)</label><input id="cm" type="number" inputmode="numeric" min="0" max="${m*4}"><span class="note" style="display:block">More than ${m} min counts for other ${esc(it.subj||'study')} time today or on later days.</span><br><br>
     <button class="btn" id="cmok">Save amount</button><button class="btn sec" id="clr">Clear</button><button class="btn sec" id="x">Cancel</button>`;
     $('#modal').classList.add('on');
     document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{closeM();if(b.dataset.x)setVal(id,'exc');else{const n=+b.dataset.m;setVal(id,n>=m?'done':n);}});
-    $('#cmok').onclick=()=>{const n=Math.max(0,Math.min(m,parseInt($('#cm').value,10)||0));closeM();setVal(id,n>=m?'done':n);};
+    $('#cmok').onclick=()=>{const n=Math.max(0,Math.min(m*4,parseInt($('#cm').value,10)||0));closeM();setVal(id,n===m?'done':n);};
     $('#clr').onclick=()=>{closeM();setVal(id,undefined);};$('#x').onclick=closeM;return;
   }
   setVal(id,!v?'done':v==='done'?'exc':undefined);
