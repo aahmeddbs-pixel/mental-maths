@@ -131,11 +131,16 @@ const mmss=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+
 let VOICE={},clip=null,clipBtn=null;
 fetch('islamic/audio/manifest.json?n='+Date.now()).then(r=>r.ok?r.json():null).then(m=>{(m&&m.keys||[]).forEach(k=>VOICE[k]=1);}).catch(()=>{});
 function hush(){try{speechSynthesis.cancel()}catch(e){}if(clip){clip.pause();clip=null;}if(clipBtn){clipBtn.textContent=clipBtn.dataset.lbl;clipBtn=null;}}
-function say(t){hush();try{const u=new SpeechSynthesisUtterance(t);u.rate=KID==='OA'?.92:1;u.lang='en-GB';speechSynthesis.speak(u);}catch(e){}}
-function sayKey(key,text,btn){const was=clipBtn===btn;hush();if(was)return;
-  if(VOICE[key]){clip=new Audio('islamic/audio/'+key+'.mp3');clipBtn=btn;btn.dataset.lbl=btn.dataset.lbl||btn.textContent;btn.textContent='⏸ Stop';
-    clip.onended=()=>{if(clipBtn===btn){btn.textContent=btn.dataset.lbl;clipBtn=null;}clip=null;};clip.play().catch(()=>{hush();say(text);});}
-  else say(text);}
+/* the button starts the reading and the same button stops it, whichever voice is reading */
+const done=btn=>{if(clipBtn===btn){btn.textContent=btn.dataset.lbl;clipBtn=null;}};
+function say(t,btn){hush();try{const u=new SpeechSynthesisUtterance(t);u.rate=KID==='OA'?.92:1;u.lang='en-GB';
+  if(btn){clipBtn=btn;btn.dataset.lbl=btn.dataset.lbl||btn.textContent;btn.textContent='⏹ Stop';u.onend=u.onerror=()=>done(btn);}
+  speechSynthesis.speak(u);}catch(e){}}
+function sayKey(key,text,btn){const was=clipBtn===btn;hush();if(was)return;   // pressed while reading: stop
+  if(VOICE[key]){clip=new Audio('islamic/audio/'+key+'.mp3');clipBtn=btn;btn.dataset.lbl=btn.dataset.lbl||btn.textContent;btn.textContent='⏹ Stop';
+    clip.onended=()=>{done(btn);clip=null;};clip.play().catch(()=>{hush();say(text,btn);});}
+  else say(text,btn);}
+addEventListener('pagehide',hush);document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();});
 /* ---------- views ---------- */
 let VIEW='topic';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));if(VIEW==='topic')VIEWING=TI;render();scrollTo(0,0);});
