@@ -1,5 +1,5 @@
 name: Islamic voice
-# Reads every "Read to me" section of the Islamic Studies topics in Mr A's own voice (F5-TTS voice copy from his
+# Reads every "Read to me" section of the Islamic Studies topics in Mr A's own voice (XTTS-v2 voice copy from his
 # Design course recording) and saves the MP3s to family-planner/islamic/audio. Only writes inside that folder.
 # Runs when the text or the voice reference changes, or by hand from the Actions tab.
 on:
@@ -9,29 +9,10 @@ on:
       one: { description: 'Only the first section of each (speed test)', default: '' }
   push:
     branches: [main]
-    paths: ["tools/isl-voice/sections.json", "tools/isl-voice/ref.wav", "tools/isl-voice/speak.py"]
+    paths: ["tools/isl-voice/sections.json", "tools/isl-voice/ref-long.wav", "tools/isl-voice/speak_xtts.py"]
 concurrency: { group: islamic-voice, cancel-in-progress: true }
 jobs:
-  ref:
-    runs-on: ubuntu-latest
-    outputs: { text: "${{ steps.t.outputs.text }}" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
-      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
-      - run: pip install --quiet f5-tts && pip install --quiet --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && (pip uninstall -y -q torchcodec || true) && python -c "import torch,torchaudio;print(torch.__version__,torchaudio.__version__)"
-      - id: t
-        run: |
-          python - <<'PY'
-          import os
-          from f5_tts.infer.utils_infer import transcribe
-          t = " ".join(transcribe("tools/isl-voice/ref.wav", "en").split()).replace('"', "'")
-          open(os.environ["GITHUB_OUTPUT"], "a").write("text=" + t + "\n")
-          PY
-      - run: 'echo "Reference transcript - ${{ steps.t.outputs.text }}"'
   speak:
-    needs: ref
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -43,8 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
-      - run: pip install --quiet f5-tts && pip install --quiet --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && (pip uninstall -y -q torchcodec || true) && python -c "import torch,torchaudio;print(torch.__version__,torchaudio.__version__)"
-      - run: python tools/isl-voice/speak.py "${{ matrix.group }}" "${{ needs.ref.outputs.text }}"
+      - run: pip install --quiet torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu && pip install --quiet "coqui-tts==0.24.2" "transformers<4.47"
+      - run: python tools/isl-voice/speak_xtts.py "${{ matrix.group }}"
         env: { ONE: "${{ github.event.inputs.one }}" }
       - uses: actions/upload-artifact@v4
         with: { name: "voice-${{ matrix.group }}", path: family-planner/islamic/audio/*.mp3, retention-days: 3 }
