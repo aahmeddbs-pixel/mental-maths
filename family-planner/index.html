@@ -385,7 +385,7 @@ function islIndex(s){let n=0;for(let d=ISL0;d<s;d=addD(d,1))if(islDay(d))n++;ret
 const islQ=()=>'&a='+encodeURIComponent(AID)+'&k='+encodeURIComponent(KEY);
 function islItem(kid,s,a){const i=islIndex(s),tt=ISLT[kid][i],pq=kid==='MA'?10:8;
   const url=ISLB+'?ps=30&pm=20&pq='+pq+'&pb='+encodeURIComponent('Islamic: '+tt)+'&pd='+s+'-isl&pk='+kid+'&pc=quiz&kid='+kid+'&ti='+i+islQ();
-  return Object.assign(st('isl',a,a+30,'Islamic · '+tt,golink(url,'🕌 Islamic Studies: '+esc(tt))+'<br>📖 <b>Do this first.</b> Read the story and the lessons ('+(kid==='MA'?'about 15–20':'about 12–15')+' minutes, with Read to me if you like), answer each stop-and-think question, then take the quiz. Every mistake is explained and must be answered again until it is right. 🔒 Your other study links for today open as soon as this is complete.'),{isl:true});}
+  return Object.assign(st('isl',a,a+30,'Islamic · '+tt,golink(url,'🕌 Islamic Studies: '+esc(tt))+'<br>📖 <b>Do this first.</b> Read the story and the lessons ('+(kid==='MA'?'about 15–20':'about 12–15')+' minutes, with Read to me if you like), answer each stop-and-think question, then take the quiz. Every mistake is explained and must be answered again until it is right. 🔒 Your other study links for today open as soon as this is complete.<br>'+golink(ISLB+'?kid='+kid+'&tab=quran'+islQ(),'📿 Qur’an with tajweed')+' Any time left: listen to the qari, record your next ayah and get your tajweed score.'),{isl:true});}
 const NEWHOL='2026-12-21'; // from here: break days use 30-min blocks; from 22 Dec wake at 10, no learning at weekends
 function buildDay(kid,s,extra){
   const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,L=[],A=soonAssess(kid,s)[0];
