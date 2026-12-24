@@ -597,6 +597,13 @@ function evalDay(kid,s,depth=0,uptoNow){
   const SI=items.filter(it=>it.cat==='study'&&!(it.optional&&stt[it.id]!=='done'));
   SI.forEach(it=>{const v=stt[it.id],ok=!!stt['@'+it.id];it.got=v==='done'?it.mins:typeof v==='number'?v:0;it.own=(v==='done'||ok)?Math.max(it.got,it.mins):Math.min(it.got,it.mins);
     it.sur=Math.max(0,it.got-it.mins);it.cov=0;it.fromBank=0;r.actual+=it.got;if(s>=BANK0)bank[it.subj]=(bank[it.subj]||0)+it.sur;});
+  const FREE={},FQ={};Object.keys(stt).forEach(k=>{if(k.startsWith('+m:')){const sub=k.slice(3);FREE[sub]=+stt[k]||0;FQ[sub]=+stt['+q:'+sub]||0;}});
+  SI.forEach(it=>{it.free=0;});
+  SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh'||!FREE[it.subj])return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
+    const f=Math.min(need,FREE[it.subj]);FREE[it.subj]-=f;it.free=f;it.got+=f;r.actual+=f;
+    const pq=+((it.detail||'').match(/[?&]pq=(\d+)/)||[])[1]||0,pm=+((it.detail||'').match(/[?&]pm=(\d+)/)||[])[1]||Math.round(it.mins*25/30);
+    if(f<need&&Math.min(it.own,it.mins)+f>=pm&&FQ[it.subj]>=pq){FQ[it.subj]-=pq;it.own=it.mins;}else{it.own=Math.min(it.own,it.mins)+f;FQ[it.subj]=Math.max(0,FQ[it.subj]-pq);}});
+  Object.keys(FREE).forEach(sub=>{if(FREE[sub]>0){r.actual+=FREE[sub];if(s>=BANK0)bank[sub]=(bank[sub]||0)+FREE[sub];}});   // more than today's slots: carried forward
   if(s>=BANK0)SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
     const f=Math.min(need,bank[it.subj]||0);if(f>0){it.cov=f;bank[it.subj]-=f;}});
   SI.forEach(it=>{it.credit=Math.min(it.mins,it.own)+it.cov;});
@@ -700,11 +707,11 @@ function rDay(){
     const cls=miss?' miss':(isToday&&nm>=it.start&&nm<it.end?' now':'');
     let btn='<div class="ph"></div>';
     if(tr){let c='',t='';
-      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c=sl&&it.credit>=it.mins?'done':'part';t=v+'′';}else if(sl&&it.credit>=it.mins){c='done';t='✓';}else if(miss&&ro()){c='x';t='✗';}
+      if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c=sl&&it.credit>=it.mins?'done':'part';t=v+'′';}else if(sl&&it.credit>=it.mins){c='done';t=it.free?it.got+'′':'✓';}else if(sl&&it.free){c='part';t=it.got+'′';}else if(miss&&ro()){c='x';t='✗';}
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const left=sl?it.mins-it.credit:(it.mins-(typeof v==='number'?v:0));
     const flag=miss?`<span class="flag">Not met · ${isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):'adds '+penOf(it)+' min study tomorrow'}</span>`:'';
-    const sx=sl?[(it.got&&typeof v==='number')?`⏱ <b>${it.got} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
+    const sx=sl?[it.free?`⏱ <b>${it.free} min studied on Study Plus</b> (not opened from this slot)`:'',(it.got&&typeof v==='number')?`⏱ <b>${it.got-(it.free||0)} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
     const sxl=sx?`<span class="flag" style="color:#1B2D4E">${sx}</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
     <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${sxl}${(x=>x?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked from the tracker: ${x.m} min active · ${x.q} questions · ${x.sc}%${x.n>1?' · '+x.n+' sessions':''}</span>`:'')(autoSum(kid+'|'+cur+'|'+it.id))}</div>${btn}</div>`;
@@ -727,14 +734,18 @@ function rDay(){
 const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
 let AUTO={};
 function pullTicks(){fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
-  if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&/^[a-z0-9]{1,6}$/i.test(x.i)))return;
-  const key=x.k+'|'+x.d+'|'+x.i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i:x.i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
+  if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
+  let i=x.i;if(!i&&x.g){const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}   // study not started from a slot: counts for that subject
+  if(!(/^[a-z0-9]{1,6}$/i.test(i)||/^\+[\w&]{1,12}$/.test(i)))return;
+  const key=x.k+'|'+x.d+'|'+i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
   if(!o||(+x.m||0)>=o.m)A.ses[sid]={m:Math.max(0,Math.min(240,+x.m||0)),q:+x.q||0,sc:+x.sc||0};}catch(e){}});applyTicks(true);}).catch(()=>{});}
 // all the tracked sessions for one slot added together (a session sends its latest minutes; extra time after completion included)
 function autoSum(key){const A=AUTO[key];if(!A)return null;const L=Object.values(A.ses);if(!L.length)return null;
   const m=L.reduce((a,b)=>a+b.m,0),q=L.reduce((a,b)=>a+b.q,0),sc=q?Math.round(L.reduce((a,b)=>a+b.sc*b.q,0)/q):0;return{m,q,sc,n:L.length};}
 function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JSON.parse(localStorage.getItem('fp_autot')||'{}')}catch(e){}
   Object.entries(AUTO).forEach(([key,A])=>{const x=autoSum(key);if(!x)return;const k=A.k+'_'+A.d,d=S.days[k]||(S.days[k]={st:{}}),v=d.st[A.i];if(v==='exc'||v==='nh')return;
+    if(A.i[0]==='+'){const sub=A.i.slice(1),mk='+m:'+sub,qk='+q:'+sub;if((+d.st[mk]||0)>=x.m)return;
+      const s2=Object.assign({},d.st,{[mk]:x.m,[qk]:x.q});d.st=s2;if(!ro()){if((+done[key]||0)>=x.m)return;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});}ch=true;return;}
     if(typeof v==='number'&&v>=x.m&&d.st['@'+A.i])return;
     if(!ro()){const last=+done[key]||0;if(last>1e6?false:x.m<=last)return;   // a value a parent changed stays changed until more tracked time arrives
       const s2=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
