@@ -412,6 +412,7 @@ function qShow(u,D,k,r){
     else if(w==='flow')tip='Work on your flow: recite in one breath without stopping or restarting. Stop only where the qari stops.';
     else{const lets=Object.keys(MAKH).filter(c=>(a.pl||'').includes(c)).slice(0,3);tip='Work on your letter sounds (makharij). Listen again and copy the qari closely.'+(lets.length?' In this ayah: '+lets.map(c=>MAKH[c]).join('; ')+'.':'');}
     if(r.tooLong)tip+=' Your recording was much longer than the ayah: start straight after pressing Record and stop when you finish.';}
+  if(pass)tip='Excellent, ma sha Allah! '+(k+1<D.ayahs.length?'Now listen to the next ayah.':'You have recited the whole '+(D.ayahs.length>1?'surah':'ayah')+'. Recite it in your prayers today.');
   box.innerHTML=`<div class="sc"><div class="ov ${pass?'ok':'no'}">${L?ov+'%':'–'} ${pass?'✓ Passed! The next ayah is open.':'· try again ('+QPASS+'% to pass)'}</div>${L?line('Makharij (letter sounds)',L.sound,'sound')+line('Madd and timing',L.timing,'timing')+line('Flow (no stops)',L.flow,'flow'):''}<p class="note">${esc(tip)}</p></div>`;
 }
 /* Dad gets the trials: one message per recitation session, sent when the page is closed */
