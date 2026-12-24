@@ -4,6 +4,9 @@ name: Islamic voice
 # Runs when the text or the voice reference changes, or by hand from the Actions tab.
 on:
   workflow_dispatch:
+    inputs:
+      groups: { description: 'Topics to record (JSON list), or all', default: 'all' }
+      one: { description: 'Only the first section of each (speed test)', default: '' }
   push:
     branches: [main]
     paths: ["tools/isl-voice/sections.json", "tools/isl-voice/ref.wav", "tools/isl-voice/speak.py"]
@@ -30,11 +33,11 @@ jobs:
   speak:
     needs: ref
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        group: [MA-truth, MA-puberty, MA-purity, MA-family, MA-haya, MA-salah, MA-anger, MA-time, OA-truth, OA-salah, OA-clean, OA-parents, OA-eating, OA-animals, OA-anger, OA-sharing]
+        group: ${{ fromJSON((github.event.inputs.groups && github.event.inputs.groups != 'all') && github.event.inputs.groups || '["MA-truth","MA-puberty","MA-purity","MA-family","MA-haya","MA-salah","MA-anger","MA-time","OA-truth","OA-salah","OA-clean","OA-parents","OA-eating","OA-animals","OA-anger","OA-sharing"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,6 +45,7 @@ jobs:
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
       - run: pip install --quiet f5-tts && pip install --quiet --force-reinstall --no-deps torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && (pip uninstall -y -q torchcodec || true) && python -c "import torch,torchaudio;print(torch.__version__,torchaudio.__version__)"
       - run: python tools/isl-voice/speak.py "${{ matrix.group }}" "${{ needs.ref.outputs.text }}"
+        env: { ONE: "${{ github.event.inputs.one }}" }
       - uses: actions/upload-artifact@v4
         with: { name: "voice-${{ matrix.group }}", path: family-planner/islamic/audio/*.mp3, retention-days: 3 }
   save:

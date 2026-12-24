@@ -14,7 +14,7 @@ const ok = q => { try { pcm(q, 1, 1); return true; } catch (e) { console.log('sk
 const pctl = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * (b.length - 1) + 0.5))]; };
 function pcm(qari, s, a, filt) {
   const mp3 = path.join(TMP, qari + pad(s, 3) + pad(a, 3) + '.mp3');
-  if (!fs.existsSync(mp3)) execFileSync('curl', ['-sfL', '--retry', '4', '-o', mp3, URL[qari] + pad(s, 3) + pad(a, 3) + '.mp3']);
+  if (!fs.existsSync(mp3)) execFileSync('curl', ['-sfL', '--retry', '6', '--retry-all-errors', '--retry-delay', '3', '-o', mp3, URL[qari] + pad(s, 3) + pad(a, 3) + '.mp3']);
   const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', mp3, ...(filt ? ['-af', filt] : []), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 });
   return new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
 }
@@ -32,7 +32,7 @@ const report = []; let ANCH;
     if (BASM(U.s, a)) { const k = 4; if (ar.split(' ').length > k + 1 && /^بِسْمِ/.test(ar)) ar = dropBasm(ar, k);
       if (/بسم/.test(pl.split(' ')[0])) pl = dropBasm(pl, k); if (/بِسْمِ|بسم/.test(tj.replace(/\[[^\[]*\[/g, '').split(' ')[0])) tj = dropBasm(tj, k);
       if (/^Bismi/i.test(tr)) tr = tr.replace(/^Bismi\s+Allahi\s+alrrahmani\s+alrraheemi\s*/i, ''); }
-    const R = REFS.map(q => Q.features(pcm(q, U.s, a))), G = ANCH.map(q => Q.features(pcm(q, U.s, a)));
+    const R = REFS.map(q => Q.features(pcm(q, U.s, a))), G = ANCH.map(q => { try { return Q.features(pcm(q, U.s, a)); } catch (e) { console.log('missing', q, U.s, a); return null; } }).filter(Boolean);
     items.push({ U, a, ar, tj, tr, pl, R, G });
   }
   const best = (R, X) => { let b = null; for (const r of R) { const c = Q.costs(r, X); if (!b || c.sound < b.sound) b = c; } return b; };
