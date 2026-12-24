@@ -539,6 +539,8 @@ function buildDay(kid,s,extra){
   L.push({id:'p3',start:pt[3],end:pt[3]+10,cat:'prayer',title:'Maghrib prayer',detail:''});
   L.push({id:'p4',start:pt[4],end:pt[4]+10,cat:'prayer',title:'Isha prayer',detail:''});
   if(mode!=='school'&&wd===2){const ms=madSlot(kid,s);carve(L,ms[0],ms[1]);L.push(madItem(ms[0],ms[1],'Come in from playing 5 minutes before. '));}
+  // each platform link carries the slot it belongs to, so a finished session can tick it automatically
+  L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&ps=');});
   L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
   L.deferred=L.deferred||0;
   return L;
@@ -625,7 +627,7 @@ function load(force){
       const days={};Object.entries(r.days||{}).forEach(([k,v])=>{days[k]={st:Object.assign({},v.st||{})};});
       S.days=days;S.assess=r.assess||{};S.scores=r.scores||{};
       S.settings=Object.assign({},DEF,(r.cfg||{}).settings||{});S.overrides=Object.assign({},(r.cfg||{}).overrides||{});
-      rev=r.rev;
+      rev=r.rev;applyTicks(false);
       if(!loaded||!$('#modal').classList.contains('on'))render();
     }
     if(!loaded){loaded=true;render();}
@@ -680,7 +682,7 @@ function rDay(){
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const flag=miss?`<span class="flag">Not met · adds ${isStudy?(it.mins-(typeof v==='number'?v:0)):penOf(it)} min study tomorrow</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
-    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}</div>${btn}</div>`;
+    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${(x=>x?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked: ${x.m} min active · ${x.q} questions · ${x.sc}%</span>`:'')(AUTO[kid+'|'+cur+'|'+it.id])}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><div class="legend">${Object.keys(CATN).map(c=>`<span style="--c:var(--${c})">${CATN[c]}</span>`).join('')}</div>
   <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study of 15 minutes or more carries over (less than 15 minutes is forgiven), plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
@@ -692,6 +694,17 @@ function rDay(){
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>setVal('_pick',b.dataset.pick));
   $('#sum').onclick=summary;
 }
+/* ===== automatic ticks: a study session finished on Study Plus or the Pilot Academy (time, questions and 70%+ all met) ticks its slot ===== */
+const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
+let AUTO={};
+function pullTicks(){fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
+  if((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&/^[a-z0-9]{1,6}$/i.test(x.i))AUTO[x.k+'|'+x.d+'|'+x.i]=x;}catch(e){}});applyTicks(true);}).catch(()=>{});}
+function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JSON.parse(localStorage.getItem('fp_autot')||'{}')}catch(e){}
+  Object.entries(AUTO).forEach(([key,x])=>{const k=x.k+'_'+x.d,d=S.days[k]||(S.days[k]={st:{}});if(d.st[x.i]==='done'||d.st[x.i]==='exc')return;
+    if(!ro()){if(done[key])return;const s2=Object.assign({},d.st,{[x.i]:'done'});d.st=s2;done[key]=Date.now();save({action:'saveDay',kid:x.k,date:x.d,st:s2});ch=true;}
+    else{d.st=Object.assign({},d.st,{[x.i]:'done'});ch=true;}});
+  try{localStorage.setItem('fp_autot',JSON.stringify(done))}catch(e){}
+  if(ch&&doRender&&!$('#modal').classList.contains('on'))render();}
 function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
 function setVal(id,val){
   const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
@@ -936,7 +949,7 @@ document.addEventListener('pointerdown',()=>{try{if(!audioCtx&&localStorage.getI
 /* ================= boot ================= */
 if(!API||!KEY)rSetup();
 else{
-  load(true);
+  load(true);setTimeout(pullTicks,4000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
   setInterval(()=>{if(!document.hidden&&!busyWrites)load(false);},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
   setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on'))rDay();},60000);
