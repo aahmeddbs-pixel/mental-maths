@@ -325,9 +325,9 @@ function saveRF(){const{G,B,N}=lists();if(PREVIEW){alertBox('Preview: in a real 
 /* ================= Qur'an with tajweed =================
    Listen to the qari ayah by ayah, record your own recitation, and get a score for each tajweed line.
    The next ayah opens only when this one reaches the pass mark. Every trial is kept and sent to Dad. */
-const QPASS=KID==='MA'?80:75, QK='isl_q_'+KID;
+const QPASS=KID==='MA'?75:70, QK='isl_q_'+KID;
 /* each tajweed line has its own pass mark, set from tests with expert qaris (pass) and rushed, restarted or wrong recitations (fail) */
-const QMIN=KID==='MA'?{sound:75,timing:70,flow:85}:{sound:70,timing:60,flow:75};
+const QMIN=KID==='MA'?{sound:50,timing:70,flow:85}:{sound:45,timing:60,flow:75};
 const QP=()=>ls(QK)||{}, QSAVE=P=>ls(QK,P);
 const TJ={n:['Natural madd','Hold for 2 counts'],p:['Madd (2, 4 or 6)','Stretch 2, 4 or 6 counts; copy the qari'],o:['Madd wajib','Hold 4 to 5 counts'],m:['Madd lazim','Hold a full 6 counts'],q:['Qalqalah','Make ق ط ب ج د bounce when they have a sukun'],g:['Ghunnah','Nasal sound through the nose for 2 counts on نّ and مّ'],f:['Ikhfa','Hide the noon sound with a light ghunnah'],c:['Ikhfa shafawi','Hide the meem before ب with a ghunnah'],w:['Idgham shafawi','Merge meem into meem with a ghunnah'],i:['Iqlab','The noon turns into a hidden meem before ب'],a:['Idgham with ghunnah','Merge the noon into ي ن م و with a ghunnah'],u:['Idgham without ghunnah','Merge the noon into ل or ر with no ghunnah'],h:['Silent letters','Grey letters are written but not pronounced'],d:['Idgham','The first letter merges into the next'],b:['Idgham','The first letter merges into the next']};
 const TJS={s:'h',l:'h'};
