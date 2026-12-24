@@ -1,0 +1,25 @@
+name: Quran references
+# Prepares the Qur'an recitation practice: Tanzil text with tajweed colours (alquran.cloud) and sound references from
+# the qaris' ayah recordings (everyayah.com). Writes family-planner/islamic/quran/*.json and tools/quran/report.txt.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/quran/build.js", "family-planner/islamic/quran-units.js", "family-planner/islamic/qfeat.js"]
+concurrency: { group: quran-ref, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - run: node tools/quran/build.js
+      - run: |
+          git config user.name "aahmeddbs-pixel"; git config user.email "aahmeddbs-pixel@users.noreply.github.com"
+          git add family-planner/islamic/quran tools/quran/report.txt
+          git commit -qm "Qur'an practice: texts, tajweed colours and qari sound references" || echo "nothing new"
+          git pull -q --rebase && git push
