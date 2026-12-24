@@ -399,7 +399,10 @@ function buildDay(kid,s,extra){
     if(kid==='MA'){L.push(I('mchore',W+45,W+60,'chore','Morning chore'+(wkd?'':' & desk ready'),pick(BANK.maChore,s)));}
     else L.push(I('mchore',W+45,W+60,'chore','Morning tidy-up chore'+(wkd?'':' & desk ready'),pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
     const even=dnum(s)%2===0;
-    const subs=kid==='MA'?(even?['Maths','English','I&S','Science','I&S','Maths']:['Science','Maths','I&S','English','I&S','English']):['Writing','Maths','Inquiry','Tables','Spelling','Maths'];
+    // last week of the break (28 Dec – 3 Jan): half the study, three 30-min blocks after Islamic, ready for school on 4 Jan
+    const PREP=s>='2026-12-28'&&s<='2027-01-03';
+    const subs=PREP?(kid==='MA'?(even?['Maths','English','I&S']:['Science','Maths','I&S']):(even?['Writing','Maths','Spelling']:['Inquiry','Tables','Writing']))
+      :kid==='MA'?(even?['Maths','English','I&S','Science','I&S','Maths']:['Science','Maths','I&S','English','I&S','English']):['Writing','Maths','Inquiry','Tables','Spelling','Maths'];
     const OAT={Writing:'Reading & quiz',Maths:'Maths',Inquiry:'Explore & create',Tables:'Times tables',Spelling:'Spelling'};
     const topic=(sb,i)=>kid==='MA'?({Maths:BANK.maMaths,English:BANK.maEng,Science:BANK.maSci,'I&S':BANK.maIS}[sb]):({Writing:BANK.oaWrite,Maths:BANK.oaMaths,Inquiry:BANK.oaInq,Tables:BANK.oaMaths.slice(0,4)}[sb]);
     const blk=(i,a)=>{const sb=subs[i],arr=topic(sb),tp=arr?pick(arr,s,i):'';
@@ -420,7 +423,8 @@ function buildDay(kid,s,extra){
       const asr=Math.max(pt[2],t2m('14:30'));
       L.push({id:'p2',start:asr,end:asr+10,cat:'prayer',title:'Pray Asr, then go out',detail:'Asr begins at '+m2t(pt[2])+'. No learning today: it\'s the weekend.'});
     } else if(fri){
-      if(islDay(s)){L.push(islItem(kid,s,t2m('11:00')));[t2m('11:30'),t2m('14:30'),t2m('15:00'),t2m('15:30'),t2m('16:00'),t2m('16:30')].forEach((a,i)=>blk(i,a));}
+      if(islDay(s)&&PREP){L.push(islItem(kid,s,t2m('11:00')));[t2m('11:30'),t2m('14:30'),t2m('15:00')].forEach((a,i)=>blk(i,a));}
+      else if(islDay(s)){L.push(islItem(kid,s,t2m('11:00')));[t2m('11:30'),t2m('14:30'),t2m('15:00'),t2m('15:30'),t2m('16:00'),t2m('16:30')].forEach((a,i)=>blk(i,a));}
       else [t2m('11:00'),t2m('11:30'),t2m('14:30'),t2m('15:00'),t2m('15:30'),t2m('16:00')].forEach((a,i)=>blk(i,a));
       L.push(I('ready','12:00','12:30','routine','Get ready for the mosque',''));
       L.push(I('lunch','13:30','14:00','chore','Lunch & clear your plate',''));
@@ -428,7 +432,7 @@ function buildDay(kid,s,extra){
       L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Pray Asr',detail:'Asr begins at '+m2t(pt[2])+'.'});
     } else if(islDay(s)){ // Islamic first at 11; the six subject blocks follow, online play is half an hour shorter
       L.push(islItem(kid,s,t2m('11:00')));
-      [t2m('11:30'),t2m('12:00'),t2m('12:30'),t2m('15:00'),t2m('15:30'),t2m('16:00')].forEach((a,i)=>blk(i,a));
+      (PREP?[t2m('11:30'),t2m('12:00'),t2m('12:30')]:[t2m('11:30'),t2m('12:00'),t2m('12:30'),t2m('15:00'),t2m('15:30'),t2m('16:00')]).forEach((a,i)=>blk(i,a));
       L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
       L.push(I('online1','13:30','15:00','play','Online play','Stop and pray Asr on time, then carry on.'));
       L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Pray Asr',detail:'Asr begins at '+m2t(pt[2])+'.'});
@@ -779,7 +783,8 @@ function rDay(){
 /* ===== automatic ticks: a study session finished on Study Plus or the Pilot Academy (time, questions and 70%+ all met) ticks its slot ===== */
 const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
 let AUTO={},RFT={};
-function pullTicks(){fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
+// results come from the permanent store (kept by a GitHub job every 10 minutes) and the live channel (the last few minutes)
+function pullTicks(){Promise.all([fetch('ticks/ticks.ndjson?n='+Date.now()).then(r=>r.ok?r.text():'').catch(()=>''),fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).catch(()=>'')]).then(a=>a.join('\n')).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
   let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
   if(x.rf&&!x.i){RFT[x.k+'|'+x.d]=x.rf;return;}

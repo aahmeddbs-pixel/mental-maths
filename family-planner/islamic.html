@@ -275,11 +275,13 @@ function classify(s){const b=BADW.test(s),g=GOODW.test(s),n=NEG.test(s);if(b&&n&
 const RFK='isl_rf_'+KID;
 function rfAll(){return ls(RFK)||{};}
 let SAVED=null;  // reflections the planner has saved: {date:{g,b,n,c}}
+let KEPT={};   // reflection counts from the planner's permanent results store, for days the planner hasn't saved yet
+fetch('ticks/ticks.ndjson?n='+Date.now()).then(r=>r.ok?r.text():'').then(t=>{t.split('\n').forEach(l=>{try{const x=JSON.parse(JSON.parse(l).message);if(x.k===KID&&x.rf&&(!KEPT[x.d]||(x.rf.at||0)>(KEPT[x.d].at||0)))KEPT[x.d]=x.rf;}catch(e){}});if(VIEW==='reflect')rReflect();}).catch(()=>{});
 function loadSaved(){if(!API||!AKEY)return Promise.resolve();const to=today(),from=new Date(Date.now()-50*864e5).toISOString().slice(0,10);
   return fetch(API+'?action=load&k='+encodeURIComponent(AKEY)+'&from='+from+'&to='+to+'&n='+Date.now()).then(r=>r.json()).then(r=>{if(!r||!r.ok)return;SAVED={};
     Object.entries(r.days||{}).forEach(([k,v])=>{if(!k.startsWith(KID+'_'))return;const st=(v&&v.st)||v||{};if(!st['+rf'])return;try{SAVED[k.slice(3)]=JSON.parse(st['+rf']);}catch(e){}});}).catch(()=>{});}
 function totals(){ // running count: the planner's last saved total, plus anything newer on this device
-  const L=rfAll(),days={};Object.entries(SAVED||{}).forEach(([d,x])=>days[d]=x);
+  const L=rfAll(),days={};Object.entries(KEPT).forEach(([d,x])=>days[d]=x);Object.entries(SAVED||{}).forEach(([d,x])=>days[d]=x);
   Object.entries(L).forEach(([d,x])=>{if(!days[d]||(x.at||0)>(days[d].at||0))days[d]=x;});
   const ds=Object.keys(days).sort();let c=0,base=0,bi=-1;
   ds.forEach((d,i)=>{if(SAVED&&SAVED[d]&&SAVED[d].c!=null&&days[d]===SAVED[d]){base=SAVED[d].c;bi=i;}});

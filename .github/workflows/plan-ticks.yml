@@ -1,0 +1,21 @@
+name: Planner results
+# Every 10 minutes: keeps the boys' finished-session results so the family planner fills itself in.
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+concurrency: { group: plan-ticks, cancel-in-progress: false }
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node tools/ticks/mirror.js
+      - run: |
+          git config user.name "aahmeddbs-pixel"; git config user.email "aahmeddbs-pixel@users.noreply.github.com"
+          git add family-planner/ticks
+          git diff --cached --quiet && exit 0
+          git commit -qm "Planner results: keep finished sessions"
+          for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 5; done
