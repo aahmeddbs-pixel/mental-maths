@@ -326,6 +326,8 @@ function saveRF(){const{G,B,N}=lists();if(PREVIEW){alertBox('Preview: in a real 
    Listen to the qari ayah by ayah, record your own recitation, and get a score for each tajweed line.
    The next ayah opens only when this one reaches the pass mark. Every trial is kept and sent to Dad. */
 const QPASS=KID==='MA'?80:75, QK='isl_q_'+KID;
+/* each tajweed line has its own pass mark, set from tests with expert qaris (pass) and rushed, restarted or wrong recitations (fail) */
+const QMIN=KID==='MA'?{sound:75,timing:70,flow:85}:{sound:70,timing:60,flow:75};
 const QP=()=>ls(QK)||{}, QSAVE=P=>ls(QK,P);
 const TJ={n:['Natural madd','Hold for 2 counts'],p:['Madd (2, 4 or 6)','Stretch 2, 4 or 6 counts; copy the qari'],o:['Madd wajib','Hold 4 to 5 counts'],m:['Madd lazim','Hold a full 6 counts'],q:['Qalqalah','Make ق ط ب ج د bounce when they have a sukun'],g:['Ghunnah','Nasal sound through the nose for 2 counts on نّ and مّ'],f:['Ikhfa','Hide the noon sound with a light ghunnah'],c:['Ikhfa shafawi','Hide the meem before ب with a ghunnah'],w:['Idgham shafawi','Merge meem into meem with a ghunnah'],i:['Iqlab','The noon turns into a hidden meem before ب'],a:['Idgham with ghunnah','Merge the noon into ي ن م و with a ghunnah'],u:['Idgham without ghunnah','Merge the noon into ل or ر with no ghunnah'],h:['Silent letters','Grey letters are written but not pronounced'],d:['Idgham','The first letter merges into the next'],b:['Idgham','The first letter merges into the next']};
 const TJS={s:'h',l:'h'};
@@ -340,7 +342,7 @@ const qurl=(s,a,q)=>(q||qari()).url+pad3(s)+pad3(a)+'.mp3';
 function qPlay(list,rate,onEnd){qStop();let i=0;const next=()=>{if(i>=list.length){qAudio=null;onEnd&&onEnd();return;}qAudio=new Audio(list[i++]);qAudio.playbackRate=rate||1;try{qAudio.preservesPitch=true}catch(e){}qAudio.onended=next;qAudio.onerror=next;qAudio.play().catch(()=>{});};next();}
 function rQuran(){
   $('#hk').textContent='Qur’an with tajweed';$('#ht').textContent='📿 Listen, recite, improve';const P=QP();
-  let h=`<div class="card meta">Listen to a great qari ayah by ayah, learn what it means, then record yourself. Each try gets a score for <b>makharij (letter sounds)</b>, <b>madd and timing</b> and <b>flow</b>. The next ayah opens when you reach <b>${QPASS}%</b>. The scores are worked out by the computer from how close your recitation sounds to the qari’s: they guide your practice, but Dad and your madrasa teacher are the real judges.</div><div class="card list">`;
+  let h=`<div class="card meta">Listen to a great qari ayah by ayah, learn what it means, then record yourself. Each try gets a score for <b>makharij (letter sounds)</b>, <b>madd and timing</b> and <b>flow</b>. The next ayah opens when you reach <b>${QPASS}%</b> overall and the pass mark on every line (sounds ${QMIN.sound}, madd ${QMIN.timing}, flow ${QMIN.flow}). The scores are worked out by the computer from how close your recitation sounds to the qari’s: they guide your practice, but Dad and your madrasa teacher are the real judges.</div><div class="card list">`;
   ISL.QURAN.forEach(u=>{const tot=u.a[1]-u.a[0]+1,dn=((P[u.id]||{}).passed||[]).length;
     h+=`<div class="it" data-u="${u.id}"><span class="ic" style="font-family:'Amiri Quran',serif">${u.ar}</span><span class="t"><b>${esc(u.name)}</b> · ${esc(u.title)}<small>${dn>=tot?'✓ complete':dn?dn+' of '+tot+' ayahs passed':tot+' ayah'+(tot>1?'s':'')}</small></span></div>`;});
   $('#app').innerHTML=h+'</div>';
@@ -393,24 +395,24 @@ async function qRecord(u,D,k,btn){
     let pcm=null;try{const ab=await blob.arrayBuffer(),ctx=new (window.AudioContext||window.webkitAudioContext)(),dec=await ctx.decodeAudioData(ab);try{ctx.close()}catch(e){}
       const off=new OfflineAudioContext(1,Math.ceil(dec.duration*16000),16000),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();pcm=(await off.startRendering()).getChannelData(0);}catch(e){}
     if(!pcm){alertBox('Sorry, that recording could not be read. Try again.');rUnit();return;}
-    const r=QFEAT.score(pcm,a.R,a.anchors,{lenient:KID==='OA'?1.15:1.05});qShow(u,D,k,r);};
+    const r=QFEAT.score(pcm,a.R,a.anchors,{lenient:KID==='OA'?1.1:1});qShow(u,D,k,r);};
   qRec.start();
 }
 function qShow(u,D,k,r){
   const a=D.ayahs[k],P=QP(),S=P[u.id]||(P[u.id]={passed:[],trials:{}});
   let ov=0,L=null;if(r&&!r.tooShort){L=r.lines;ov=Math.round(0.5*L.sound+0.3*L.timing+0.2*L.flow);if(r.tooLong)ov=Math.min(ov,60);}
-  const pass=!!L&&ov>=QPASS&&Math.min(L.sound,L.timing,L.flow)>=QPASS-15;
+  const pass=!!L&&ov>=QPASS&&L.sound>=QMIN.sound&&L.timing>=QMIN.timing&&L.flow>=QMIN.flow;
   (S.trials[a.n]=S.trials[a.n]||[]).push(ov);if(pass&&!S.passed.includes(a.n))S.passed.push(a.n);QSAVE(P);
   qLog(u,a.n,ov,L,pass);
   rUnit();const box=$('#sc'+k);if(!box)return;
-  const line=(nm,v)=>`<div class="ln"><span>${nm}</span><div class="bar"><i style="width:${v}%;background:${v>=QPASS?'var(--ok)':v>=QPASS-15?'var(--gold)':'var(--no)'}"></i></div><b>${v}%</b></div>`;
+  const line=(nm,v,k)=>`<div class="ln"><span>${nm}</span><div class="bar"><i style="width:${v}%;background:${v>=QMIN[k]?'var(--ok)':v>=QMIN[k]-10?'var(--gold)':'var(--no)'}"></i></div><b>${v}%</b><small style="color:var(--mut)">need ${QMIN[k]}</small></div>`;
   let tip='';if(!L)tip=r&&r.tooShort?'That was much shorter than the ayah. Recite the whole ayah in one go.':'I couldn’t hear a recitation. Hold the device closer and recite clearly.';
-  else{const w=Object.entries(L).sort((x,y)=>x[1]-y[1])[0][0],rules=tjRules(a.tj);
+  else{const w=Object.entries(L).sort((x,y)=>(x[1]-QMIN[x[0]])-(y[1]-QMIN[y[0]]))[0][0],rules=tjRules(a.tj);
     if(w==='timing')tip='Work on your madd and timing: '+(rules.filter(c=>'nopmg'.includes(c)).map(c=>TJ[c][0]+' – '+TJ[c][1]).join('; ')||'hold the long vowels as long as the qari does')+'. Try “🐢 Slower” and count along.'+(r.costs.ratio<0.8?' You recited faster than the qari.':r.costs.ratio>1.4?' You recited much slower than the qari; keep a steady pace.':'');
     else if(w==='flow')tip='Work on your flow: recite in one breath without stopping or restarting. Stop only where the qari stops.';
     else{const lets=Object.keys(MAKH).filter(c=>(a.pl||'').includes(c)).slice(0,3);tip='Work on your letter sounds (makharij). Listen again and copy the qari closely.'+(lets.length?' In this ayah: '+lets.map(c=>MAKH[c]).join('; ')+'.':'');}
     if(r.tooLong)tip+=' Your recording was much longer than the ayah: start straight after pressing Record and stop when you finish.';}
-  box.innerHTML=`<div class="sc"><div class="ov ${pass?'ok':'no'}">${L?ov+'%':'–'} ${pass?'✓ Passed! The next ayah is open.':'· try again ('+QPASS+'% to pass)'}</div>${L?line('Makharij (letter sounds)',L.sound)+line('Madd and timing',L.timing)+line('Flow (no stops)',L.flow):''}<p class="note">${esc(tip)}</p></div>`;
+  box.innerHTML=`<div class="sc"><div class="ov ${pass?'ok':'no'}">${L?ov+'%':'–'} ${pass?'✓ Passed! The next ayah is open.':'· try again ('+QPASS+'% to pass)'}</div>${L?line('Makharij (letter sounds)',L.sound,'sound')+line('Madd and timing',L.timing,'timing')+line('Flow (no stops)',L.flow,'flow'):''}<p class="note">${esc(tip)}</p></div>`;
 }
 /* Dad gets the trials: one message per recitation session, sent when the page is closed */
 let QLOG=[];function qLog(u,n,ov,L,pass){QLOG.push(u.name+' '+n+': '+ov+'%'+(L?' (sounds '+L.sound+', madd '+L.timing+', flow '+L.flow+')':'')+(pass?' ✓':''));

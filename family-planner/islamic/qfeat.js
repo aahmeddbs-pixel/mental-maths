@@ -91,7 +91,7 @@ function score(pcm, refs, anchors, opt) {
     for (const R of refs) { const c = costs(R, X); if (!best || c.sound < best.c.sound) best = { c, warp }; } }
   if (!best) return null;
   const a = anchors, c = best.c, L = { sound: pct(c.sound, a.sound[0], a.sound[1] * (opt.lenient || 1)), timing: pct(c.timing, a.timing[0], a.timing[1]), flow: pct(c.flow, a.flow[0], a.flow[1]) };
-  return { lines: L, costs: c, warp: best.warp, tooShort: c.ratio < 0.45, tooLong: c.ratio > 2.2 };
+  return { lines: L, costs: c, warp: best.warp, tooShort: c.ratio < 0.55, tooLong: c.ratio > 2.2 };
 }
 const API = { SR, features, pack, unpack, dtw, costs, pct, score, trim };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.QFEAT = API;
