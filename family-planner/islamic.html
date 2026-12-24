@@ -356,7 +356,7 @@ function rUnit(){
   <label class="note">Qari: <select id="qsel">${ISL.QARIS.map(x=>`<option value="${x.id}" ${x.id===q.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label> <span class="note">${esc(q.note)}</span>
   <div class="qbtns"><button class="go" id="qall">▶ Listen to the whole ${D.ayahs.length>1?'surah':'ayah'}</button><button id="qback">← All recitations</button></div>
   <div class="legend">${rules.map(c=>`<span><i class="tj-${c}" style="background:currentColor"></i><b class="tj-${c}">${esc(TJ[c][0])}</b>: ${esc(TJ[c][1])}</span>`).join('')}</div></div>`;
-  if(D.basmala)h+=`<div class="ay"><div class="ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><div class="mn">In the name of Allah, the Most Merciful, the Especially Merciful.</div><div class="qbtns"><button data-bs="1">▶ Listen</button></div></div>`;
+  if(D.basmala)h+=`<div class="ay"><div class="ar">${D.basm?tjHTML(D.basm[1]):"بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"}</div><div class="mn">In the name of Allah, the Most Merciful, the Especially Merciful.</div><div class="qbtns"><button data-bs="1">▶ Listen</button></div></div>`;
   let open=true;
   D.ayahs.forEach((a,k)=>{const passed=S.passed.includes(a.n),tr=S.trials[a.n]||[],lock=!open;const mean=u.m[k]||'';
     h+=`<div class="ay ${lock?'lock':''}" data-k="${k}"><div class="note">Ayah ${a.n}${passed?' · <span class="pill">✓ passed</span>':''}</div>

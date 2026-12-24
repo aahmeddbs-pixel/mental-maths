@@ -53,7 +53,8 @@ const report = []; let ANCH;
       console.log(report[report.length - 1]);
     }
     const basm = U.s !== 1 && U.s !== 9 && U.a[0] === 1;
-    fs.writeFileSync(path.join(OUT, U.id + '.json'), JSON.stringify({ id: U.id, s: U.s, basmala: basm, ayahs }));
+    const basmText = basm ? (await getJSON('https://api.alquran.cloud/v1/ayah/1:1/editions/quran-uthmani,quran-tajweed')).map(e => e.text) : null;
+    fs.writeFileSync(path.join(OUT, U.id + '.json'), JSON.stringify({ id: U.id, s: U.s, basmala: basm, basm: basmText, ayahs }));
   }
   fs.writeFileSync(path.join(__dirname, 'report.txt'), report.join('\n') + '\n');
 })().catch(e => { console.error(e); process.exit(1); });
