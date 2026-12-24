@@ -551,7 +551,10 @@ function buildDay(kid,s,extra){
 function subjOf(it){const m=it.detail&&it.detail.match(/[?&]pb=([^&"']+)/);let x='';if(m){try{x=decodeURIComponent(m[1]);}catch(e){x=m[1];}x=x.split(':')[0];}
   else x=String(it.title||'').replace(/^Study\s*·\s*/,'').replace(/\(.*$/,'').replace(/\s*part \d.*$/i,'');return x.trim()||'Study';}
 /* time over a slot's minutes counts for the same subject: first for other slots of that subject the same day, then on later days (from 24 Dec 2026) */
-const BANK0='2026-12-24';let EVC={},EVT=0;
+const BANK0='2026-12-24';
+// Omar's free study on the Pilot Academy, by part of the site, and the slots each part counts for (in order)
+const OAG={maths:['Maths','Tables'],spelling:['Spelling'],lessons:['Explore','Writing']};
+const fgOf=(free,subj)=>Object.keys(free).find(k=>(OAG[k]||[k]).includes(subj));let EVC={},EVT=0;
 function bankIn(kid,s,depth){const prev=addD(s,-1);if(depth>45||prev<BANK0||prev>today())return{};return Object.assign({},evalDay(kid,prev,depth+1).bankOut||{});}
 const TRACK=['routine','chore','study','prayer','extra','madrasa'];
 const dayKey=(kid,s)=>kid+'_'+s;
@@ -599,11 +602,11 @@ function evalDay(kid,s,depth=0,uptoNow){
     it.sur=Math.max(0,it.got-it.mins);it.cov=0;it.fromBank=0;r.actual+=it.got;if(s>=BANK0)bank[it.subj]=(bank[it.subj]||0)+it.sur;});
   const FREE={},FQ={};Object.keys(stt).forEach(k=>{if(k.startsWith('+m:')){const sub=k.slice(3);FREE[sub]=+stt[k]||0;FQ[sub]=+stt['+q:'+sub]||0;}});
   SI.forEach(it=>{it.free=0;});
-  SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh'||!FREE[it.subj])return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
-    const f=Math.min(need,FREE[it.subj]);FREE[it.subj]-=f;it.free=f;it.got+=f;r.actual+=f;
+  SI.forEach(it=>{const v=stt[it.id],fg=fgOf(FREE,it.subj);if(v==='exc'||v==='nh'||!fg||!FREE[fg])return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
+    const f=Math.min(need,FREE[fg]);FREE[fg]-=f;it.free=f;it.got+=f;r.actual+=f;
     const pq=+((it.detail||'').match(/[?&]pq=(\d+)/)||[])[1]||0,pm=+((it.detail||'').match(/[?&]pm=(\d+)/)||[])[1]||Math.round(it.mins*25/30);
-    if(f<need&&Math.min(it.own,it.mins)+f>=pm&&FQ[it.subj]>=pq){FQ[it.subj]-=pq;it.own=it.mins;}else{it.own=Math.min(it.own,it.mins)+f;FQ[it.subj]=Math.max(0,FQ[it.subj]-pq);}});
-  Object.keys(FREE).forEach(sub=>{if(FREE[sub]>0){r.actual+=FREE[sub];if(s>=BANK0)bank[sub]=(bank[sub]||0)+FREE[sub];}});   // more than today's slots: carried forward
+    if(f<need&&Math.min(it.own,it.mins)+f>=pm&&FQ[fg]>=pq){FQ[fg]-=pq;it.own=it.mins;}else{it.own=Math.min(it.own,it.mins)+f;FQ[fg]=Math.max(0,FQ[fg]-pq);}});
+  Object.keys(FREE).forEach(k=>{if(FREE[k]>0){r.actual+=FREE[k];const sub=(OAG[k]||[k])[0];if(s>=BANK0)bank[sub]=(bank[sub]||0)+FREE[k];}});   // more than today's slots: carried forward
   if(s>=BANK0)SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
     const f=Math.min(need,bank[it.subj]||0);if(f>0){it.cov=f;bank[it.subj]-=f;}});
   SI.forEach(it=>{it.credit=Math.min(it.mins,it.own)+it.cov;});
@@ -711,7 +714,7 @@ function rDay(){
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const left=sl?it.mins-it.credit:(it.mins-(typeof v==='number'?v:0));
     const flag=miss?`<span class="flag">Not met · ${isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):'adds '+penOf(it)+' min study tomorrow'}</span>`:'';
-    const sx=sl?[it.free?`⏱ <b>${it.free} min studied on Study Plus</b> (not opened from this slot)`:'',(it.got&&typeof v==='number')?`⏱ <b>${it.got-(it.free||0)} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
+    const sx=sl?[it.free?`⏱ <b>${it.free} min studied on ${kid==='OA'?'the Pilot Academy':'Study Plus'}</b> (not opened from this slot)`:'',(it.got&&typeof v==='number')?`⏱ <b>${it.got-(it.free||0)} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
     const sxl=sx?`<span class="flag" style="color:#1B2D4E">${sx}</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
     <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${sxl}${(x=>x?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked from the tracker: ${x.m} min active · ${x.q} questions · ${x.sc}%${x.n>1?' · '+x.n+' sessions':''}</span>`:'')(autoSum(kid+'|'+cur+'|'+it.id))}</div>${btn}</div>`;
@@ -735,7 +738,7 @@ const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
 let AUTO={};
 function pullTicks(){fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
-  let i=x.i;if(!i&&x.g){const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}   // study not started from a slot: counts for that subject
+  let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
   if(!(/^[a-z0-9]{1,6}$/i.test(i)||/^\+[\w&]{1,12}$/.test(i)))return;
   const key=x.k+'|'+x.d+'|'+i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
   if(!o||(+x.m||0)>=o.m)A.ses[sid]={m:Math.max(0,Math.min(240,+x.m||0)),q:+x.q||0,sc:+x.sc||0};}catch(e){}});applyTicks(true);}).catch(()=>{});}
