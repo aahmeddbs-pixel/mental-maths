@@ -1,0 +1,61 @@
+name: Islamic voice
+# Reads every "Read to me" section of the Islamic Studies topics in Mr A's own voice (F5-TTS voice copy from his
+# Design course recording) and saves the MP3s to family-planner/islamic/audio. Only writes inside that folder.
+# Runs when the text or the voice reference changes, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/isl-voice/sections.json", "tools/isl-voice/ref.wav", "tools/isl-voice/speak.py"]
+concurrency: { group: islamic-voice, cancel-in-progress: true }
+jobs:
+  ref:
+    runs-on: ubuntu-latest
+    outputs: { text: "${{ steps.t.outputs.text }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install --quiet f5-tts
+      - id: t
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          from f5_tts.api import F5TTS
+          t = F5TTS().transcribe("tools/isl-voice/ref.wav", language="en").strip().replace("\n", " ")
+          print("text=" + t)
+          PY
+      - run: 'echo "Reference transcript - ${{ steps.t.outputs.text }}"'
+  speak:
+    needs: ref
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [MA-truth, MA-puberty, MA-purity, MA-family, MA-haya, MA-salah, MA-anger, MA-time, OA-truth, OA-salah, OA-clean, OA-parents, OA-eating, OA-animals, OA-anger, OA-sharing]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - run: pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install --quiet f5-tts
+      - run: python tools/isl-voice/speak.py "${{ matrix.group }}" "${{ needs.ref.outputs.text }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: "voice-${{ matrix.group }}", path: family-planner/islamic/audio/*.mp3, retention-days: 3 }
+  save:
+    needs: speak
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: _voice, pattern: "voice-*", merge-multiple: true }
+      - run: |
+          mkdir -p family-planner/islamic/audio
+          cp _voice/*.mp3 family-planner/islamic/audio/ 2>/dev/null || true
+          ls family-planner/islamic/audio/*.mp3 | xargs -n1 basename | sed 's/\.mp3$//' | python3 -c "import sys,json;print(json.dumps({'keys':sorted(l.strip() for l in sys.stdin if l.strip())}))" > family-planner/islamic/audio/manifest.json
+          git config user.name "aahmeddbs-pixel"; git config user.email "aahmeddbs-pixel@users.noreply.github.com"
+          git add family-planner/islamic/audio
+          git commit -qm "Islamic Studies: Read to me in Mr A's voice ($(ls family-planner/islamic/audio/*.mp3 | wc -l) sections)" || echo "nothing new"
+          git pull -q --rebase && git push

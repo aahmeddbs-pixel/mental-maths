@@ -122,16 +122,24 @@ const RK='isl_read_'+KID+'_'+DAY;
 let R=(PREVIEW?null:ls(RK))||{ms:0,t0:Date.now(),stops:{},scrolled:0,done:0,first:null,fixed:0,wrongs:[],pledge:''};
 let lastAct=Date.now();
 ['keydown','pointerdown','pointermove','input','wheel','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now();},{capture:true,passive:true}));
-setInterval(()=>{let sp=false;try{sp=speechSynthesis.speaking}catch(e){}if(sp)lastAct=Date.now();
+setInterval(()=>{let sp=false;try{sp=speechSynthesis.speaking}catch(e){}if(sp||(clip&&!clip.paused))lastAct=Date.now();
   if(VIEWING!==TI||R.done||document.hidden||!document.hasFocus()||Date.now()-lastAct>120000)return;
   R.ms+=1000;if(R.ms%5000===0&&!PREVIEW)ls(RK,R);gateUI();},1000);
 const mmss=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 /* ---------- read to me ---------- */
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=KID==='OA'?.92:1;u.lang='en-GB';speechSynthesis.speak(u);}catch(e){}}
+/* Read to me: Dad's own voice where the recording exists (islamic/audio), otherwise the device voice */
+let VOICE={},clip=null,clipBtn=null;
+fetch('islamic/audio/manifest.json?n='+Date.now()).then(r=>r.ok?r.json():null).then(m=>{(m&&m.keys||[]).forEach(k=>VOICE[k]=1);}).catch(()=>{});
+function hush(){try{speechSynthesis.cancel()}catch(e){}if(clip){clip.pause();clip=null;}if(clipBtn){clipBtn.textContent=clipBtn.dataset.lbl;clipBtn=null;}}
+function say(t){hush();try{const u=new SpeechSynthesisUtterance(t);u.rate=KID==='OA'?.92:1;u.lang='en-GB';speechSynthesis.speak(u);}catch(e){}}
+function sayKey(key,text,btn){const was=clipBtn===btn;hush();if(was)return;
+  if(VOICE[key]){clip=new Audio('islamic/audio/'+key+'.mp3');clipBtn=btn;btn.dataset.lbl=btn.dataset.lbl||btn.textContent;btn.textContent='⏸ Stop';
+    clip.onended=()=>{if(clipBtn===btn){btn.textContent=btn.dataset.lbl;clipBtn=null;}clip=null;};clip.play().catch(()=>{hush();say(text);});}
+  else say(text);}
 /* ---------- views ---------- */
 let VIEW='topic';
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));if(VIEW==='topic')VIEWING=TI;render();scrollTo(0,0);});
-function render(){try{speechSynthesis.cancel()}catch(e){}({topic:rTopic,all:rAll,reflect:rReflect,quiz:rQuiz})[VIEW]();}
+function render(){hush();({topic:rTopic,all:rAll,reflect:rReflect,quiz:rQuiz})[VIEW]();}
 function blockHTML(b,i,t){
   if(b.h)return`<h2 id="h${i}">${esc(b.h)}<button class="say" data-say="${i}">🔊 Read to me</button></h2>`;
   if(b.p)return`<p>${esc(b.p)}</p>`;
@@ -152,7 +160,7 @@ function rTopic(){
   else if(isToday&&R.done)h+=`<div class="card"><span class="pill">✓ Today’s Islamic topic is complete</span><p class="note">Your other study for today is now unlocked on the planner. Come back to the Reflection tab tonight.</p></div>`;
   else h+=`<div class="card"><button class="btn sec" id="back">Back to today’s topic</button></div>`;
   $('#app').innerHTML=h;
-  document.querySelectorAll('.say').forEach(b=>b.onclick=()=>{const i=+b.dataset.say;const parts=[];for(let j=i;j<t.read.length;j++){const x=t.read[j];if(j>i&&x.h)break;parts.push(x.h||x.p||x.q||x.hd||(x.list||[]).join('. ')||x.stop||'');}say(parts.join('. '));});
+  document.querySelectorAll('.say').forEach(b=>b.onclick=()=>{const i=+b.dataset.say;const parts=[];for(let j=i;j<t.read.length;j++){const x=t.read[j];if(j>i&&x.h)break;parts.push(x.h||x.p||x.q||x.hd||(x.list||[]).join('. ')||x.stop||'');}sayKey(KID+'-'+t.id+'-'+i,parts.join('. '),b);});
   document.querySelectorAll('.stop textarea').forEach(a=>a.oninput=()=>{const box=a.closest('.stop');R.stops[box.dataset.k]=a.value;box.classList.toggle('done',ok(a.value));ls(RK,R);gateUI();});
   const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&isToday){R.scrolled=1;ls(RK,R);gateUI();}})});io.observe($('#end'));
   if($('#goQuiz'))$('#goQuiz').onclick=()=>{VIEW='quiz';QZ=null;render();scrollTo(0,0);};
@@ -196,7 +204,7 @@ function rQuiz(){
 function peek(heading){const t=T[TI],i=t.read.findIndex(b=>b.h===heading);if(i<0)return;const parts=[];for(let j=i;j<t.read.length;j++){const x=t.read[j];if(j>i&&x.h)break;parts.push(x);}
   const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center';
   m.innerHTML=`<div style="background:#fff;max-width:760px;width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 18px">${parts.map((b,k)=>blockHTML(b,i+k,{id:'peek'})).join('').replace(/<div class="stop[\s\S]*?<\/div>/g,'')}<button class="btn" id="pclose">Back to the quiz</button></div>`;
-  document.body.appendChild(m);m.querySelectorAll('.say').forEach(b=>b.onclick=()=>say(parts.map(x=>x.h||x.p||x.q||x.hd||(x.list||[]).join('. ')).join('. ')));m.querySelector('#pclose').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}m.remove();};}
+  document.body.appendChild(m);m.querySelectorAll('.say').forEach(b=>b.onclick=()=>sayKey(KID+'-'+t.id+'-'+i,parts.map(x=>x.h||x.p||x.q||x.hd||(x.list||[]).join('. ')).join('. '),b));m.querySelector('#pclose').onclick=()=>{hush();m.remove();};}
 function alertBox(t){const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.6);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px';
   m.innerHTML=`<div style="background:#fff;border-radius:14px;padding:18px;max-width:380px;font-family:Arial,sans-serif;text-align:center">${esc(t)}<button class="btn" style="margin-top:12px">OK</button></div>`;document.body.appendChild(m);m.querySelector('button').onclick=()=>m.remove();}
 function finishQuiz(){
