@@ -201,7 +201,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
 <div id="topics">
  <div class="card">
   <h1>Quiz <span>Challenge</span></h1>
-  <p class="sub">Choose a topic, then play on your own, take turns, or host a room for the whole class!</p>
+  <p class="sub">Choose a topic, then play on your own or take turns on this device!</p>
   <div class="tiles">
     <button class="tile maths" data-topic="maths"><div class="ic">🧮</div><b>Mental Maths</b><span>➕ ➖ ✖️ ➗ at speed</span></button>
     <button class="tile spelling" data-topic="spelling"><div class="ic">🔤</div><b>Spelling</b><span>Hear the word, spell it right</span></button>
@@ -218,27 +218,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   <h1 id="stTitle">Mental Maths <span>Challenge</span></h1>
   <p class="sub" id="stSub"></p>
 
-  <label class="title">How are you playing?</label>
-  <div class="modes">
-    <button class="mode on" data-mode="online"><div class="ic">📱📱</div><b>Each on our own device</b><span>Everyone joins one room and sees the same live ranking</span></button>
-    <button class="mode" data-mode="local"><div class="ic">📱</div><b>On this device</b><span>Play alone, or take turns passing the device</span></button>
-  </div>
-
-  <!-- ONLINE -->
-  <div id="onlineBox">
-    <label class="title">What's your name?</label>
-    <input type="text" id="myName" maxlength="16" placeholder="Type your name">
-    <div class="msg" id="onMsg"></div>
-    <button class="btn purple" id="createRoom">Create a room (I'm the host) 🎮</button>
-    <p class="or">or join a friend's room</p>
-    <div class="joinrow">
-      <input type="text" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
-      <button class="btn alt" id="joinRoom">Join ▶️</button>
-    </div>
-  </div>
-
   <!-- LOCAL -->
-  <div id="localBox" class="hidden">
+  <div id="localBox">
     <label class="title">How many players on this device?</label>
     <div class="chips" data-group="players">
       <button class="chip on" data-v="1">1 player</button>
@@ -252,7 +233,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     <label class="check"><input type="checkbox" id="ghosts" checked> Race against past players' best scores on this device 👻</label>
   </div>
 
-  <label class="title" id="lvlTitle">Level (if you're the host)</label>
+  <label class="title" id="lvlTitle">Level</label>
   <div class="chips" data-group="level">
     <button class="chip" data-v="easy">Easy 🌱</button>
     <button class="chip on" data-v="medium">Medium 🚀</button>
@@ -285,27 +266,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     <button class="chip" data-v="off">Music off</button>
   </div>
 
-  <div class="rules" id="rulesOnline">📋 <b>How it works:</b> the host creates a room and reads out the 5-letter code. Everyone types the code on their own device. When the host presses Start, a 3-2-1 countdown begins on every screen and everyone gets the <b>same <span class="nTot">100</span> questions</b>. After every 5 questions, all players see the same ranking: 🎯 <b>most correct</b> and ⚡ <b>fastest</b>. You have <span class="qT">20</span> seconds per question, with no pausing and no skipping.<br><small>The host's topic, level, number of questions and answer settings are used for everyone.</small></div>
-  <div class="rules hidden" id="rulesLocal">📋 <b>How it works:</b> everyone answers <span class="nTot">100</span> questions, 5 at a time. With more than one player you take turns: each player does 5, then passes the device. After every 5 questions the <b>ranking</b> shows who's top for 🎯 <b>correct answers</b> and ⚡ <b>speed</b>. You have <span class="qT">20</span> seconds per question, with no pausing and no skipping.</div>
+  <div class="rules" id="rulesLocal">📋 <b>How it works:</b> everyone answers <span class="nTot">100</span> questions, 5 at a time. With more than one player you take turns: each player does 5, then passes the device. After every 5 questions the <b>ranking</b> shows who's top for 🎯 <b>correct answers</b> and ⚡ <b>speed</b>. You have <span class="qT">20</span> seconds per question, with no pausing and no skipping.</div>
 
-  <button class="btn big hidden" id="go">Start the challenge 🚀</button>
+  <button class="btn big" id="go">Start the challenge 🚀</button>
   <p class="best" id="bestLine"></p>
  </div>
-</div>
-
-<!-- LOBBY -->
-<div id="lobby" class="hidden">
-  <div class="card" style="text-align:center">
-    <p class="sub" style="margin:0">Room code: tell your friends!</p>
-    <div class="code" id="lbCode">-----</div>
-    <h2 style="justify-content:center">👥 Players in the room: <span id="lbCount">0</span></h2>
-    <div class="lobbyList" id="lbList"></div>
-    <p class="sub" id="lbInfo" style="margin-top:12px"></p>
-    <div class="netErr hidden" id="lbErr"></div>
-    <button class="btn big" id="lbStart">Start for everyone 🚀</button>
-    <button class="btn alt hidden" id="lbJump">Jump into the game now ▶️</button>
-    <button class="btn ghost" id="lbLeave">Leave room</button>
-  </div>
 </div>
 
 <!-- HANDOFF SCREEN -->
@@ -578,10 +543,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   let T=TOPICS.maths;
 
   // ---------- Settings ----------
-  const settings={topic:"maths", mode:"online", players:1, level:"medium", input:"choice", sound:"on", music:"on", count:100};
+  const settings={topic:"maths", players:1, level:"medium", input:"choice", sound:"on", music:"on", count:100};
   let savedNames=[]; try{ savedNames=JSON.parse(load("mm_names")||"[]"); }catch(e){}
   if(!savedNames.length){ const o=load("mm_name"); if(o) savedNames=[o]; }
-  $("myName").value=load("mm_myname")||savedNames[0]||"";
 
   function drawNameInputs(){
     const box=$("names"), old=[...box.querySelectorAll("input")].map(i=>i.value);
@@ -611,16 +575,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       if(key==="sound"||key==="music"){ unlockAudio(); if(key==="sound"&&v==="on") sfx.right(); }
       if(key==="music"){ store("mm_music",v); if(v==="off") music.stop(); }
     });
-  });
-  document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{
-    settings.mode=b.dataset.mode;
-    document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("on",x===b));
-    const on=settings.mode==="online";
-    $("onlineBox").classList.toggle("hidden",!on); $("localBox").classList.toggle("hidden",on);
-    $("rulesOnline").classList.toggle("hidden",!on); $("rulesLocal").classList.toggle("hidden",on);
-    $("go").classList.toggle("hidden",on);
-    $("lvlTitle").textContent=on?"Level (if you're the host)":"Level";
-    showBest();
   });
   if(load("mm_music")==="off"){ settings.music="off"; setChip("music","off"); }
   drawNameInputs();
@@ -661,7 +615,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   function getRuns(){ try{ return JSON.parse(load("mm_runs")||"[]"); }catch(e){ return []; } }
   function showBest(){
     const runs=getRuns().filter(r=>r.n===TOTAL&&runTopic(r)===settings.topic);
-    if(!runs.length||settings.mode==="online"){ $("bestLine").textContent=""; return; }
+    if(!runs.length){ $("bestLine").textContent=""; return; }
     const b=runs.reduce((a,c)=>(c.score>a.score||(c.score===a.score&&c.avg<a.avg))?c:a);
     $("bestLine").textContent="⭐ Top "+T.name+" score on this device: "+b.name+" with "+b.score+"/"+TOTAL+" • Games played: "+runs.length;
   }
@@ -834,9 +788,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   }
 
   // ---------- Game state ----------
-  let players=[], cur=0, turnEnd=0, practiceRun=false, inTest=false, online=false;
+  let players=[], cur=0, turnEnd=0, practiceRun=false, inTest=false;
   let timeLeft=0, timer=null, locked=false, qStart=0, lastTick=0;
-  const SCREENS=["topics","start","lobby","handoff","game","ranking","submitScreen","results"];
+  const SCREENS=["topics","start","handoff","game","ranking","submitScreen","results"];
   function show(id){
     SCREENS.forEach(s=>$(s).classList.toggle("hidden",s!==id));
     $("kb").classList.toggle("hidden",id!=="game");
@@ -860,7 +814,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
 
   // Local (this device) game
   function startLocal(names,practiceList,withCountdown){
-    online=false; practiceRun=!!practiceList;
+    practiceRun=!!practiceList;
     if(!practiceRun){ savedNames=names; store("mm_names",JSON.stringify(names)); }
     const used=new Set();
     players=names.map((n,i)=>{ const qs=practiceList?practiceList.slice():buildSet(TOTAL); qs.forEach(q=>used.add(q.key)); return newPlayer(n,i,qs); });
@@ -988,7 +942,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     clearInterval(timer);
     const p=players[cur];
     p.cp.push([p.score,+p.totalT.toFixed(2)]);
-    if(online) net.sendCp(p);
     cur++;
     if(cur<players.length){ beginTurn(); return; }
     cur=0; showRanking();
@@ -1003,7 +956,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   const medal=i=>["🥇","🥈","🥉"][i]||(i+1);
 
   function ghostEntries(done){
-    if(online||practiceRun||!$("ghosts").checked) return [];
+    if(practiceRun||!$("ghosts").checked) return [];
     const k=Math.ceil(done/RS)-1, live=new Set(players.map(p=>p.name.toLowerCase())), best={};
     getRuns().forEach(r=>{
       if(runTopic(r)!==settings.topic||r.level!==settings.level||r.time!==QTIME||!r.cp||!r.cp[k]) return;
@@ -1013,26 +966,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     return Object.values(best).sort((x,y)=>y.fin[0]-x.fin[0]||x.fin[1]-y.fin[1]).slice(0,6)
       .map(({r})=>({id:"G"+r.name, name:r.name, ghost:true, own:live.has(r.name.toLowerCase()), correct:r.cp[k][0], avg:r.cp[k][1]/done, color:"#9aa7c2"}));
   }
-  // Online: every player in the room at the same checkpoint
-  function onlineEntries(done){
-    const k=Math.ceil(done/RS), prog=net.cps[net.curG]||{}, out=[];
-    Object.keys(prog).forEach(id=>{
-      if(id===net.myId) return;
-      const e=prog[id], c=e.cp[k], base={id, name:e.name, color:net.colorOf(id)};
-      if(c) out.push(Object.assign(base,{correct:c[0], avg:c[1]/done}));
-      else out.push(Object.assign(base,{wait:true, at:e.maxK*RS}));
-    });
-    const me=players[0];
-    if(me){
-      const c=me.cp[k-1]||[me.score,me.totalT];
-      out.push({id:net.myId, name:me.name, color:net.colorOf(net.myId), me:true, correct:c[0], avg:c[1]/done});
-    }
-    return out;
-  }
   function rankLists(done){
     let all;
-    if(online) all=onlineEntries(done);
-    else all=players.map(p=>({id:p.id, name:p.name, correct:p.score, avg:p.totalT/Math.max(1,p.idx), color:p.color})).concat(ghostEntries(done));
+    all=players.map(p=>({id:p.id, name:p.name, correct:p.score, avg:p.totalT/Math.max(1,p.idx), color:p.color})).concat(ghostEntries(done));
     const ready=all.filter(e=>!e.wait), waiting=all.filter(e=>e.wait).sort((a,b)=>b.at-a.at);
     const byC=ready.slice().sort((x,y)=>y.correct-x.correct||x.avg-y.avg);
     const byS=ready.slice().sort((x,y)=>x.avg-y.avg||y.correct-x.correct);
@@ -1070,7 +1006,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     $("rkTitle").textContent=finished?"🏁 Last round done!":"🏆 Ranking";
     $("rkCp").textContent="After "+done+" of "+total+" questions • Round "+Math.ceil(done/RS)+" of "+totalRounds();
     let note="";
-    if(all.length===1) note=online?"You're the only player in this game so far.":"Tick 👻 on the start screen and play again to race your best score!";
+    if(all.length===1) note="Tick 👻 on the start screen and play again to race your best score!";
     else if(byC.length){
       const topC=byC[0], topS=byS[0];
       note="🎯 "+topC.name+" has the most correct"+(topC.ghost?" (past best)":"")+" • ⚡ "+topS.name+" is the fastest"+(topS.ghost?" (past best)":"");
@@ -1185,7 +1121,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     byC.filter(e=>!e.ghost).forEach((e,i)=>posC[e.id]=i+1);
     byS.filter(e=>!e.ghost).forEach((e,i)=>posS[e.id]=i+1);
     const count=byC.filter(e=>!e.ghost).length+waiting.length;
-    players.forEach((p,pi)=>{ if(p.log.length){ const id=online?net.myId:p.id; sendReport(buildReport(p,posC[id],posS[id],count),"send"+pi); } });
+    players.forEach((p,pi)=>{ if(p.log.length){ const id=p.id; sendReport(buildReport(p,posC[id],posS[id],count),"send"+pi); } });
     updateAgain();
     show("results");
     setTimeout(()=>sfx.victory(),300);
@@ -1193,16 +1129,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   }
   function updateAgain(){
     const b=$("again"), n=$("againNote");
-    if(!online){ b.textContent="Play again 🔁"; n.textContent="New "+T.name+" questions, starting with a 3-2-1 countdown."; return; }
-    const newer=net.latestG()>net.curG;
-    b.textContent=newer?"Join the new game ▶️":"Play again 🔁";
-    n.textContent=newer?"Someone has already started the next game!":"Starts a new game for everyone in room "+net.code+", with new questions and a 3-2-1 countdown on every screen.";
+    b.textContent="Play again 🔁"; n.textContent="New "+T.name+" questions, starting with a 3-2-1 countdown.";
   }
   $("again").onclick=()=>{
     unlockAudio();
-    if(!online){ startLocal(practiceRun?[players[0].name]:savedNames.slice(0,settings.players),null,true); return; }
-    if(net.latestG()>net.curG) net.beginGame(net.latestG());
-    else net.requestStart();
+    startLocal(practiceRun?[players[0].name]:savedNames.slice(0,settings.players),null,true);
   };
 
   function buildReport(p,posC,posS,count){
@@ -1212,16 +1143,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     const catFields={}; T.cats.forEach(c=>{ if(log.some(r=>r.cat===c)) catFields[T.catTitle(c)]=opLine(c); });
     const mistakes=log.filter(r=>!r.ok);
     const rounds=p.cp.map((c,i)=>{ const pc=i?p.cp[i-1]:[0,0]; return "R"+(i+1)+": "+(c[0]-pc[0])+"/"+Math.min(RS,n-i*RS)+" in "+fmt(c[1]-pc[1]); }).join(" | ");
-    const others=online?[...new Set(Object.values(net.cps[net.curG]||{}).map(e=>e.name).concat([p.name]))].join(", "):players.map(x=>x.name).join(", ");
+    const others=players.map(x=>x.name).join(", ");
     return Object.assign({
       "_subject":T.name+" results: "+p.name+" "+p.score+"/"+n+" ("+pct+"%)",
       "Topic":T.name,
       "_template":"table","_captcha":"false",
       "Name":p.name,
       "Date and time":new Date().toLocaleString(),
-      "How they played":online?"Online room "+net.code:"On one device",
+      "How they played":"On one device",
       "Players in this game":others,
-      "Ranking (most correct)":(posC||"–")+" of "+count+(online?" (when they finished)":""),
+      "Ranking (most correct)":(posC||"–")+" of "+count,
       "Ranking (fastest)":(posS||"–")+" of "+count,
       "Test type":practiceRun?"Practise my mistakes":n+"-question "+T.name+" challenge",
       "Settings":settings.level+" level | "+(settings.input==="choice"?"Pick an option":"Typed answers")+" | "+QTIME+"s per question",
@@ -1235,133 +1166,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       "Coach's tips":p._tips.map(strip).join(" | ")
     });
   }
-
-  // ======================================================
-  //  ONLINE ROOMS (free ntfy.sh relay: no accounts, no setup)
-  // ======================================================
-  const RELAY=load("mm_relay")||"https://ntfy.sh";
-  const net={
-    code:"", topic:"", es:null, myId:"", myName:"", host:false,
-    members:{}, games:{}, cps:{}, curG:0, seen:new Set(), connectedAt:0, ok:false,
-    colorMap:{},
-    colorOf(id){ return this.colorMap[id]||"#9aa7c2"; },
-    assignColor(id){ if(!this.colorMap[id]) this.colorMap[id]=COLORS[Object.keys(this.colorMap).length%COLORS.length]; },
-    latestG(){ return Math.max(0,...Object.keys(this.games).map(Number)); },
-    publish(obj){
-      obj.id=this.myId; obj.name=this.myName;
-      const body=JSON.stringify(obj);
-      const send=()=>fetch(RELAY+"/"+this.topic,{method:"POST",body}).then(r=>{ if(!r.ok) throw new Error(r.status); });
-      return send().catch(()=>new Promise(r=>setTimeout(r,1500)).then(send)).catch(()=>{ if(visible("lobby")) this.error("Couldn't reach the room. Check the internet connection."); });
-    },
-    connect(code,host){
-      unlockAudio();
-      this.code=code; this.topic="sisd-mmc-"+code.toLowerCase(); this.host=host;
-      this.members={}; this.games={}; this.cps={}; this.colorMap={}; this.curG=0; this.seen=new Set(); this.ok=false;
-      this.myName=$("myName").value.trim().replace(/\s+/g," ");
-      this.myId=load("mm_pid")||(Math.random().toString(36).slice(2,10)); store("mm_pid",this.myId);
-      this.members[this.myId]={name:this.myName,at:Date.now()/1000};
-      online=true; players=[];
-      $("lbCode").textContent=code; $("lbErr").classList.add("hidden"); $("lbJump").classList.add("hidden");
-      this.renderLobby(); show("lobby"); music.play("lobby");
-      this.connectedAt=Date.now()/1000;
-      try{
-        if(this.es) this.es.close();
-        this.es=new EventSource(RELAY+"/"+this.topic+"/sse?since=all");
-        this.es.onopen=()=>{ this.ok=true; $("lbErr").classList.add("hidden"); };
-        this.es.onmessage=ev=>{ try{ const d=JSON.parse(ev.data); if(d.event==="message") this.onMsg(d); }catch(e){} };
-        this.es.onerror=()=>{ if(!this.ok&&visible("lobby")) this.error("Connecting to the room… If this doesn't go away, the school Wi-Fi may be blocking it. Try mobile data, or play 'On this device'."); };
-      }catch(e){ this.error("This browser can't join online rooms. Please play 'On this device'."); }
-      this.hostTopic=host?settings.topic:"";
-      this.publish(host?{t:"join",host:1,topic:settings.topic}:{t:"join"});
-      setTimeout(()=>this.checkRunning(),2500);
-    },
-    leave(){ if(this.es) this.es.close(); this.es=null; online=false; inTest=false; music.stop(); show("start"); },
-    error(msg){ const e=$("lbErr"); e.textContent=msg; e.classList.remove("hidden"); },
-    onMsg(d){
-      if(this.seen.has(d.id)) return; this.seen.add(d.id);
-      let m; try{ m=JSON.parse(d.message); }catch(e){ return; }
-      if(!m||!m.id) return;
-      const live=d.time>=this.connectedAt-3;
-      this.assignColor(m.id);
-      if(m.t==="join"){
-        const isNew=!this.members[m.id];
-        this.members[m.id]={name:m.name,at:d.time};
-        if(m.host&&m.topic&&TOPICS[m.topic]) this.hostTopic=m.topic;
-        if(isNew&&live&&m.id!==this.myId) sfx.join();
-        if(visible("lobby")) this.renderLobby();
-      }else if(m.t==="start"){
-        if(this.games[m.g]) return;          // first start message for a game number wins
-        this.games[m.g]={seed:m.seed,level:m.level,input:m.input,topic:m.topic||"maths",count:m.count||100,by:m.name,time:d.time};
-        if(!this.members[m.id]) this.members[m.id]={name:m.name,at:d.time};
-        if(live&&m.g>this.curG&&(visible("lobby")||visible("results"))) this.beginGame(m.g);
-        else if(visible("results")) updateAgain();
-        else if(visible("lobby")) this.checkRunning();
-      }else if(m.t==="cp"){
-        const G=this.cps[m.g]=this.cps[m.g]||{};
-        const e=G[m.id]=G[m.id]||{name:m.name,cp:{},maxK:0};
-        e.cp[m.k]=[m.c,m.tt]; e.maxK=Math.max(e.maxK,m.k); e.name=m.name;
-        if(m.g===this.curG){
-          if(visible("ranking")) renderRanking(false);
-          if(visible("results")) renderFinal(false);
-        }
-      }
-    },
-    renderLobby(){
-      const list=Object.entries(this.members);
-      $("lbCount").textContent=list.length;
-      $("lbList").innerHTML=list.map(([id,m])=>'<span class="'+(id===this.myId?"me":"")+'" style="background:'+this.colorOf(id)+'">'+esc(m.name)+(id===this.myId?" (you)":"")+'</span>').join("");
-      $("lbStart").classList.toggle("hidden",!this.host);
-      const ht=TOPICS[this.hostTopic];
-      $("lbInfo").textContent=this.host?"When everyone's name is showing, press Start. "+T.icon+" "+T.name+" • "+settings.level+" level • "+settings.count+" questions.":"Waiting for the host to start… 🎶"+(ht?" The host has chosen "+ht.icon+" "+ht.name+".":"");
-    },
-    checkRunning(){
-      if(!visible("lobby")) return;
-      const g=this.latestG();
-      const running=g>this.curG&&(Date.now()/1000-this.games[g].time)<45*60;
-      $("lbJump").classList.toggle("hidden",!running);
-      if(running) $("lbInfo").textContent="A game started by "+this.games[g].by+" is already running. Jump in!";
-    },
-    requestStart(){
-      const g=this.latestG()+1;
-      const msg={t:"start",g,seed:Math.floor(Math.random()*2e9),level:settings.level,input:settings.input,topic:settings.topic,count:settings.count};
-      this.publish(msg);
-      // if the relay echo is slow, start anyway with our own message
-      setTimeout(()=>{ if(!this.games[g]){ this.games[g]={seed:msg.seed,level:msg.level,input:msg.input,topic:msg.topic,count:msg.count,by:this.myName,time:Date.now()/1000}; this.beginGame(g); } },3500);
-    },
-    beginGame(g){
-      if(g<=this.curG) return;
-      const G=this.games[g]; if(!G) return;
-      this.curG=g; practiceRun=false; online=true;
-      settings.level=G.level; settings.input=G.input; settings.count=G.count||100;
-      applyTopic(G.topic||"maths",true);
-      players=[newPlayer(this.myName,0,buildSet(TOTAL,G.seed),this.myId)];
-      players[0].color=this.colorOf(this.myId);
-      $("gWho").style.color="";
-      prevPos.c={}; prevPos.s={}; cur=0;
-      prepInputs();
-      countdown("Room "+this.code+" • Game "+g, T.icon+" "+T.name+": everyone gets the same "+TOTAL+" questions", ()=>{ inTest=true; this.publish({t:"cp",g,k:0,c:0,tt:0}); playTurn(); });
-    },
-    sendCp(p){ const c=p.cp[p.cp.length-1]; this.publish({t:"cp",g:this.curG,k:p.cp.length,c:c[0],tt:c[1]}); }
-  };
-  function roomCode(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<5;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
-  function needName(){
-    const v=$("myName").value.trim();
-    $("myName").classList.toggle("err",!v);
-    $("onMsg").textContent=v?"":"Please type your name first 🙂";
-    if(!v) $("myName").focus(); else store("mm_myname",v);
-    return !!v;
-  }
-  $("createRoom").onclick=()=>{ if(needName()) net.connect(roomCode(),true); };
-  $("joinRoom").onclick=()=>{
-    if(!needName()) return;
-    const c=$("joinCode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
-    if(c.length!==5){ $("onMsg").textContent="Type the 5-letter room code from the host."; $("joinCode").focus(); return; }
-    net.connect(c,false);
-  };
-  $("joinCode").addEventListener("keydown",e=>{ if(e.key==="Enter") $("joinRoom").click(); });
-  $("lbStart").onclick=()=>{ $("lbStart").disabled=true; net.requestStart(); setTimeout(()=>$("lbStart").disabled=false,4000); };
-  $("lbJump").onclick=()=>net.beginGame(net.latestG());
-  $("lbLeave").onclick=()=>net.leave();
 
   // ---------- Email sending (FormSubmit) ----------
   const MAIL_TO="aahmed.dbs@gmail.com";
@@ -1397,8 +1201,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   }
 
   $("go").onclick=()=>{ unlockAudio(); const names=readNames(); if(names) startLocal(names,null,true); };
-  $("home").onclick=()=>{ if(online) net.leave(); applyTopic(settings.topic); drawNameInputs(); show("start"); };
-  $("homeTopics").onclick=()=>{ if(online) net.leave(); drawNameInputs(); $("changeTopic").click(); };
+  $("home").onclick=()=>{ applyTopic(settings.topic); drawNameInputs(); show("start"); };
+  $("homeTopics").onclick=()=>{ drawNameInputs(); $("changeTopic").click(); };
   $("printBtn").onclick=()=>window.print();
 
   // Start-up: a link like ...#spelling opens that topic straight away
