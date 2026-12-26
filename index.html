@@ -1237,158 +1237,69 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
   }
 
   // ======================================================
-  //  ONLINE ROOMS (free public MQTT relays: no accounts, no setup)
-  //  Every message goes through all relays at once, so a room works as long as
-  //  the players share any one of them. Messages are encrypted with a key made
-  //  from the room code, so the relays never see players' names or scores.
+  //  ONLINE ROOMS (free ntfy.sh relay: no accounts, no setup)
   // ======================================================
-  const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt","wss://mqtt.eclipseprojects.io:443/mqtt"];
-  const enc8=new TextEncoder(), dec8=new TextDecoder();
-  const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>(b%36).toString(36)).join("");
-  // Smallest possible MQTT 3.1.1 client (QoS 0) over WebSocket
-  function mqttLink(url,topic,onData,onState){
-    let ws=null, up=false, closed=false, tries=0, ping=null, retry=null, guard=null, buf=new Uint8Array(0), queue=[];
-    const str=t=>{ const b=enc8.encode(t); return [b.length>>8,b.length&255,...b]; };
-    const pkt=(head,body)=>{ const out=[head]; let n=body.length; do{ let d=n%128; n=Math.floor(n/128); if(n) d|=128; out.push(d); }while(n); const u=new Uint8Array(out.length+body.length); u.set(out); u.set(body,out.length); return u; };
-    const raw=u=>{ try{ ws.send(u); }catch(e){} };
-    const pub=data=>raw(pkt(0x30,[...str(topic),...data]));
-    function open(){
-      clearTimeout(retry); if(closed) return;
-      buf=new Uint8Array(0);
-      let sock;
-      try{ sock=ws=new WebSocket(url,"mqtt"); }catch(e){ again(); return; }
-      sock.binaryType="arraybuffer";
-      guard=setTimeout(()=>{ if(!up&&ws===sock) down(sock); },10000);
-      sock.onopen=()=>raw(pkt(0x10,[...str("MQTT"),4,2,0,60,...str("mmc"+rid(16))]));
-      sock.onmessage=ev=>{ if(ws!==sock) return; const a=new Uint8Array(ev.data), j=new Uint8Array(buf.length+a.length); j.set(buf); j.set(a,buf.length); buf=j; read(sock); };
-      sock.onclose=sock.onerror=()=>down(sock);
-    }
-    function read(sock){
-      for(;;){
-        let len=0, mul=1, i=1, b;
-        do{ if(i>=buf.length) return; b=buf[i++]; len+=(b&127)*mul; mul*=128; }while(b&128);
-        if(buf.length<i+len) return;
-        const type=buf[0]>>4, body=buf.slice(i,i+len); buf=buf.slice(i+len);
-        if(type===2){ if(body[1]!==0){ down(sock); return; } raw(pkt(0x82,[0,1,...str(topic),0])); }
-        else if(type===9){
-          if(body[2]===128){ down(sock); return; }
-          up=true; tries=0; clearTimeout(guard); clearInterval(ping); ping=setInterval(()=>raw(new Uint8Array([0xC0,0])),25000);
-          queue.splice(0).forEach(pub); onState(true);
-        }
-        else if(type===3) onData(body.slice(2+(body[0]<<8|body[1])));
-      }
-    }
-    function down(sock){
-      if(ws!==sock) return;
-      ws=null; clearTimeout(guard); clearInterval(ping);
-      const was=up; up=false; try{ sock.close(); }catch(e){}
-      if(was) onState(false);
-      again();
-    }
-    function again(){ if(!closed) retry=setTimeout(open,Math.min(15000,1000*Math.pow(2,tries++))); }
-    open();
-    return {
-      get up(){ return up; },
-      send(data){ if(up) pub(data); else { queue.push(data); if(queue.length>40) queue.shift(); } },
-      wake(){ if(!closed&&!ws){ tries=0; open(); } },
-      close(){ closed=true; clearTimeout(retry); clearTimeout(guard); clearInterval(ping); const w=ws; ws=null; try{ if(w) w.close(); }catch(e){} }
-    };
-  }
-  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) net.links.forEach(l=>l.wake()); });
-  window.addEventListener("online",()=>net.links.forEach(l=>l.wake()));
+  const RELAY=load("mm_relay")||"https://ntfy.sh";
   const net={
-    code:"", links:[], key:null, session:0, outQ:Promise.resolve(), inQ:Promise.resolve(), myCps:[], myId:"", myName:"", host:false,
+    code:"", topic:"", es:null, myId:"", myName:"", host:false,
     members:{}, games:{}, cps:{}, curG:0, seen:new Set(), connectedAt:0, ok:false,
     colorMap:{},
     colorOf(id){ return this.colorMap[id]||"#9aa7c2"; },
     assignColor(id){ if(!this.colorMap[id]) this.colorMap[id]=COLORS[Object.keys(this.colorMap).length%COLORS.length]; },
     latestG(){ return Math.max(0,...Object.keys(this.games).map(Number)); },
     publish(obj){
-      obj.id=this.myId; obj.name=this.myName; obj.mid=rid(10);
-      const s=this.session;
-      this.outQ=this.outQ.then(async()=>{
-        if(s!==this.session||!this.key) return;
-        const iv=crypto.getRandomValues(new Uint8Array(12));
-        const c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},this.key,enc8.encode(JSON.stringify(obj))));
-        if(s!==this.session) return;
-        const data=new Uint8Array(12+c.length); data.set(iv); data.set(c,12);
-        this.links.forEach(l=>l.send(data));
-      }).catch(()=>{});
-    },
-    receive(data,s){
-      this.inQ=this.inQ.then(async()=>{
-        if(s!==this.session) return;
-        const t=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12)},this.key,data.slice(12));
-        if(s===this.session) this.onMsg(JSON.parse(dec8.decode(t)));
-      }).catch(()=>{});
-    },
-    hello(){ this.publish(this.host?{t:"join",host:1,topic:this.hostTopic}:{t:"join"}); },
-    // The relays keep no history, so everyone in the room tells a newcomer what they missed
-    catchUp(){
-      if(this.cuT) return;
-      const s=this.session;
-      this.cuT=setTimeout(()=>{
-        this.cuT=null; if(s!==this.session) return;
-        this.publish(this.host?{t:"join",re:1,host:1,topic:this.hostTopic}:{t:"join",re:1});
-        const g=this.latestG(), G=this.games[g];
-        if(G) this.publish({t:"start",g,seed:G.seed,level:G.level,input:G.input,topic:G.topic,count:G.count,by:G.by,age:Math.max(0,Math.round(Date.now()/1000-G.time))});
-        if(this.curG&&this.myCps.length) this.publish({t:"cps",g:this.curG,list:this.myCps});
-      },150+Math.random()*600);
+      obj.id=this.myId; obj.name=this.myName;
+      const body=JSON.stringify(obj);
+      const send=()=>fetch(RELAY+"/"+this.topic,{method:"POST",body}).then(r=>{ if(!r.ok) throw new Error(r.status); });
+      return send().catch(()=>new Promise(r=>setTimeout(r,1500)).then(send)).catch(()=>{ if(visible("lobby")) this.error("Couldn't reach the room. Check the internet connection."); });
     },
     connect(code,host){
       unlockAudio();
-      this.closeLinks(); const s=this.session; this.code=code; this.host=host; this.myCps=[];
+      this.code=code; this.topic="sisd-mmc-"+code.toLowerCase(); this.host=host;
       this.members={}; this.games={}; this.cps={}; this.colorMap={}; this.curG=0; this.seen=new Set(); this.ok=false;
       this.myName=$("myName").value.trim().replace(/\s+/g," ");
-      let pid=""; try{ pid=sessionStorage.getItem("mm_pid")||""; }catch(e){}
-      this.myId=pid||rid(10); try{ sessionStorage.setItem("mm_pid",this.myId); }catch(e){}
+      this.myId=load("mm_pid")||(Math.random().toString(36).slice(2,10)); store("mm_pid",this.myId);
       this.members[this.myId]={name:this.myName,at:Date.now()/1000};
       online=true; players=[];
       $("lbCode").textContent=code; $("lbErr").classList.add("hidden"); $("lbJump").classList.add("hidden");
-      this.hostTopic=host?settings.topic:"";
       this.renderLobby(); show("lobby"); music.play("lobby");
       this.connectedAt=Date.now()/1000;
-      if(!window.WebSocket||!window.crypto||!crypto.subtle){ this.error("This browser can't join online rooms. Please play 'On this device'."); return; }
-      (async()=>{
-        const h=t=>crypto.subtle.digest("SHA-256",enc8.encode(t));
-        const key=await crypto.subtle.importKey("raw",await h("mmc-key:"+code),"AES-GCM",false,["encrypt","decrypt"]);
-        const topic="mmc2/"+Array.from(new Uint8Array(await h("mmc-room:"+code)).slice(0,12),b=>b.toString(16).padStart(2,"0")).join("");
-        if(s!==this.session) return;
-        this.key=key;
-        this.links=BROKERS.map(u=>mqttLink(u,topic,d=>this.receive(d,s),up=>{
-          if(s!==this.session) return;
-          if(up){ this.ok=true; $("lbErr").classList.add("hidden"); clearTimeout(this.helloT); this.helloT=setTimeout(()=>{ if(s===this.session) this.hello(); },200); }
-        }));
-      })().catch(()=>this.error("Couldn't open the room. Please refresh the page and try again."));
-      setTimeout(()=>{ if(s===this.session&&!this.ok&&visible("lobby")) this.error("Still trying to reach the game servers… If this doesn't go away, this Wi-Fi may be blocking them. Try mobile data, or play 'On this device'."); },7000);
+      try{
+        if(this.es) this.es.close();
+        this.es=new EventSource(RELAY+"/"+this.topic+"/sse?since=all");
+        this.es.onopen=()=>{ this.ok=true; $("lbErr").classList.add("hidden"); };
+        this.es.onmessage=ev=>{ try{ const d=JSON.parse(ev.data); if(d.event==="message") this.onMsg(d); }catch(e){} };
+        this.es.onerror=()=>{ if(!this.ok&&visible("lobby")) this.error("Connecting to the room… If this doesn't go away, the school Wi-Fi may be blocking it. Try mobile data, or play 'On this device'."); };
+      }catch(e){ this.error("This browser can't join online rooms. Please play 'On this device'."); }
+      this.hostTopic=host?settings.topic:"";
+      this.publish(host?{t:"join",host:1,topic:settings.topic}:{t:"join"});
       setTimeout(()=>this.checkRunning(),2500);
     },
-    closeLinks(){ this.session++; this.links.forEach(l=>l.close()); this.links=[]; this.key=null; this.outQ=Promise.resolve(); this.inQ=Promise.resolve(); clearTimeout(this.cuT); this.cuT=null; clearTimeout(this.helloT); },
-    leave(){ this.closeLinks(); online=false; inTest=false; music.stop(); show("start"); },
+    leave(){ if(this.es) this.es.close(); this.es=null; online=false; inTest=false; music.stop(); show("start"); },
     error(msg){ const e=$("lbErr"); e.textContent=msg; e.classList.remove("hidden"); },
-    onMsg(m){
-      if(!m||!m.id||!m.mid||this.seen.has(m.mid)) return; this.seen.add(m.mid);
-      const now=Date.now()/1000, d={time:now-(m.age||0)};
-      const live=!(m.age>5);
+    onMsg(d){
+      if(this.seen.has(d.id)) return; this.seen.add(d.id);
+      let m; try{ m=JSON.parse(d.message); }catch(e){ return; }
+      if(!m||!m.id) return;
+      const live=d.time>=this.connectedAt-3;
       this.assignColor(m.id);
       if(m.t==="join"){
         const isNew=!this.members[m.id];
         this.members[m.id]={name:m.name,at:d.time};
         if(m.host&&m.topic&&TOPICS[m.topic]) this.hostTopic=m.topic;
-        if(isNew&&m.id!==this.myId) sfx.join();
-        if(!m.re&&m.id!==this.myId) this.catchUp();
+        if(isNew&&live&&m.id!==this.myId) sfx.join();
         if(visible("lobby")) this.renderLobby();
       }else if(m.t==="start"){
         if(this.games[m.g]) return;          // first start message for a game number wins
-        this.games[m.g]={seed:m.seed,level:m.level,input:m.input,topic:m.topic||"maths",count:m.count||100,by:m.by||m.name,time:d.time};
+        this.games[m.g]={seed:m.seed,level:m.level,input:m.input,topic:m.topic||"maths",count:m.count||100,by:m.name,time:d.time};
         if(!this.members[m.id]) this.members[m.id]={name:m.name,at:d.time};
         if(live&&m.g>this.curG&&(visible("lobby")||visible("results"))) this.beginGame(m.g);
         else if(visible("results")) updateAgain();
         else if(visible("lobby")) this.checkRunning();
-      }else if(m.t==="cp"||m.t==="cps"){
+      }else if(m.t==="cp"){
         const G=this.cps[m.g]=this.cps[m.g]||{};
         const e=G[m.id]=G[m.id]||{name:m.name,cp:{},maxK:0};
-        (m.t==="cps"?m.list:[[m.k,m.c,m.tt]]).forEach(([k,c,tt])=>{ e.cp[k]=[c,tt]; e.maxK=Math.max(e.maxK,k); }); e.name=m.name;
+        e.cp[m.k]=[m.c,m.tt]; e.maxK=Math.max(e.maxK,m.k); e.name=m.name;
         if(m.g===this.curG){
           if(visible("ranking")) renderRanking(false);
           if(visible("results")) renderFinal(false);
@@ -1420,7 +1331,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
     beginGame(g){
       if(g<=this.curG) return;
       const G=this.games[g]; if(!G) return;
-      this.curG=g; this.myCps=[]; practiceRun=false; online=true;
+      this.curG=g; practiceRun=false; online=true;
       settings.level=G.level; settings.input=G.input; settings.count=G.count||100;
       applyTopic(G.topic||"maths",true);
       players=[newPlayer(this.myName,0,buildSet(TOTAL,G.seed),this.myId)];
@@ -1428,9 +1339,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
       $("gWho").style.color="";
       prevPos.c={}; prevPos.s={}; cur=0;
       prepInputs();
-      countdown("Room "+this.code+" • Game "+g, T.icon+" "+T.name+": everyone gets the same "+TOTAL+" questions", ()=>{ inTest=true; this.myCps.push([0,0,0]); this.publish({t:"cp",g,k:0,c:0,tt:0}); playTurn(); });
+      countdown("Room "+this.code+" • Game "+g, T.icon+" "+T.name+": everyone gets the same "+TOTAL+" questions", ()=>{ inTest=true; this.publish({t:"cp",g,k:0,c:0,tt:0}); playTurn(); });
     },
-    sendCp(p){ const c=p.cp[p.cp.length-1]; this.myCps.push([p.cp.length,c[0],c[1]]); this.publish({t:"cp",g:this.curG,k:p.cp.length,c:c[0],tt:c[1]}); }
+    sendCp(p){ const c=p.cp[p.cp.length-1]; this.publish({t:"cp",g:this.curG,k:p.cp.length,c:c[0],tt:c[1]}); }
   };
   function roomCode(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<5;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
   function needName(){
