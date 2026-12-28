@@ -9,7 +9,7 @@
  const pd=s=>new Date(s+'T12:00:00Z'),addD=(s,n)=>new Date(pd(s).getTime()+n*864e5).toISOString().slice(0,10);
  const today=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);
  function mode(s){const wd=pd(s).getUTCDay();if(BREAKS.find(x=>s>=x[0]&&s<=x[1]))return'holiday';if(wd===0||wd===6)return'weekend';return'school';}
- function islDay(s){if(s<ISL0)return false;const m=mode(s),wd=pd(s).getUTCDay();if(s>='2026-12-29')return true;   // from 29 Dec: every day
+ function islDay(s){if(s<ISL0)return false;const m=mode(s),wd=pd(s).getUTCDay();if(s>='2026-12-29')return wd!==6;   // from 29 Dec: every day but Saturday (no study on Saturdays)
   return(m==='holiday'&&wd!==0&&wd!==6)||(m==='school'&&wd!==2);}
  function islIndex(s){let n=0;for(let d=ISL0;d<s;d=addD(d,1))if(islDay(d))n++;return n%8;}
  const local=kid=>{try{return(JSON.parse(localStorage.getItem('isl_done')||'{}')||{})[kid]===today();}catch(e){return false;}};
