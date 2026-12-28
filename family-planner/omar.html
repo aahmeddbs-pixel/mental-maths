@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omar's Learning</title>
+<style>
+:root{--navy:#1B2D4E;--sky:#2E7DD7;--gold:#E8A33D;--bg:#EEF5FC;--ok:#1E8A55;--no:#C0283A;--mut:#5E6B7E;--line:#D5E2F0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:19px/1.5 "Trebuchet MS",Arial,sans-serif;color:#17233a}
+header{background:linear-gradient(135deg,#1B2D4E,#2E5C9A);color:#fff;padding:14px 16px}
+header .k{font:bold 13px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#FFD98A}
+header h1{margin:2px 0 0;font-size:22px;line-height:1.25}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font:bold 13px Arial,sans-serif}
+.bar span{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 10px}
+main{max-width:720px;margin:0 auto;padding:12px 14px 120px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(27,45,78,.06)}
+.subj{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.subj button{border:0;border-radius:16px;padding:18px 10px;background:#fff;border:2px solid var(--line);font:bold 17px Arial,sans-serif;color:var(--navy);cursor:pointer}
+.subj button .i{font-size:34px;display:block}
+.passage{background:#FFF8E8;border-left:6px solid var(--gold);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:17px}
+.q{font-size:23px;font-weight:bold;color:var(--navy);margin:4px 0 14px;white-space:pre-line}
+.q.big{font-size:28px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;font:20px "Trebuchet MS",Arial,sans-serif;color:#17233a;cursor:pointer}
+.opts.big button{font-size:26px;text-align:center}
+.opts button.sel{border-color:var(--sky);background:#EAF3FF}
+.opts button.right{border-color:var(--ok);background:#E7F6EE}
+.opts button.wrong{border-color:var(--no);background:#FDECEE}
+.opts button:disabled{cursor:default}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:14px 22px;font:bold 18px Arial,sans-serif;background:var(--sky);color:#fff;cursor:pointer}
+.btn.gold{background:var(--gold);color:#1b1b1b}.btn.ok{background:var(--ok)}.btn.ghost{background:#E6EEF8;color:var(--navy)}
+.btn:disabled{background:#B9C6D6;color:#fff;cursor:not-allowed}
+.think{font:bold 15px Arial,sans-serif;color:var(--mut)}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;font-size:17px}
+.fb.ok{background:#E7F6EE;color:#14583a}.fb.no{background:#FDECEE;color:#7d1a26}
+.prog{height:10px;background:#DCE7F3;border-radius:999px;overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--sky);border-radius:999px}
+.big-score{font-size:54px;font-weight:bold;color:var(--navy);text-align:center;margin:4px 0}
+.list{margin:6px 0 0;padding-left:22px}.list li{margin:4px 0}
+h2{color:var(--navy);margin:6px 0 8px;font-size:22px}
+.say{border:0;background:#E6EEF8;color:var(--navy);border-radius:999px;padding:8px 14px;font:bold 15px Arial,sans-serif;cursor:pointer;margin:0 6px 10px 0}
+.sent{font:15px Arial,sans-serif;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="k">Omar's Learning · Grade 3</div><h1 id="title">Choose your subject</h1><div class="bar" id="bar"></div></header>
+<main id="app"></main>
+<script src="omar-bank.js?v=1"></script>
+<script src="famail.js?v=3"></script>
+<script src="islam-gate.js?v=20261229"></script>
+<script src="/sisd-design-and-computing/planner-session.js?v=20261229a"></script>
+<script>
+/* Omar's Learning (29 Dec 2026): every task in Omar's planner opens here and is handed in here.
+   - Sets of 10 questions. A question cannot be answered until some thinking time has passed (short: 4 to 10 seconds).
+   - A set under 80% does not end the session: the next set goes over exactly what went wrong, until a set reaches 80%.
+   - Handing in gives Omar his feedback on screen and emails it (score, areas developed, what went well, what to improve,
+     engagement time, effort, focus) through the Family Planner script to the people set up in the planner. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=new URLSearchParams(location.search);
+// the planner link, so this page's results go through the planner's own script (as the planner page does)
+try{const a=(P.get('a')||'').replace(/[^A-Za-z0-9_-]/g,''),k=(P.get('k')||'').replace(/[^A-Za-z0-9]/g,'');if(a&&k)localStorage.setItem('fam_link',JSON.stringify({a,k}));}catch(e){}
+const SUBJ=window.OMAR,SET=10,PASS=80;
+let subj=P.get('s'),topic=P.get('t');
+const today=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);
+const fmt=ms=>{const t=Math.round((ms||0)/1000),m=Math.floor(t/60),s=t%60;return m?m+' min '+s+' s':s+' s';};
+/* ---------- the session ---------- */
+let W=null;   // {subj, topic, t0, sets:[{gap, qs:[{q, pick, ok, ms, sk}]}], cur, i, active, away, awayMs, idle, done}
+let Q=null,thinkT=null,shownAt=0,lastAct=Date.now(),hidden=false,awayAt=0,planner=false,pendQ=0,pendR=0,mailed=false;
+const planned=()=>{try{return !!(window.PSESS&&PSESS.active());}catch(e){return false;}};
+const inPlan=()=>{try{return !!(window.PSESS&&PSESS.kind());}catch(e){return false;}};   // opened from the planner (still true after handing in)
+['pointerdown','keydown','touchstart','scroll'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now();},{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(!W||W.done)return;if(document.hidden){awayAt=Date.now();}else if(awayAt){const ms=Date.now()-awayAt;awayAt=0;if(ms>1500){W.away++;W.awayMs+=ms;}}});
+setInterval(()=>{if(!W||W.done||document.hidden)return;if(Date.now()-lastAct<120000)W.active+=1000;else W.idle+=1000;bar();},1000);
+function topicsOf(s){return SUBJ[s].topics;}
+function pickTopic(s){const L=topicsOf(s);if(topic&&L.find(t=>t.id===topic))return topic;const d=Math.floor(Date.now()/864e5);return L[d%L.length].id;}
+function gen(s,tid){const T=topicsOf(s).find(t=>t.id===tid)||topicsOf(s)[0];for(let n=0;n<8;n++){const q=T.gen();if(q&&q.o&&q.o.length>=2&&q.a>=0)return Object.assign(q,{sk:T.id,skn:T.name});}return null;}
+function newSet(gap){
+  const s=W.subj,L=[],used=new Set(),prev=W.sets[W.sets.length-1];
+  let pool;
+  if(gap){const wrong=prev.qs.filter(x=>!x.ok);pool=wrong.length?wrong.map(x=>x.sk):[W.topic];}   // exactly what went wrong, again
+  else{const L2=topicsOf(s).map(t=>t.id);pool=[W.topic,W.topic,W.topic].concat(L2);}   // mostly today's topic, with a mix of the others
+  let tries=0;while(L.length<SET&&tries<80){tries++;const tid=pool[(L.length+tries)%pool.length],q=gen(s,tid);if(!q)continue;const key=q.q+'|'+q.o[q.a];if(used.has(key)&&tries<60)continue;used.add(key);L.push({q,pick:-1,ok:false,ms:0,sk:q.sk,skn:q.skn});}
+  W.sets.push({gap:!!gap,qs:L});W.i=0;save();ask();
+}
+const save=()=>{try{sessionStorage.setItem('omar_w',JSON.stringify(W));}catch(e){}};
+function start(s){subj=s;const tid=pickTopic(s);
+  W={subj:s,topic:tid,t0:Date.now(),sets:[],i:0,active:0,idle:0,away:0,awayMs:0,done:false};
+  try{if(window.ISLGATE&&ISLGATE.islDay)ISLGATE.guard('OA');}catch(e){}
+  newSet(false);}
+function bar(){if(!W)return;const all=W.sets.flatMap(x=>x.qs).filter(x=>x.pick>=0),r=all.filter(x=>x.ok).length;
+  $('bar').innerHTML=`<span>⏱ ${fmt(W.active)} working</span><span>✅ ${r} / ${all.length}</span><span>Set ${W.sets.length}${W.sets[W.sets.length-1].gap?' · fixing gaps':''}</span>`+(planned()?`<span>${esc(PSESS.gate().ok?'Time and questions done':'Still to do: '+PSESS.need())}</span>`:'');}
+function say(t,lang){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang||'en-GB';u.rate=.85;speechSynthesis.speak(u);}catch(e){}}
+function thinkSecs(q){return q.think||Math.max(4,Math.min(10,Math.round(3+(q.q.length+(q.passage?0:0))/22)));}
+function ask(){
+  const S=W.sets[W.sets.length-1],x=S.qs[W.i];if(!x){endSet();return;}Q=x;const q=x.q;
+  $('title').textContent=SUBJ[W.subj].icon+' '+SUBJ[W.subj].name+' · '+(topicsOf(W.subj).find(t=>t.id===W.topic)||{}).name;bar();
+  const need=thinkSecs(q);let left=need;shownAt=Date.now();
+  $('app').innerHTML=`<div class="card">
+    <div class="think">${S.gap?'🔧 Fixing a gap · ':''}Question ${W.i+1} of ${S.qs.length}</div><div class="prog"><i style="width:${W.i/S.qs.length*100}%"></i></div>
+    ${q.passage?`<div class="passage">${esc(q.passage)}</div>`:''}
+    ${q.say?`<button class="say" id="sayB">🔊 Hear it${q.lang?'':' again'}</button>`:''}${q.sentence?`<div class="meta" style="margin-bottom:8px">${esc(q.sentence)}</div>`:''}
+    <div class="q${q.big?' big':''}" dir="auto">${esc(q.q)}</div>
+    <div class="opts${q.big?' big':''}" id="opts">${q.o.map((o,i)=>`<button data-i="${i}" dir="auto">${esc(o)}</button>`).join('')}</div>
+    <div class="row"><span class="think" id="th">🧠 Think first… ${left}</span><button class="btn" id="chk" disabled>Check my answer</button></div>
+    <div id="fb"></div></div>`;
+  if(q.say){$('sayB').onclick=()=>say(q.say,q.lang);if(!q.lang)setTimeout(()=>say(q.say,q.lang),300);}
+  let sel=-1;document.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;document.querySelectorAll('#opts button').forEach(z=>z.classList.toggle('sel',z===b));upd();});
+  const upd=()=>{$('chk').disabled=left>0||sel<0;$('th').textContent=left>0?'🧠 Think first… '+left:sel<0?'Choose an answer':'Ready when you are';};
+  clearInterval(thinkT);thinkT=setInterval(()=>{if(document.hidden)return;left=Math.max(0,left-1);upd();if(!left)clearInterval(thinkT);},1000);
+  $('chk').onclick=()=>{if(left>0||sel<0)return;check(sel);};
+}
+function check(sel){
+  const x=Q,q=x.q;x.pick=sel;x.ok=sel===q.a;x.ms=Date.now()-shownAt;save();
+  document.querySelectorAll('#opts button').forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('right');else if(i===sel)b.classList.add('wrong');});
+  $('chk').remove();$('th').textContent='';
+  $('fb').innerHTML=`<div class="fb ${x.ok?'ok':'no'}">${x.ok?'✅ Correct! ':'❌ Not quite. The answer is <b>'+esc(q.o[q.a])+'</b>. '}${esc(q.x||'')}</div><div class="row"><span></span><button class="btn" id="nx" disabled>Next ▶</button></div>`;
+  bar();setTimeout(()=>{const n=$('nx');if(n){n.disabled=false;n.onclick=()=>{W.i++;save();ask();};}},x.ok?900:3000);   // a moment to read why
+}
+function setScore(S){const n=S.qs.length,r=S.qs.filter(x=>x.ok).length;return{n,r,pc:n?Math.round(r/n*100):0};}
+function endSet(){
+  const S=W.sets[W.sets.length-1],sc=setScore(S);
+  const what=SUBJ[W.subj].name+(S.gap?' gap set':' set')+' '+W.sets.length+': '+sc.r+'/'+sc.n+' ('+sc.pc+'%)';
+  pendQ+=sc.n;pendR+=sc.r;
+  let finished=false;
+  if(planned()){const g=PSESS.gate(),wouldEnd=!g.minLeft&&g.ptsLeft<=pendQ;
+    if(sc.pc>=PASS||!wouldEnd){finished=!!PSESS.work({qn:pendQ,right:pendR,pts:pendQ,what});pendQ=0;pendR=0;}}   // under 80% never hands in: the gaps come first
+  const wrong=S.qs.filter(x=>!x.ok);
+  if(sc.pc<PASS){
+    $('app').innerHTML=`<div class="card"><h2>${sc.pc}% this set · let's fix the gaps 🔧</h2><p>You need ${PASS}% to finish. Read these, then the next questions go over exactly what went wrong.</p>
+      <ul class="list">${wrong.map(x=>`<li dir="auto"><b>${esc(x.q.q.replace(/\n/g,' ').slice(0,140))}</b><br>Right answer: <b>${esc(x.q.o[x.q.a])}</b>. ${esc(x.q.x||'')}</li>`).join('')}</ul>
+      <div class="row"><span></span><button class="btn gold" id="go" disabled>Fix my gaps ▶</button></div></div>`;
+    setTimeout(()=>{$('go').disabled=false;$('go').onclick=()=>newSet(true);},Math.min(15000,3000+wrong.length*2000));
+    return;}
+  if(finished||(planned()&&PSESS.gate().ok)){handIn();return;}
+  if(planned()){
+    $('app').innerHTML=`<div class="card"><h2>${sc.pc}% · great work! ⭐</h2><p>Keep going: you still need ${esc(PSESS.need())} before you can hand in.</p><div class="row"><span></span><button class="btn" id="go">Next set ▶</button></div></div>`;
+    $('go').onclick=()=>newSet(false);return;}
+  $('app').innerHTML=`<div class="card"><h2>${sc.pc}% · great work! ⭐</h2><p>You can hand in now, or do another set first.</p><div class="row"><button class="btn ghost" id="more">Another set</button><button class="btn ok" id="hand">✅ Hand in</button></div></div>`;
+  $('more').onclick=()=>newSet(false);$('hand').onclick=()=>handIn();
+}
+/* ---------- feedback and the email ---------- */
+function analyse(){
+  const all=W.sets.flatMap(s=>s.qs).filter(x=>x.pick>=0),by={};
+  all.forEach(x=>{const b=by[x.sk]||(by[x.sk]={name:x.skn,n:0,r:0,first:null,last:null,wrong:[]});b.n++;if(x.ok)b.r++;else b.wrong.push(x);b.last=x.ok;if(b.first===null)b.first=x.ok;});
+  const first=W.sets[0]?setScore(W.sets[0]):{pc:0},r=all.filter(x=>x.ok).length;
+  const developed=Object.values(by).filter(b=>b.wrong.length&&b.last);                    // got it wrong, then got it right
+  const well=Object.values(by).filter(b=>!b.wrong.length&&b.n>=2);
+  const improve=Object.values(by).filter(b=>b.wrong.length&&!b.last);   // still wrong at the end
+  const keep=developed.filter(b=>b.r/b.n<.7);   // fixed today, but only just
+  const P0=inPlan()?PSESS.summary():null;
+  const act=P0?P0.active:W.active,wall=Date.now()-W.t0,awN=P0?P0.awayN:W.away,awMs=P0?P0.awayMs:W.awayMs,idN=P0?P0.idleN:(W.idle>120000?1:0);
+  const avgT=all.length?Math.round(all.reduce((a,x)=>a+x.ms,0)/all.length/1000):0;
+  return{keep,all,r,n:all.length,pc:all.length?Math.round(r/all.length*100):0,first:first.pc,developed,well,improve,act,wall,awN,awMs,idN,avgT,
+    effort:Math.min(100,Math.round(act/60000/25*100)),focus:wall?Math.min(100,Math.round(act/wall*100)):100,gaps:W.sets.filter(s=>s.gap).length,P0};
+}
+function handIn(timeUp){
+  if(W.done)return;W.done=true;save();clearInterval(thinkT);
+  const A=analyse(),S0=SUBJ[W.subj],tname=(topicsOf(W.subj).find(t=>t.id===W.topic)||{}).name;
+  // from the planner, the session tracker asks for the end-of-session reflection itself: wait (up to 4 minutes) so it goes in the email
+  if(inPlan()){feedback(A,timeUp);const t0=Date.now(),iv=setInterval(()=>{let r=null;try{r=PSESS.summary().refl;}catch(e){}
+      if(r||Date.now()-t0>240000){clearInterval(iv);A.refl=r;mail(A,timeUp);}},2000);addEventListener('pagehide',()=>{clearInterval(iv);mail(A,timeUp,true);});}
+  else if(window.PSESS&&PSESS.reflectBox)PSESS.reflectBox({kid:'OA',title:S0.name+': '+tname,onDone:r=>{A.refl=r;feedback(A,timeUp);mail(A,timeUp);}});
+  else{feedback(A,timeUp);mail(A,timeUp);}
+}
+function feedback(A,timeUp){
+  $('title').textContent='Well done, Omar! 🎉';$('bar').innerHTML='';
+  $('app').innerHTML=`<div class="card"><div class="big-score">${A.pc}%</div><p style="text-align:center">${A.r} right out of ${A.n} questions · ${fmt(A.act)} of real work${timeUp?' · time ran out':''}</p>
+   ${A.well.length?`<h2>⭐ What you did well</h2><ul class="list">${A.well.map(b=>`<li>${esc(b.name)}: ${b.r}/${b.n} right</li>`).join('')}</ul>`:''}
+   ${A.developed.length?`<h2>📈 What you got better at today</h2><ul class="list">${A.developed.map(b=>`<li>${esc(b.name)}: you fixed your mistakes</li>`).join('')}</ul>`:''}
+   ${A.improve.length||A.keep.length?`<h2>🎯 What to practise next</h2><ul class="list">${A.improve.map(b=>`<li>${esc(b.name)}</li>`).concat(A.keep.map(b=>`<li>${esc(b.name)} (keep practising)</li>`)).join('')}</ul>`:''}
+   <h2>💪 Effort</h2><p>Working time ${fmt(A.act)} · focus ${A.focus}%${A.awN?' · left the screen '+A.awN+' time'+(A.awN>1?'s':''):' · stayed on the screen the whole time'}</p>
+   <p class="sent" id="sent">Sending your feedback to Mikaeel's email and to Dad…</p>
+   <div class="row"><span></span><a class="btn ghost" href="?">Back to subjects</a></div></div>`;
+}
+function mail(A,timeUp,closing){
+  if(mailed||!window.FAMMAIL)return;mailed=true;
+  const S0=SUBJ[W.subj],tname=(topicsOf(W.subj).find(t=>t.id===W.topic)||{}).name,refl=A.refl||(A.P0&&A.P0.refl);
+  const lastWrong=A.all.filter(x=>!x.ok).slice(-10).map(x=>'• '+x.q.q.replace(/\n/g,' ').slice(0,120)+' → right: '+x.q.o[x.q.a]+' (he said: '+(x.q.o[x.pick]||'–')+')').join('\n');
+  FAMMAIL.send('Omar · '+S0.name+' · '+tname+' · '+A.pc+'%'+(timeUp?' · time ran out':' · handed in'),{
+    Child:'Omar',Subject:S0.name,Topic:tname,Result:timeUp?'Time ran out before he reached '+PASS+'% in a set':'Handed in after a set of '+PASS+'% or more',
+    'Score (all questions)':A.pc+'% ('+A.r+' / '+A.n+')','First set score':A.first+'%','Sets done':W.sets.length+(A.gaps?' ('+A.gaps+' gap-fixing set'+(A.gaps>1?'s':'')+' after scores under '+PASS+'%)':''),
+    'Engagement time (active)':fmt(A.act),'Total time':fmt(A.wall),Effort:A.effort+'%',Focus:A.focus+'%','Thinking time per question (average)':A.avgT+' s',
+    'Screen changes':A.awN?A.awN+'× ('+fmt(A.awMs)+' away)':'none','Not engaging':A.idN?A.idN+'×':'none',
+    'Areas developed (wrong, then fixed)':A.developed.map(b=>'• '+b.name).join('\n')||'–',
+    'What went well':A.well.map(b=>'• '+b.name+': '+b.r+'/'+b.n+' right').join('\n')||(A.pc>=80?'• '+A.pc+'% overall':'• Kept going through the gap sets'),
+    'What to improve':(A.improve.map(b=>'• '+b.name).concat(A.keep.map(b=>'• Keep practising '+b.name+' (fixed today, '+b.r+'/'+b.n+' right overall)')).join('\n')||'• Nothing big: try the next topic')+(A.awN?'\n• Stay on the screen until the end':''),
+    'Questions he got wrong':lastWrong||'none',
+    Reflection:refl?'Learned: '+refl.l+'\nDifficult: '+refl.d+'\nWill improve: '+refl.i:'',
+    'Opened from the planner':inPlan()?'yes':'no'
+  },!!closing,{kid:'OA',title:S0.name+': '+tname});
+  setTimeout(()=>{const e=$('sent');if(e)e.textContent='✅ Feedback sent to Mikaeel\'s email (please forward it to Omar) and to Dad.';},2500);
+}
+/* ---------- the subject menu ---------- */
+function menu(){
+  $('title').textContent='Choose your subject';$('bar').innerHTML='';
+  $('app').innerHTML=`<div class="card"><p>Pick the subject on your planner. Answer carefully: every question has thinking time, and under ${PASS}% means more questions to fix the gaps.</p>
+   <div class="subj">${Object.entries(SUBJ).map(([k,v])=>`<button data-s="${k}"><span class="i">${v.icon}</span>${esc(v.name)}</button>`).join('')}</div></div>`;
+  document.querySelectorAll('.subj button').forEach(b=>b.onclick=()=>{topic=null;start(b.dataset.s);});
+}
+try{if(window.PSESS){PSESS.init({who:'Omar',onEnd:P0=>{if(W&&!W.done&&P0&&P0.ended!=='done'){handIn(true);}}});}}catch(e){}
+let back=null;try{back=JSON.parse(sessionStorage.getItem('omar_w')||'null');}catch(e){}
+if(back&&!back.done&&back.subj===subj&&Date.now()-back.t0<3*3600000){W=back;ask();}
+else if(subj&&SUBJ[subj])start(subj);else menu();
+})();
+</script>
+</body>
+</html>
