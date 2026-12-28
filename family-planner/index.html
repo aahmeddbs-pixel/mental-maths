@@ -293,8 +293,24 @@ function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a===
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
 const reflLink=(kid,s)=>golink(ISLB+'?kid='+kid+'&tab=reflect&rfd='+s+islQ(),'🌙 Reflection')+'<br>Tap everything you did today, good and bad. It sorts them into good, bad and neutral and keeps your running count. Be honest: an honest reflection is a good deed, and hiding a bad one would be a lie. 300 good deeds (after bad deeds) = 10 AED.';
+const BED9=s=>s>='2026-12-28'&&s<='2027-01-02';
 function night(L,s,kid,from,scr){
   scr=scr||0;
+  if(BED9(s)&&dayMode(addD(s,1)).mode!=='school'){ // this week: in bed and asleep by 9 pm
+    if(kid==='MA'){L.push(I('birdf',t2m('19:00'),t2m('20:00'),'chore','Bird food','Fresh seed, any time between 7 and 8 pm. Missed = 15 min extra study.',{pen:15}));
+      L.push(I('birdw',t2m('19:00'),t2m('20:00'),'chore','Bird water','Clean, full water, any time between 7 and 8 pm. Missed = 15 min extra study.',{pen:15}));}
+    L.push(I('home','18:30','18:35','routine','Home by 6:30 pm','In from playing by 6:30.'));
+    L.push(I('eshower','18:35','19:00','routine','Shower & change','Pyjamas on.'));
+    L.push(I('dinner','19:00','19:20','free','Dinner',''));
+    L.push(I('gp','19:30','20:00','chore','Call grandparents','7:30–8:00 pm this week.'));
+    L.push(I('tidy','20:00','20:10','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
+    let t=t2m('20:10');if(scr>0){L.push({id:'xs_scr',start:t,end:t+scr,cat:'extra',title:'Extra study · '+scr+' min',detail:'Instead of screen time, because of yesterday\'s missed targets.',mins:scr});t+=scr;}
+    L.push(I('refl',t,t+10,'routine','Reflection: my deeds today',reflLink(kid,s)));t+=10;
+    const r0=Math.max(t,t2m('20:30'));if(t<r0)L.push(I('wind',t,r0,'free','Teeth brushed, into bed',''));
+    L.push(I('bread',r0,r0+30,'routine','Bedtime reading · 30 min',kid==='MA'?'Read your book in bed, aviation or your class book.':'Read a book in bed, or with a parent.'));
+    L.push(I('bedtime',r0+30,r0+35,'routine','Lights out'+(r0+30>t2m('21:00')?' by '+m2t(r0+30):' at 9 pm'),'Getting ready for school times next week.'));
+    return t2m('18:30');
+  }
   if(kid==='MA'&&s>=NEWHOL){ // bird food and water: evening task, 7-8 pm on school nights, 8-9 pm otherwise
     const schN=dayMode(addD(s,1)).mode==='school',ba=schN?t2m('19:00'):t2m('20:00'),win=schN?'7 and 8 pm':'8 and 9 pm';
     L.push(I('birdf',ba,ba+60,'chore','Bird food','Fresh seed, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));
@@ -362,6 +378,7 @@ function bedRota(L,s,kid,a,b,wakeNote){
 // Madrasa: Tue 17:00-17:30 MA, 17:30-18:00 OA; Sat & Sun 11:00-11:30 MA, 11:30-12:00 OA
 const MAD_FIRST='MA';
 function madSlot(kid,s){const wd=pd(s).getDay(),first=kid===MAD_FIRST;
+  if(s==='2026-12-28')return kid==='OA'?[t2m('11:00'),t2m('11:30')]:[t2m('11:30'),t2m('12:00')];   // one-off: madrasa 11–12, Omar first
   if(wd===2)return first?[t2m('17:00'),t2m('17:30')]:[t2m('17:30'),t2m('18:00')];
   if(wd===6||wd===0)return first?[t2m('11:00'),t2m('11:30')]:[t2m('11:30'),t2m('12:00')];
   return null;}
@@ -429,6 +446,12 @@ function buildDay(kid,s,extra){
       L.push(I('ready','12:00','12:30','routine','Get ready for the mosque',''));
       L.push(I('lunch','13:30','14:00','chore','Lunch & clear your plate',''));
       L.push(I('online1','14:00','14:30','play','Online play','Shorter today because of Jumu\'ah.'));
+      L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Pray Asr',detail:'Asr begins at '+m2t(pt[2])+'.'});
+    } else if(s==='2026-12-28'){ // madrasa 11–12 (Omar 11:00, Mikaeel 11:30): Islamic in the other half hour, then the three blocks
+      const ms=madSlot(kid,s);L.push(madItem(ms[0],ms[1]));L.push(islItem(kid,s,kid==='OA'?t2m('11:30'):t2m('11:00')));
+      [t2m('12:00'),t2m('12:30'),t2m('13:30')].forEach((a,i)=>blk(i,a));
+      L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
+      L.push(I('online1','14:00','15:00','play','Online play','Stop and pray Asr on time, then carry on.'));
       L.push({id:'p2',start:pt[2],end:pt[2]+10,cat:'prayer',title:'Pray Asr',detail:'Asr begins at '+m2t(pt[2])+'.'});
     } else if(islDay(s)){ // Islamic first at 11; the six subject blocks follow, online play is half an hour shorter
       L.push(islItem(kid,s,t2m('11:00')));
@@ -561,7 +584,7 @@ function buildDay(kid,s,extra){
   outFrom=extraAt+rem;
   if(rem>0)L.push({id:onl?'xs'+(L.filter(i=>i.cat==='extra').length+1):'xs',start:extraAt,end:extraAt+rem,cat:'extra',title:'Extra study · '+rem+' min',detail:'Online '+(mode==='school'?'screen time':'play')+' wasn\'t enough to cover it, so this comes out of going-out time.',mins:rem});
   const homeAt=night(L,s,kid,outFrom,scr);
-  if(outFrom<homeAt)L.push({id:'play',start:outFrom,end:homeAt,cat:'play',title:'Out & play',detail:(rem>0?'Starts later today because of extra study. ':'')+'In by '+(homeAt===t2m('18:00')?'6 pm':'8 pm')+'. Pray Maghrib'+(homeAt>t2m('19:30')?' and Isha':'')+' on time.'});
+  if(outFrom<homeAt)L.push({id:'play',start:outFrom,end:homeAt,cat:'play',title:'Out & play',detail:(rem>0?'Starts later today because of extra study. ':'')+'In by '+(homeAt===t2m('18:00')?'6 pm':homeAt===t2m('18:30')?'6:30 pm':'8 pm')+'. Pray Maghrib'+(homeAt>t2m('19:30')?' and Isha':'')+' on time.'});
   if(S.settings.trackFajr||mode==='school')L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
   if(fri)L.push({id:'p1',start:t2m('12:45'),end:t2m('13:30'),cat:'prayer',title:'Jumu\'ah at the mosque',detail:'Friday prayer, 12:45.'});
   else L.push({id:'p1',start:pt[1],end:pt[1]+10,cat:'prayer',title:'Dhuhr prayer',detail:mode==='school'?'Prayed at school.':''});
