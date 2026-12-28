@@ -20,6 +20,9 @@ const dayStart = d => Date.parse(d + 'T00:00:00+04:00');
   Object.keys(st.sent).forEach(k => { if (now - st.sent[k] > 4 * 864e5) delete st.sent[k]; });
   const raw = await (await fetch(TOPIC)).text();
   const M = raw.split('\n').map(l => { try { const m = JSON.parse(l); if (m.event !== 'message') return null; const x = JSON.parse(m.message); x._t = m.time * 1000; return x; } catch (e) { return null; } }).filter(Boolean);
+  if (process.env.TEST) { const d = new Date(now + 4 * 3600e3).toISOString().slice(0, 10), m0 = Math.floor((now - dayStart(d)) / 60000) - 31;
+    M.push({ t: 'plan', k: 'MA', d, at: now, slots: [{ i: 'TEST', ti: 'TEST EMAIL (sample data)', s: m0, e: m0 + 30, m: 30, subj: 'Maths' }] },
+      { t: 'rep', k: 'MA', d, i: 'TEST', sid: 'test', t0: now - 31 * 6e4, at: now - 6e4, act: 26 * 6e4, wall: 30 * 6e4, qn: 22, right: 18, pm: 25, pq: 20, aw: [1, 40000], idl: [0, 0], st: 'done', log: ['Sample: Fractions set 1'], refl: { l: 'sample reflection', d: 'sample', i: 'sample' } }); }
   const plans = {}; M.filter(x => x.t === 'plan' && x.k && x.d && Array.isArray(x.slots)).forEach(x => { const k = x.k + '|' + x.d; if (!plans[k] || x.at > plans[k].at) plans[k] = x; });
   let sent = 0;
   for (const P of Object.values(plans)) for (const sl of P.slots) {
