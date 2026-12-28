@@ -1,5 +1,5 @@
 /* Islamic first (25 Dec 2026): Study Plus and the Pilot Academy stay closed until today's Islamic topic is complete.
-   Same days as the family planner: from 29 Dec 2026 every non-school day and Fridays (school nights Mon–Thu have one study block only).
+   Same days as the family planner: from 29 Dec 2026 every day (20 minutes on school nights).
    Done = finished on this device, or the finish message is in the planner's own Google script (any device; 28 Dec 2026: no longer ntfy.sh). */
 (function(){
  if(window.ISLGATE)return;
@@ -9,7 +9,7 @@
  const pd=s=>new Date(s+'T12:00:00Z'),addD=(s,n)=>new Date(pd(s).getTime()+n*864e5).toISOString().slice(0,10);
  const today=()=>new Date(Date.now()+4*3600000).toISOString().slice(0,10);
  function mode(s){const wd=pd(s).getUTCDay();if(BREAKS.find(x=>s>=x[0]&&s<=x[1]))return'holiday';if(wd===0||wd===6)return'weekend';return'school';}
- function islDay(s){if(s<ISL0)return false;const m=mode(s),wd=pd(s).getUTCDay();if(s>='2026-12-29')return m!=='school'||wd===5;   // from 29 Dec: every non-school day and Fridays
+ function islDay(s){if(s<ISL0)return false;const m=mode(s),wd=pd(s).getUTCDay();if(s>='2026-12-29')return true;   // from 29 Dec: every day
   return(m==='holiday'&&wd!==0&&wd!==6)||(m==='school'&&wd!==2);}
  function islIndex(s){let n=0;for(let d=ISL0;d<s;d=addD(d,1))if(islDay(d))n++;return n%8;}
  const local=kid=>{try{return(JSON.parse(localStorage.getItem('isl_done')||'{}')||{})[kid]===today();}catch(e){return false;}};
