@@ -104,7 +104,7 @@ body.oa h2{font-size:23px}
 <main id="app"></main>
 <script src="islamic/ma-1.js"></script><script src="islamic/ma-2.js"></script><script src="islamic/ma-3.js"></script><script src="islamic/ma-4.js"></script>
 <script src="islamic/oa-1.js"></script><script src="islamic/oa-2.js"></script><script src="famail.js?v=1"></script><script src="islamic/quran-units.js"></script><script src="islamic/qfeat.js"></script>
-<script src="/sisd-design-and-computing/planner-session.js?v=20261224c"></script>
+<script src="/sisd-design-and-computing/planner-session.js?v=20261228b"></script>
 <script>
 /* Islamic Studies for Mikaeel (MA) and Omar (OA), opened from the family planner.
    Read the topic (15–20 minutes, active time counted), answer every stop-and-think, then the quiz.
@@ -245,6 +245,8 @@ function finishQuiz(){
 }
 function complete(){
   const t=T[TI],n=t.quiz.length;
+  // every session ends with a reflection; from a planner slot the session tracker asks for it, otherwise it is asked here
+  if(!PREVIEW&&!R.refl&&!(window.PSESS&&PSESS.active())&&window.PSESS&&PSESS.reflectBox){PSESS.reflectBox({kid:KID,title:t.title,onDone:r=>{R.refl=r;ls(RK,R);complete();}});return;}
   if(PREVIEW){R.done=Date.now();alertBox('Preview: in a real session this would now tick the Islamic slot on the planner, unlock the day’s other study and send you the results.');VIEW='topic';render();return;}R.done=Date.now();ls(RK,R);
   const P=PROG();P[t.id]={date:DAY,first:R.first,fixed:R.fixed};ls('isl_prog_'+KID,P);
   const D=ls('isl_done')||{};D[KID]=DAY;ls('isl_done',D);
@@ -259,7 +261,7 @@ function complete(){
   try{fetch(ALERT,{method:'POST',body:NAME+' · '+t.title+'\nRead for '+mins+' min (active)\nQuiz first try: '+QZ.firstRight+'/'+n+' ('+R.first+'%)'+(R.fixed?' · corrected '+R.fixed+': '+R.wrongs.map(q=>q.slice(0,70)).join(' | '):' · no mistakes')+'\nAction today: '+R.pledge+(stops?'\nStop-and-think answers:\n'+stops:''),headers:{Title:'Islamic: '+NAME+' completed today\'s topic',Tags:'crescent_moon',Priority:'default'},keepalive:true}).catch(()=>{});}catch(e){}
   try{const wr=QZ.firstWrong.map(i=>'• '+t.quiz[i].q+' → corrected to: '+t.quiz[i].o[t.quiz[i].a]).join('\n');
     FAMMAIL.send('Islamic: '+NAME+' completed “'+t.title+'” ('+R.first+'% first try)',{Child:NAME,Date:DAY,Topic:t.title,'Reading time (active)':FAMMAIL.mins(R.ms),'Started – finished':FAMMAIL.time(R.t0)+' – '+FAMMAIL.time(Date.now()),
-      'Quiz, first try':QZ.firstRight+' / '+n+' ('+R.first+'%)','Mistakes corrected':QZ.firstWrong.length?QZ.firstWrong.length+'\n'+wr:'none','Action chosen for today':R.pledge,'Stop-and-think answers':stops||'(none)','Opened from the planner':viaPlanner?'yes':'no'});}catch(e){}
+      'Quiz, first try':QZ.firstRight+' / '+n+' ('+R.first+'%)','Mistakes corrected':QZ.firstWrong.length?QZ.firstWrong.length+'\n'+wr:'none','Action chosen for today':R.pledge,'What I learned':R.refl?R.refl.l:'(asked by the planner session tracker)','What I found difficult':R.refl?R.refl.d:'','How I will improve':R.refl?R.refl.i:'','Stop-and-think answers':stops||'(none)','Opened from the planner':viaPlanner?'yes':'no'});}catch(e){}
   VIEW='topic';VIEWING=TI;render();scrollTo(0,0);
 }
 /* ---------- reflection: good, bad and neutral deeds ---------- */

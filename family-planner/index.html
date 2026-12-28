@@ -699,6 +699,7 @@ function evalDay(kid,s,depth=0,uptoNow){
   const dueStudy=uptoNow?items.filter(i=>(i.cat==='study'||i.cat==='extra')&&i.end<=nm).reduce((a,b)=>a+b.mins,0):r.target;
   r.short=Math.max(0,dueStudy-r.studied-r.excused);
   const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
+  r.reflMiss=0;Object.keys(stt).forEach(k=>{if(k.startsWith('~r:')&&stt[k]===0){r.reflMiss++;r.penalty+=5;}});   // a session ended without its reflection: +5 min
   r.carry=r.short>=15?r.short:0;   // study missed: under 15 min is forgiven, 15 min or more moves to the next day, taken from play time
   r.raw=r.carry+r.penalty;
   r.deferred=items.deferred||0;r.capped=r.raw>cap;
@@ -768,7 +769,7 @@ function rDay(){
   ${(()=>{const f=o=>Object.entries(o).filter(([k,v])=>v>0).map(([k,v])=>esc(k)+' '+v+' min').join(', ');const bi=f(r.bankIn),bo=f(r.bankOut);
     return (bi?`<div class="why ok">Extra study time brought in from earlier days: <b>${bi}</b>. It covers the same subject's sessions first.</div>`:'')+(bo?`<div class="why ok">Extra time beyond today's sessions carries forward to the same subject: <b>${bo}</b>.</div>`:'');})()}
   ${r.deferred?`<div class="why bad"><b>${r.deferred} min held over.</b> On school nights extra study only replaces screen time, so the rest moves on to Friday after 5 pm (out of play time) or the holidays.</div>`:''}
-  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.carry?pr.carry+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
+  ${r.extra?`<div class="why bad"><b>Includes ${r.extra} min extra</b> from yesterday: ${pr?[pr.carry?pr.carry+' min study not done':'',pr.choreMiss?pr.choreMiss+' chore/routine missed':'',pr.reflMiss?pr.reflMiss+' session reflection'+(pr.reflMiss>1?'s':'')+' not done (+5 min each)':'',pr.prayerMiss?pr.prayerMiss+' prayer'+(pr.prayerMiss>1?'s':'')+' missed':'',pr.penalty?pr.penalty+' min added for missed tasks':''].filter(Boolean).join(', '):''}.</div>`:(pr?'<div class="why ok">All of yesterday\'s targets were met. No extra study today.</div>':'')}
   ${isToday||cur<T?`<div class="why ${r.raw?'bad':'ok'}">${isToday?'So far today':'This day'}: ${r.missed.length} not met${r.raw?` → <b>+${r.extraTomorrow} min study tomorrow</b>${r.capped?' (capped)':''}${r.deferred?' including '+r.deferred+' min held over from school nights':''}`:' · nothing added to tomorrow'}.</div>`:''}</div>${moneyCard(T,isToday)}${cur>=ISL0?deedsCard():''}<div class="card">`;
   const islIt=r.items.find(i=>i.isl),islOpen=!islIt||stt.isl==='exc'||stt.isl==='nh'||(islIt.credit||0)>=islIt.mins;
   r.items.forEach(it=>{
@@ -805,12 +806,14 @@ function rDay(){
 }
 /* ===== automatic ticks: a study session finished on Study Plus or the Pilot Academy (time, questions and 70%+ all met) ticks its slot ===== */
 const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
-let AUTO={},RFT={};
+let AUTO={},RFT={},RFL={};
 // results come from the permanent store (kept by a GitHub job every 10 minutes) and the live channel (the last few minutes)
 function pullTicks(){Promise.all([fetch('ticks/ticks.ndjson?n='+Date.now()).then(r=>r.ok?r.text():'').catch(()=>''),fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).catch(()=>'')]).then(a=>a.join('\n')).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
   let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
   if(x.rf&&!x.i){RFT[x.k+'|'+x.d]=x.rf;return;}
+  if(x.t==='rfl'){const slot=x.i||('g'+(x.g||''));const key=x.k+'|'+x.d+'|'+slot,o=RFL[key]||(RFL[key]={k:x.k,d:x.d,slot,ses:{}}),c=o.ses[x.sid];if(!c||x.at>=c.at)o.ses[x.sid]={ok:x.ok?1:0,at:x.at};return;}
+  if(x.t==='rep'||x.t==='sub'||x.t==='plan')return;
   if(!(/^[a-z0-9]{1,6}$/i.test(i)||/^\+[\w&]{1,12}$/.test(i)))return;
   const key=x.k+'|'+x.d+'|'+i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
   if(!o||(+x.m||0)>=o.m)A.ses[sid]={m:Math.max(0,Math.min(240,+x.m||0)),q:+x.q||0,sc:+x.sc||0};}catch(e){}});applyTicks(true);}).catch(()=>{});}
@@ -831,8 +834,15 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
     const prev=deedsUpTo(k0,addD(d0,-1));rec.c=prev.c+rec.g-rec.b;
     const s2=Object.assign({},d.st,{'+rf':JSON.stringify(rec)});if(s2.refl!=='exc')s2.refl='done';d.st=s2;ch=true;
     if(!ro()){done['rf|'+key]=rec.at;save({action:'saveDay',kid:k0,date:d0,st:s2});}});
+  Object.values(RFL).forEach(o=>{const L=Object.values(o.ses),v=L.some(x=>x.ok)?1:0,k=o.k+'_'+o.d,d=S.days[k]||(S.days[k]={st:{}}),key='~r:'+o.slot;if(d.st[key]===v)return;
+    const s2=Object.assign({},d.st,{[key]:v});d.st=s2;ch=true;const dk='rfl|'+o.k+'|'+o.d+'|'+o.slot+'|'+v;if(!ro()&&!done[dk]){done[dk]=1;save({action:'saveDay',kid:o.k,date:o.d,st:s2});}});
   try{localStorage.setItem('fp_autot',JSON.stringify(done))}catch(e){}
   if(ch){EVC={};if(doRender&&!$('#modal').classList.contains('on'))render();}}
+function postPlans(){if(!loaded)return;const T=today();['MA','OA'].forEach(k=>{try{const r=evalDay(k,T,0,false);
+  const slots=r.items.filter(i=>i.cat==='study'&&(i.isl||/[?&]ps=/.test(i.detail||''))).map(i=>({i:i.id,ti:String(i.title).replace(/<[^>]+>/g,'').slice(0,60),s:i.start,e:i.end,m:i.mins,subj:i.subj||''}));
+  const h=JSON.stringify(slots),key='fp_plan_'+k+'_'+T;let o=null;try{o=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  if(o&&o.h===h&&Date.now()-o.at<3*3600000)return;
+  fetch('https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4',{method:'POST',body:JSON.stringify({t:'plan',k,d:T,slots,at:Date.now()})}).then(()=>{try{localStorage.setItem(key,JSON.stringify({h,at:Date.now()}))}catch(e){}}).catch(()=>{});}catch(e){}});}
 function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
 function setVal(id,val){
   const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
@@ -1077,7 +1087,7 @@ document.addEventListener('pointerdown',()=>{try{if(!audioCtx&&localStorage.getI
 /* ================= boot ================= */
 if(!API||!KEY)rSetup();
 else{
-  load(true);setTimeout(pullTicks,4000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
+  load(true);setTimeout(pullTicks,4000);setTimeout(postPlans,7000);setInterval(postPlans,600000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
   setInterval(()=>{if(!document.hidden&&!busyWrites)load(false);},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
   setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on'))rDay();},60000);
