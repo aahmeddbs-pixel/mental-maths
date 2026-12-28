@@ -139,6 +139,7 @@ const Q=new URLSearchParams(location.search);
 const AID=(Q.get('a')||'').replace(/[^A-Za-z0-9_-]/g,'');
 const KEY=(Q.get('k')||'').replace(/[^A-Za-z0-9]/g,'');
 const API=AID?'https://script.google.com/macros/s/'+AID+'/exec':'';
+try{if(AID&&KEY)localStorage.setItem('fam_link',JSON.stringify({a:AID,k:KEY}));}catch(e){}   // lets the boys' other pages send results and emails through this planner's script
 const PAGE=location.origin+location.pathname;
 const DEF={extraChore:10,extraPrayer:10,capMA:90,capOA:60,trackFajr:false};
 let S={days:{},assess:{},scores:{},settings:Object.assign({},DEF),overrides:{}};
@@ -805,10 +806,9 @@ function rDay(){
   $('#sum').onclick=summary;
 }
 /* ===== automatic ticks: a study session finished on Study Plus or the Pilot Academy (time, questions and 70%+ all met) ticks its slot ===== */
-const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=12h';
 let AUTO={},RFT={},RFL={};
-// results come from the permanent store (kept by a GitHub job every 10 minutes) and the live channel (the last few minutes)
-function pullTicks(){Promise.all([fetch('ticks/ticks.ndjson?n='+Date.now()).then(r=>r.ok?r.text():'').catch(()=>''),fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).catch(()=>'')]).then(a=>a.join('\n')).then(t=>{t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return;const x=JSON.parse(m.message);
+// results come from this planner's own Google script (28 Dec 2026: no longer ntfy.sh), kept there for 3 days
+function pullTicks(){if(!API)return;fetch(API+'?action=ticks&days=3&k='+encodeURIComponent(KEY)+'&x='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{((j&&j.ok&&j.m)||[]).forEach(x=>{try{
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
   let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
   if(x.rf&&!x.i){RFT[x.k+'|'+x.d]=x.rf;return;}
@@ -838,11 +838,6 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
     const s2=Object.assign({},d.st,{[key]:v});d.st=s2;ch=true;const dk='rfl|'+o.k+'|'+o.d+'|'+o.slot+'|'+v;if(!ro()&&!done[dk]){done[dk]=1;save({action:'saveDay',kid:o.k,date:o.d,st:s2});}});
   try{localStorage.setItem('fp_autot',JSON.stringify(done))}catch(e){}
   if(ch){EVC={};if(doRender&&!$('#modal').classList.contains('on'))render();}}
-function postPlans(){if(!loaded)return;const T=today();['MA','OA'].forEach(k=>{try{const r=evalDay(k,T,0,false);
-  const slots=r.items.filter(i=>i.cat==='study'&&(i.isl||/[?&]ps=/.test(i.detail||''))).map(i=>({i:i.id,ti:String(i.title).replace(/<[^>]+>/g,'').slice(0,60),s:i.start,e:i.end,m:i.mins,subj:i.subj||''}));
-  const h=JSON.stringify(slots),key='fp_plan_'+k+'_'+T;let o=null;try{o=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
-  if(o&&o.h===h&&Date.now()-o.at<3*3600000)return;
-  fetch('https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4',{method:'POST',body:JSON.stringify({t:'plan',k,d:T,slots,at:Date.now()})}).then(()=>{try{localStorage.setItem(key,JSON.stringify({h,at:Date.now()}))}catch(e){}}).catch(()=>{});}catch(e){}});}
 function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
 function setVal(id,val){
   const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
@@ -1087,7 +1082,7 @@ document.addEventListener('pointerdown',()=>{try{if(!audioCtx&&localStorage.getI
 /* ================= boot ================= */
 if(!API||!KEY)rSetup();
 else{
-  load(true);setTimeout(pullTicks,4000);setTimeout(postPlans,7000);setInterval(postPlans,600000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
+  load(true);setTimeout(pullTicks,4000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
   setInterval(()=>{if(!document.hidden&&!busyWrites)load(false);},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
   setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on'))rDay();},60000);

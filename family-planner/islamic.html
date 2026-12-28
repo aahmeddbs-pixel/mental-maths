@@ -103,8 +103,8 @@ body.oa h2{font-size:23px}
 <nav><button data-v="topic" class="on">📖 Topic</button><button data-v="all">📚 All</button><button data-v="quran">📿 Qur’an</button><button data-v="reflect">🌙 Reflection</button></nav>
 <main id="app"></main>
 <script src="islamic/ma-1.js"></script><script src="islamic/ma-2.js"></script><script src="islamic/ma-3.js"></script><script src="islamic/ma-4.js"></script>
-<script src="islamic/oa-1.js"></script><script src="islamic/oa-2.js"></script><script src="famail.js?v=1"></script><script src="islamic/quran-units.js"></script><script src="islamic/qfeat.js"></script>
-<script src="/sisd-design-and-computing/planner-session.js?v=20261228b"></script>
+<script src="islamic/oa-1.js"></script><script src="islamic/oa-2.js"></script><script src="famail.js?v=2"></script><script src="islamic/quran-units.js"></script><script src="islamic/qfeat.js"></script>
+<script src="/sisd-design-and-computing/planner-session.js?v=20261228c"></script>
 <script>
 /* Islamic Studies for Mikaeel (MA) and Omar (OA), opened from the family planner.
    Read the topic (15–20 minutes, active time counted), answer every stop-and-think, then the quiz.
@@ -117,7 +117,7 @@ const Q=new URLSearchParams(location.search);
 const KID=(Q.get('kid')||Q.get('pk')||'MA').toUpperCase()==='OA'?'OA':'MA';
 const NAME=KID==='MA'?'Mikaeel':'Omar';
 const T=ISL[KID]||[];
-const TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4',ALERT='https://ntfy.sh/sisd-sp-031ed9e22c9e0187';
+
 const PREVIEW=Q.has('preview');   // a parent trying it out: nothing is recorded or sent
 const MINREAD=PREVIEW?0:(KID==='MA'?15:12)*60000;          // active reading before the quiz opens
 const DUBAI=ms=>new Date(ms+4*3600000).toISOString().slice(0,10);
@@ -135,7 +135,7 @@ let TI=Q.has('ti')?((+Q.get('ti')||0)%T.length):(()=>{const P=PROG();const i=T.f
 let VIEWING=TI;
 /* ---------- session (planner link) ---------- */
 let planner=false;
-try{if(window.PSESS&&!PREVIEW){PSESS.init({who:NAME,ntfy:'sisd-sp-031ed9e22c9e0187'});planner=PSESS.active()||!!PSESS.kind();}}catch(e){}
+try{if(window.PSESS&&!PREVIEW){PSESS.init({who:NAME,mail:true});planner=PSESS.active()||!!PSESS.kind();}}catch(e){}
 /* ---------- active reading time (same rules as the study tracker: on screen, in use, 2 min without touching = paused) ---------- */
 const RK='isl_read_'+KID+'_'+DAY;
 let R=(PREVIEW?null:ls(RK))||{ms:0,t0:Date.now(),stops:{},scrolled:0,done:0,first:null,fixed:0,wrongs:[],pledge:''};
@@ -256,12 +256,14 @@ function complete(){
   try{if(window.PSESS&&PSESS.active()){viaPlanner=true;const fin=()=>PSESS.work({qn:n,right:QZ.firstRight,pts:n,what:'Islamic: '+t.title+' · '+R.first+'% first try, '+R.fixed+' corrected'});
     if(!fin()){const iv=setInterval(()=>{try{if(!PSESS.active()){clearInterval(iv);return;}if(PSESS.gate().ok){clearInterval(iv);PSESS.work({qn:0,right:0,pts:0,what:'Islamic: '+t.title});}}catch(e){clearInterval(iv);}},5000);
       alertBox('Well done! The planner needs '+PSESS.need()+' before this slot is complete. Keep reading the topic or review the stories until then.');}}}catch(e){}
-  if(!viaPlanner){try{fetch(TICKS,{method:'POST',body:JSON.stringify({k:KID,d:DAY,i:'isl',sid:'isl'+R.t0,m:mins,q:n,sc:R.first,at:Date.now()}),keepalive:true}).catch(()=>{});}catch(e){}}
+  if(!viaPlanner){try{window.FAMNET&&FAMNET.tick({k:KID,d:DAY,i:'isl',sid:'isl'+R.t0,m:mins,q:n,sc:R.first,at:Date.now()});}catch(e){}}
   const stops=Object.entries(R.stops).filter(([k])=>k.startsWith(t.id+'_')).map(([,v])=>'• '+String(v).trim().slice(0,160)).join('\n');
-  try{fetch(ALERT,{method:'POST',body:NAME+' · '+t.title+'\nRead for '+mins+' min (active)\nQuiz first try: '+QZ.firstRight+'/'+n+' ('+R.first+'%)'+(R.fixed?' · corrected '+R.fixed+': '+R.wrongs.map(q=>q.slice(0,70)).join(' | '):' · no mistakes')+'\nAction today: '+R.pledge+(stops?'\nStop-and-think answers:\n'+stops:''),headers:{Title:'Islamic: '+NAME+' completed today\'s topic',Tags:'crescent_moon',Priority:'default'},keepalive:true}).catch(()=>{});}catch(e){}
   try{const wr=QZ.firstWrong.map(i=>'• '+t.quiz[i].q+' → corrected to: '+t.quiz[i].o[t.quiz[i].a]).join('\n');
     FAMMAIL.send('Islamic: '+NAME+' completed “'+t.title+'” ('+R.first+'% first try)',{Child:NAME,Date:DAY,Topic:t.title,'Reading time (active)':FAMMAIL.mins(R.ms),'Started – finished':FAMMAIL.time(R.t0)+' – '+FAMMAIL.time(Date.now()),
-      'Quiz, first try':QZ.firstRight+' / '+n+' ('+R.first+'%)','Mistakes corrected':QZ.firstWrong.length?QZ.firstWrong.length+'\n'+wr:'none','Action chosen for today':R.pledge,'What I learned':R.refl?R.refl.l:'(asked by the planner session tracker)','What I found difficult':R.refl?R.refl.d:'','How I will improve':R.refl?R.refl.i:'','Stop-and-think answers':stops||'(none)','Opened from the planner':viaPlanner?'yes':'no'});}catch(e){}
+      'Quiz, first try':QZ.firstRight+' / '+n+' ('+R.first+'%)','Mistakes corrected':QZ.firstWrong.length?QZ.firstWrong.length+'\n'+wr:'none','Action chosen for today':R.pledge,'What I learned':R.refl?R.refl.l:'(asked by the planner session tracker)','What I found difficult':R.refl?R.refl.d:'','How I will improve':R.refl?R.refl.i:'','Stop-and-think answers':stops||'(none)',
+      'What went well':[R.first>=80?'Strong quiz: '+R.first+'% right first time':R.first>=60?'Quiz: '+R.first+'% right first time':'',(R.fixed||QZ.firstWrong.length)?'Corrected every mistake before finishing':'No mistakes in the quiz',stops?'Answered the stop-and-think questions':'',R.pledge?'Chose an action for today: '+R.pledge:''].filter(Boolean).map(x=>'• '+x).join('\n'),
+      'What to improve':(QZ.firstWrong.length?QZ.firstWrong.map(i=>'• Re-read: '+t.quiz[i].q+' (answer: '+t.quiz[i].o[t.quiz[i].a]+')').join('\n'):'• Keep it up: teach one thing from today\'s story to someone at home')+(stops?'':'\n• Write your own answers to the stop-and-think questions next time')+'\n• Do today\'s action and tick it off this evening',
+      'Opened from the planner':viaPlanner?'yes':'no'},false,{kid:KID,title:'Islamic Studies: '+t.title});}catch(e){}
   VIEW='topic';VIEWING=TI;render();scrollTo(0,0);
 }
 /* ---------- reflection: good, bad and neutral deeds ---------- */
@@ -325,8 +327,7 @@ function cols(){const{G,B,N}=lists();const li=a=>a.map(x=>`<li>${esc(x)}</li>`).
 function saveRF(){const{G,B,N}=lists();if(PREVIEW){alertBox('Preview: in a real reflection this would be saved: '+G.length+' good, '+B.length+' bad, '+N.length+' neutral, and added to the running total.');return;}if(!G.length&&!B.length&&!N.length){alertBox('Tap at least one thing you did today.');return;}
   const L=rfAll(),rec={g:G.length,b:B.length,n:N.length,G,B,N,at:Date.now(),raw:{d:RF.d,sel:RF.sel,extra:RF.extra}};L[RF.d]=rec;ls(RFK,L);
   const tot=totals();
-  try{fetch(TICKS,{method:'POST',body:JSON.stringify({k:KID,d:RF.d,rf:{g:rec.g,b:rec.b,n:rec.n,G:G.slice(0,30).map(x=>x.slice(0,50)),B:B.slice(0,20).map(x=>x.slice(0,50)),N:N.slice(0,12).map(x=>x.slice(0,40)),at:rec.at},sid:'rf'+RF.d,at:Date.now()}),keepalive:true}).catch(()=>{});}catch(e){}
-  try{fetch(ALERT,{method:'POST',body:NAME+' · reflection for '+RF.d+'\nGood '+rec.g+' · Bad '+rec.b+' · Neutral '+rec.n+'\nRunning total: '+tot.c+' (next 10 AED at '+(Math.floor(Math.max(0,tot.c)/300)+1)*300+')\nGood: '+G.join('; ')+'\nBad: '+(B.join('; ')||'none')+'\nNeutral: '+(N.join('; ')||'none'),headers:{Title:'Reflection: '+NAME,Tags:'last_quarter_moon',Priority:'default'},keepalive:true}).catch(()=>{});}catch(e){}
+  try{window.FAMNET&&FAMNET.tick({k:KID,d:RF.d,rf:{g:rec.g,b:rec.b,n:rec.n,G:G.slice(0,12).map(x=>x.slice(0,40)),B:B.slice(0,8).map(x=>x.slice(0,40)),N:N.slice(0,6).map(x=>x.slice(0,30)),at:rec.at},sid:'rf'+RF.d,at:Date.now()});}catch(e){}
   try{FAMMAIL.send('Reflection: '+NAME+' · '+RF.d+' · '+rec.g+' good, '+rec.b+' bad',{Child:NAME,Day:RF.d,'Saved at':FAMMAIL.time(rec.at),'Good deeds':rec.g+'\n'+G.map(x=>'• '+x).join('\n'),'Bad deeds':rec.b+(B.length?'\n'+B.map(x=>'• '+x).join('\n'):''),'Neutral':rec.n+(N.length?'\n'+N.map(x=>'• '+x).join('\n'):''),
     'Running total (good − bad)':tot.c,'Pocket money earned from deeds':Math.floor(Math.max(0,tot.c)/300)*10+' AED','To the next 10 AED':300-(((tot.c%300)+300)%300)});}catch(e){}
   alertBox('Saved. '+rec.g+' good, '+rec.b+' bad, '+rec.n+' neutral today. Your running total is now '+tot.c+'.');rReflect();}
@@ -429,12 +430,14 @@ let QLOG=[],QMS=0,QT0=0,QPASSED=[];
 setInterval(()=>{if((VIEW==='quran'||VIEW==='unit')&&!document.hidden&&document.hasFocus()&&Date.now()-lastAct<=120000){QMS+=1000;if(!QT0)QT0=Date.now();}},1000);
 function qSubmit(closing){if(!QLOG.length||PREVIEW)return false;
   try{FAMMAIL.send('Qur’an practice: '+NAME+' · '+QLOG.length+' recording'+(QLOG.length>1?'s':'')+(QPASSED.length?' · '+QPASSED.length+' ayah'+(QPASSED.length>1?'s':'')+' passed':''),{Child:NAME,Date:today(),'Time practising (active)':FAMMAIL.mins(QMS),'Started – submitted':FAMMAIL.time(QT0||Date.now())+' – '+FAMMAIL.time(Date.now()),
-    'Ayahs passed':QPASSED.join(', ')||'none yet','Every recording (score: sounds / madd / flow)':QLOG.join('\n'),'Pass mark':QPASS+'% overall; sounds '+QMIN.sound+', madd '+QMIN.timing+', flow '+QMIN.flow,'How it was sent':closing?'automatically, when the page was closed':'submitted by '+NAME},closing);}catch(e){}
+    'Ayahs passed':QPASSED.join(', ')||'none yet','Every recording (score: sounds / madd / flow)':QLOG.join('\n'),'Pass mark':QPASS+'% overall; sounds '+QMIN.sound+', madd '+QMIN.timing+', flow '+QMIN.flow,'What went well':QPASSED.length?'• Passed: '+QPASSED.join(', '):'• Practised '+FAMMAIL.mins(QMS)+' and recorded '+QLOG.length+' time'+(QLOG.length>1?'s':''),
+    'What to improve':'• Listen to the qari again before each try and copy the stretch (madd) and the pauses\n• Aim for '+QPASS+'% overall on each line'+(QPASSED.length?'':' to unlock the next ayah'),
+    'How it was sent':closing?'automatically, when the page was closed':'submitted by '+NAME},closing,{kid:KID,title:'Qur’an practice'});}catch(e){}
   QLOG=[];QMS=0;QT0=0;QPASSED=[];return true;}
 function qLog(u,n,ov,L,pass){QLOG.push(u.name+' '+n+': '+ov+'%'+(L?' ('+L.sound+' / '+L.timing+' / '+L.flow+')':'')+(pass?' ✓ passed':''));if(pass)QPASSED.push(u.name+' '+n);
   const P=QP(),S=P[u.id],tot=u.a[1]-u.a[0]+1;if(pass&&S&&S.passed.length===tot&&!S.doneSent){S.doneSent=Date.now();QSAVE(P);
-    try{fetch(ALERT,{method:'POST',body:NAME+' passed every ayah of '+u.name+' ('+u.title+').\nTrials per ayah: '+Object.entries(S.trials).map(([a,t])=>a+': '+t.join(', ')+'%').join(' | '),headers:{Title:'Qur’an: '+NAME+' completed '+u.name,Tags:'star',Priority:'default'},keepalive:true}).catch(()=>{});}catch(e){}}}
-addEventListener('pagehide',()=>{if(!QLOG.length||PREVIEW)return;try{navigator.sendBeacon(ALERT,'Qur’an practice: '+NAME+' · '+QLOG.length+' trials\n'+QLOG.join('\n'));}catch(e){}qSubmit(true);});
+  }}
+addEventListener('pagehide',()=>{if(!QLOG.length||PREVIEW)return;qSubmit(true);});
 const qSubBtn=()=>`<div class="card"><button class="btn gold" id="qsub">✅ Submit today’s Qur’an practice${QLOG.length?' ('+QLOG.length+' recording'+(QLOG.length>1?'s':'')+')':''}</button><p class="note">Sends Dad your recordings’ scores and how long you practised.</p></div>`;
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='qsub'){if(qSubmit(false))alertBox('Submitted. Dad has your Qur’an practice: well done!');else alertBox('Record at least one ayah first, then submit.');if(VIEW==='quran')rQuran();else if(VIEW==='unit')rUnit();}});
 

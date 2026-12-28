@@ -1,9 +1,9 @@
 /* Islamic first (25 Dec 2026): Study Plus and the Pilot Academy stay closed until today's Islamic topic is complete.
    Same days as the family planner: every holiday weekday and every school day except Tuesday (madrasa). Weekends are open.
-   Done = finished on this device, or the finish message is on the planner's channel (any device). */
+   Done = finished on this device, or the finish message is in the planner's own Google script (any device; 28 Dec 2026: no longer ntfy.sh). */
 (function(){
  if(window.ISLGATE)return;
- const ISL0='2026-12-25',ISLB='/mental-maths/family-planner/islamic.html',TICKS='https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=24h';
+ const ISL0='2026-12-25',ISLB='/mental-maths/family-planner/islamic.html';
  const TERMS=[['2026-08-31','2026-12-11','Term 1'],['2027-01-04','2027-04-02','Term 2'],['2027-04-12','2027-07-02','Term 3']];
  const BREAKS=[['2026-10-10','2026-10-18','Mid-term break'],['2026-12-12','2027-01-03','Winter break'],['2027-04-03','2027-04-11','Spring break'],['2027-07-03','2027-08-29','Summer holiday']];
  const pd=s=>new Date(s+'T12:00:00Z'),addD=(s,n)=>new Date(pd(s).getTime()+n*864e5).toISOString().slice(0,10);
@@ -12,7 +12,7 @@
  function islDay(s){if(s<ISL0)return false;const m=mode(s),wd=pd(s).getUTCDay();return(m==='holiday'&&wd!==0&&wd!==6)||(m==='school'&&wd!==2);}
  function islIndex(s){let n=0;for(let d=ISL0;d<s;d=addD(d,1))if(islDay(d))n++;return n%8;}
  const local=kid=>{try{return(JSON.parse(localStorage.getItem('isl_done')||'{}')||{})[kid]===today();}catch(e){return false;}};
- function remote(kid){return fetch(TICKS+'&n='+Date.now()).then(r=>r.text()).then(t=>t.split('\n').some(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return false;const x=JSON.parse(m.message);return x.k===kid&&x.d===today()&&x.i==='isl';}catch(e){return false;}})).catch(()=>false);}
+ function remote(kid){if(!window.FAMNET)return Promise.resolve(false);return FAMNET.ticks(1).then(L=>L.some(x=>x&&x.k===kid&&x.d===today()&&x.i==='isl')).catch(()=>false);}
  let box=null,timer=null;
  function show(kid){if(box)return;const name=kid==='MA'?'Mikaeel':'Omar',d=today();
   box=document.createElement('div');box.id='islGate';box.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(27,45,78,.92);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Arial,sans-serif';

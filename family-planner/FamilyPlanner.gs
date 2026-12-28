@@ -57,6 +57,11 @@ function handle_(b) {
   var role = role_(b.k);
   if (!role) return { ok: false, error: 'This link is not valid.' };
 
+  /* 28 Dec 2026: results from the boys' pages (Study Plus, Islamic, Pilot Academy) come here instead of ntfy.sh */
+  if (a === 'tick') return tick_(b.m);
+  if (a === 'ticks') return { ok: true, m: ticks_(b.days) };
+  if (a === 'mail') return mail_(b);
+
   if (a === 'load') {
     var rev = p.getProperty('REV') || '0';
     if (b.rev && String(b.rev) === rev) return { ok: true, role: role, same: true, rev: rev };
@@ -215,4 +220,67 @@ function sendWeeklyReport(soFar) {
     sent++;
   });
   return sent;
+}
+
+/* ---------- results from the boys' pages (28 Dec 2026) ----------
+   tick: a finished study block or free study, so the planner ticks itself. Kept per child per day for 3 days.
+   mail: a finished task. Emailed straight away to Mikaeel's school address, with Dad and the second parent
+   (the planner's email settings) in copy, and the feedback attached as a PDF. Omar's feedback goes to the same
+   address as its own email and attachment, so Mikaeel can forward it to him. */
+/* Mikaeel's school address is not written here (this file is public): it is kept in this project's private
+   Script properties (Project Settings > Script properties > SUBMIT_TO), or else taken from the planner's email settings. */
+function submitTo_(em) { return String(P_().getProperty('SUBMIT_TO') || em.MA || '').trim(); }
+function tick_(m) {
+  if (!m || typeof m !== 'object' || !okKid_(m.k) || !okDate_(m.d)) return { ok: false, error: 'bad tick' };
+  var text = JSON.stringify(m); if (text.length > 1500) return { ok: false, error: 'too big' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var p = P_(), key = 'tk_' + m.k + '_' + m.d, list = [];
+    try { list = JSON.parse(p.getProperty(key) || '[]'); } catch (x) {}
+    m.at = m.at || Date.now(); list.push(m);
+    while (JSON.stringify(list).length > 8500) list.shift();
+    p.setProperty(key, JSON.stringify(list));
+    var old = ymd_(new Date(Date.now() - 4 * 864e5));
+    p.getKeys().forEach(function (k) { if (k.indexOf('tk_') === 0 && k.slice(6) < old) p.deleteProperty(k); });
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function ticks_(days) {
+  var n = Math.min(Math.max(Number(days) || 2, 1), 4), out = [], p = P_(), all = p.getProperties(), from = ymd_(new Date(Date.now() - (n - 1) * 864e5));
+  for (var k in all) if (k.indexOf('tk_') === 0 && k.slice(6) >= from) { try { out = out.concat(JSON.parse(all[k])); } catch (x) {} }
+  return out;
+}
+function esc_(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function mail_(b) {
+  var kid = okKid_(b.kid) ? b.kid : 'MA', rows = b.rows && typeof b.rows === 'object' ? b.rows : {};
+  var subject = String(b.subject || 'Submission').slice(0, 180), size = JSON.stringify(rows).length;
+  if (size > 30000 || Object.keys(rows).length > 40) return { ok: false, error: 'too big' };
+  var id = String(b.id || '').slice(0, 40), p = P_();
+  if (id && p.getProperty('ms_' + id)) return { ok: true, dup: true };   // the same email sent twice (page closed and reopened)
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var cfg = {}; try { cfg = JSON.parse(p.getProperty('CFG') || '{}'); } catch (x) {}
+    var em = (cfg.settings || {}).emails || {}, to = submitTo_(em), cc = [em.me, em.parent2].filter(function (x) { return x && x !== to; });
+    if (!to) { to = cc.shift(); if (!to) return { ok: false, error: 'no email address set' }; }
+    var child = kid === 'OA' ? 'Omar' : 'Mikaeel', grade = kid === 'OA' ? 'Grade 3 · PYP' : 'Grade 7 · MYP 2';
+    var th = 'style="text-align:left;vertical-align:top;padding:7px 10px;border:1px solid #d5dbe5;background:#f2f5fa;width:34%"', td = 'style="vertical-align:top;padding:7px 10px;border:1px solid #d5dbe5;white-space:pre-wrap"';
+    var tab = '<table style="border-collapse:collapse;width:100%;font-size:13px">';
+    Object.keys(rows).forEach(function (k) { var v = rows[k]; if (v === '' || v == null) return;
+      var bg = /well/i.test(k) ? ' style="background:#e8f5e9"' : /improve|next time|gap/i.test(k) ? ' style="background:#fff8e1"' : '';
+      tab += '<tr' + bg + '><th ' + th + '>' + esc_(k) + '</th><td ' + td + '>' + esc_(v) + '</td></tr>'; });
+    tab += '</table>';
+    var doc = '<html><body style="font-family:Arial,sans-serif;color:#1b2d4e"><h2 style="margin:0 0 4px">' + esc_(child) + ' · ' + esc_(b.title || subject) + '</h2>' +
+      '<p style="margin:0 0 12px;color:#56607a">' + grade + ' · ' + Utilities.formatDate(new Date(), 'Asia/Dubai', 'EEE d MMM yyyy, HH:mm') + ' (Dubai)</p>' + tab +
+      '<p style="margin-top:14px;font-size:12px;color:#56607a">Feedback from the Family Planner.</p></body></html>';
+    var file = (child + ' feedback ' + Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd HHmm') + ' ' + String(b.title || '').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().slice(0, 50)).replace(/\s+/g, ' ').trim() + '.pdf';
+    var pdf = Utilities.newBlob(doc, MimeType.HTML, 'feedback.html').getAs(MimeType.PDF).setName(file);
+    var intro = kid === 'OA'
+      ? '<p>Hi Mikaeel,</p><p>Omar has finished a task. His feedback is attached as a PDF: <b>please forward this email to Omar</b> so he can read what he did well and what to improve.</p>'
+      : '<p>Hi Mikaeel,</p><p>Here is the feedback on the task you just finished. It is also attached as a PDF: read what went well and what to improve before your next session.</p>';
+    if (MailApp.getRemainingDailyQuota() < 1 + cc.length) return { ok: false, error: 'quota' };
+    MailApp.sendEmail({ to: to, cc: cc.join(','), subject: subject, htmlBody: intro + tab + '<p style="font-size:12px;color:#56607a">Sent automatically by the Family Planner.</p>', attachments: [pdf], name: 'Family Planner' });
+    if (id) p.setProperty('ms_' + id, String(Date.now()));
+    if (Math.random() < 0.1) p.getKeys().forEach(function (k) { if (k.indexOf('ms_') === 0 && Date.now() - Number(p.getProperty(k)) > 3 * 864e5) p.deleteProperty(k); });
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
