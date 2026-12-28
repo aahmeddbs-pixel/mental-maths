@@ -620,7 +620,7 @@ function oaBlock(sub,s,m,j,lead){
 }
 const oaTitle=sub=>OAN[sub];
 function buildDay2(kid,s,extra){
-  /* 28 Dec 2026 (second update): Mon–Thu Islamic 20 + one subject 20 straight after Asr at 5, then out until 6:30.
+  /* 28 Dec 2026 (second update): Mon–Thu Islamic 20 + one subject 20 straight after Asr at 5, then out until 6:30 (Thursday: no going out, time at home).
      Holiday weekdays: one hour (Islamic 20 + two subjects 20 each). Friday: 2 hours after Jumu'ah (Islamic + two subjects,
      30 min each, and 30 min homework). Saturday: no study. Sunday: Islamic 20, homework check 30, one subject 20.
      Madrasa Tue 5–6, Sat and Sun 11–12, half an hour each; who goes first alternates every madrasa day. */
@@ -684,7 +684,8 @@ function buildDay2(kid,s,extra){
         if(sl.end<=sl.start)L.splice(L.indexOf(sl),1);else sl.detail='Shorter today because of extra study. '+sl.detail;}
       if(rem>0){const take=Math.min(rem,Math.max(0,outB-outA-30));if(take>0){L.push({id:'xs'+(n0+1),start:outA,end:outA+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Online play wasn\'t enough to cover it, so this comes out of going-out time.',mins:take});outA+=take;rem-=take;}}}
   }
-  if(outA<outB)L.push({id:'play',start:outA,end:outB,cat:'play',title:'Out & play',detail:'In by '+(outB===t2m('19:00')?'7':'6:30')+' pm. Pray Maghrib on time.'});
+  if(outA<outB){if(mode==='school'&&wd===4)L.push({id:'home4',start:outA,end:outB,cat:'free',title:'Time at home',detail:'No going out on Thursdays: everyone is home late. Pray Maghrib on time.'});   // 28 Dec 2026
+    else L.push({id:'play',start:outA,end:outB,cat:'play',title:'Out & play',detail:'In by '+(outB===t2m('19:00')?'7':'6:30')+' pm. Pray Maghrib on time.'});}
   if(wd===2&&mode!=='school'&&ms){L.push(madItem(ms[0],ms[1],'Come in from playing 5 minutes before. '));carve(L,ms[0],ms[1]);}   // holiday Tuesday: madrasa 5–6 still
   // evenings
   if(kid==='MA'){const bw=nextSchool?[t2m('18:30'),t2m('19:30')]:[t2m('19:00'),t2m('20:00')],win=nextSchool?'6:30 and 7:30 pm':'7 and 8 pm';
