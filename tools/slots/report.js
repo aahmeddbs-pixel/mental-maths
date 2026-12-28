@@ -3,10 +3,10 @@
    started or not, time studied and active time, questions and score, what was done, what went well, what to improve,
    what is carried to tomorrow (knowledge gaps, missed minutes, a missed reflection), time away from the screen and
    idle spells, and the child's own reflection. Data: the planner's channel (slot plans from the planner, progress
-   notes from Study Plus, the Pilot Academy and the Islamic page). Email: FormSubmit, Dad's private alias. */
+   notes from Study Plus, the Pilot Academy and the Islamic page). Sent to Dad's ntfy alerts channel, and by email once the SLOT_EMAIL secret is set. */
 const fs = require('fs'), path = require('path');
 const TOPIC = 'https://ntfy.sh/sisd-plan-ticks-7f3a9c21e4/json?poll=1&since=20h';
-const MAIL = 'https://formsubmit.co/ajax/c5e62fdbdf4cb4007e6c17d86a79912d';
+const OUT = 'sisd-sp-031ed9e22c9e0187';   // Dad's alerts channel in the ntfy app
 const STATE = path.join(__dirname, 'sent.json'), START = +(process.env.START || 0);
 const NAME = { MA: 'Mikaeel', OA: 'Omar' };
 const OAG = { maths: ['Maths', 'Tables'], spelling: ['Spelling'], lessons: ['Explore', 'Writing'] }, MAG = { maths: 'Maths', english: 'English', science: 'Science', ins: 'I&S' };
@@ -73,12 +73,13 @@ const dayStart = d => Date.parse(d + 'T00:00:00+04:00');
       'Reflection: what I learned': refl ? refl.l : (reflMissed ? 'NOT DONE' : '–'), 'Reflection: what I found difficult': refl ? refl.d : '', 'Reflection: how I will improve': refl ? refl.i : ''
     };
     const subject = 'Slot report · ' + NAME[P.k] + ' · ' + hm(sl.s) + '–' + hm(sl.e) + ' ' + sl.ti + ' · ' + (status.split(':')[0].split(' (')[0]) + (R.length || subs.length ? ' · ' + actM + ' min active' + (sc != null ? ', ' + sc + '%' : '') : '');
-    const body = new URLSearchParams({ _subject: subject, _template: 'table', _captcha: 'false' }); Object.entries(rows).forEach(([k, v]) => { if (v !== '' && v != null) body.append(k, String(v)); });
     if (process.env.DRY) { console.log('DRY', subject); st.sent[key] = now; continue; }
-    const r = await fetch(MAIL, { method: 'POST', body, headers: { Accept: 'application/json', Origin: 'https://aahmeddbs-pixel.github.io', Referer: 'https://aahmeddbs-pixel.github.io/mental-maths/family-planner/' } });
+    // pushed to Dad's ntfy app; also emailed by ntfy when the repo's private SLOT_EMAIL secret holds his address
+    const text = Object.entries(rows).filter(([k, v]) => v !== '' && v != null).map(([k, v]) => String(v).includes('\n') ? k + ':\n' + v : k + ': ' + v).join('\n');
+    const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: OUT, title: subject.slice(0, 200), priority: 4, message: text.slice(0, 3800), ...(process.env.SLOT_EMAIL ? { email: process.env.SLOT_EMAIL } : {}), tags: [status.startsWith('COMPLETED') ? 'white_check_mark' : status.startsWith('NOT') ? 'x' : 'warning'] }) });
     const j = await r.json().catch(() => ({}));
-    console.log(key, r.status, JSON.stringify(j).slice(0, 160));
-    if (j.success === true || j.success === 'true') { st.sent[key] = now; sent++; }
+    console.log(key, r.status, j.id ? 'ok' : JSON.stringify(j).slice(0, 160));
+    if (r.ok && j.id) { st.sent[key] = now; sent++; } else if (r.status === 429) break;
   }
   fs.writeFileSync(STATE, JSON.stringify(st));
   console.log('sent', sent);

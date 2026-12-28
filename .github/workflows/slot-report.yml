@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: node tools/slots/report.js
-        env: { START: "1798441000000", TEST: "${{ inputs.test }}" }
+        env: { START: "1798441000000", TEST: "${{ inputs.test }}", SLOT_EMAIL: "${{ secrets.SLOT_EMAIL }}" }
       - run: |
           git config user.name "aahmeddbs-pixel"; git config user.email "aahmeddbs-pixel@users.noreply.github.com"
           git add tools/slots/sent.json
