@@ -579,7 +579,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--blue);margin-top:10px
 
   // ---------- Settings ----------
   // The web app link of hosting/Code.gs in Mr Ahmed's Google account. Empty = hosting is switched off and hidden.
-  const HOST_URL="";
+  const HOST_URL="https://script.google.com/macros/s/AKfycbz7z9C0CUE8OqgBeb_LkZvfRChdd8Ux-TWbQItxcVc-uECjieCIFjwfuIFzokUCrxEt/exec";   // Quiz Challenge Rooms (Apps Script in sisd.design.computing1), deployed 28 Dec 2026
   const settings={topic:"maths", mode:"online", players:1, level:"medium", input:"choice", sound:"on", music:"on", count:100};
   let savedNames=[]; try{ savedNames=JSON.parse(load("mm_names")||"[]"); }catch(e){}
   if(!savedNames.length){ const o=load("mm_name"); if(o) savedNames=[o]; }
