@@ -651,6 +651,15 @@ function buildDay2(kid,s,extra){
     if(rem>0){const take=Math.min(rem,Math.max(0,outB-outA));if(take>0){L.push({id:'xs',start:outA,end:outA+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Instead of playing, because of yesterday\'s missed targets.',mins:take});outA+=take;rem-=take;}L.deferred=rem;rem=0;}
   } else {
     if(mode==='school'&&fri){L.push(I('school','07:00','12:15','free','School until 11:30','Home by 12:15.'));L.push(I('ready','12:15','12:45','routine','Shower & get ready for Jumu\'ah',''));}
+    else if(s==='2026-12-29'){   // 29 Dec only: study 9–10, so up at 8:15
+      bedRota(L,s,kid,t2m('08:15'),t2m('08:25'),'Up at 8:15 today: study starts at 9.');
+      L.push(I('shower','08:25','08:40','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
+      L.push(I('bfast','08:40','08:55','routine','Breakfast, then clear your plate','Desk ready by 9.'));
+      L.push(islItem(kid,s,t2m('09:00'),20));study(0,t2m('09:20'),20,subs[0]);study(1,t2m('09:40'),20,subs[1]);
+      if(kid==='MA')L.push(I('mchore','10:00','10:15','chore','Morning chore',pick(BANK.maChore,s)));
+      else L.push(I('mchore','10:00','10:15','chore','Morning tidy-up chore',pick(BANK.oaChore,s)+'. Missed = 15 min extra study.',{pen:15}));
+      L.push(I('free1','10:15','12:00','free','Free time','Reading, a hobby, or helping at home.'));
+    }
     else {   // a day at home: up by 9
       bedRota(L,s,kid,t2m('09:00'),t2m('09:10'),'Up by 9:00 at the latest.');
       L.push(I('shower','09:10','09:30','routine','Shower & get dressed','Teeth brushed, clean clothes on.'));
