@@ -857,6 +857,12 @@ function evalDay(kid,s,depth=0,uptoNow){
   const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
   r.reflMiss=0;Object.keys(stt).forEach(k=>{if(k.startsWith('~r:')&&stt[k]===0){r.reflMiss++;r.penalty+=5;}});   // a session ended without its reflection: +5 min
   r.carry=r.short>=15?r.short:0;   // study missed: under 15 min is forgiven, 15 min or more moves to the next day, taken from play time
+  /* 30 Dec 2026: on holidays and weekends missed study comes out of that day's playtime; only what playtime cannot cover moves to the next day */
+  if(s>=NEW2&&dayMode(s).mode!=='school'&&r.short>0){
+    const miss=items.filter(i=>i.cat==='study'&&stt[i.id]!=='exc'&&stt[i.id]!=='nh'&&(i.credit||0)<i.mins);
+    const from=miss.length?Math.min(...miss.map(i=>i.end)):24*60;
+    const cap=items.filter(i=>i.cat==='play'||i.id==='home4'||/^free/.test(i.id)||/^mu/.test(i.id)).reduce((a,i)=>a+Math.max(0,i.end-Math.max(i.start,from)),0);
+    r.cover=Math.min(r.short,cap);const rest=r.short-r.cover;r.carry=rest>=15?rest:0;}
   r.raw=r.carry+r.penalty;
   r.deferred=items.deferred||0;r.capped=r.raw>cap;
   r.extraTomorrow=Math.min(cap,r.raw)+r.deferred;
@@ -1237,10 +1243,10 @@ document.addEventListener('pointerdown',()=>{try{if(!audioCtx&&localStorage.getI
 /* ================= boot ================= */
 if(!API||!KEY)rSetup();
 else{
-  load(true);setTimeout(pullTicks,4000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
+  load(true);setTimeout(pullTicks,4000);setInterval(()=>{if(!document.hidden)pullTicks();},45000);
   setInterval(()=>{if(!document.hidden&&!busyWrites)load(false);},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
-  setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on')){EVC={};rDay();}},60000);   // every minute: today's plan worked out again (make-up study, playtime)
+  setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on')){EVC={};rDay();}},45000);   // every 45 seconds: today's plan worked out again (make-up study, playtime)
   document.addEventListener('visibilitychange',()=>{if(document.hidden||!loaded)return;pullTicks();load(false);if(view==='day'&&cur===today()&&!$('#modal').classList.contains('on')){EVC={};rDay();}});
 }
 }
