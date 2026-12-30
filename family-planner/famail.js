@@ -29,7 +29,7 @@
   }
   function send(subject, rows, closing, opt) {
     rows = rows || {};
-    const m = { s: subject, r: rows, t: (opt && opt.title) || subject.replace(/^[^·]*·\s*/, '').slice(0, 90), kid: kidOf(subject, rows, opt), at: Date.now(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+    const m = { s: subject, r: rows, t: (opt && opt.title) || subject.replace(/^[^·]*·\s*/, '').slice(0, 90), kid: kidOf(subject, rows, opt), at: Date.now(), id: (opt && opt.id) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)) };   // a fixed id is sent only once
     const a = q(); a.push(m); setq(a);   // kept until the script confirms
     const l = link();
     if (closing && l && navigator.sendBeacon) { try { if (navigator.sendBeacon(api(l), new Blob([body(m, l)], { type: 'text/plain' }))) return; } catch (e) {} }   // stays queued: the id stops a double email
