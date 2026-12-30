@@ -829,7 +829,7 @@ function makeUp(kid,s,items,SI,stt,nm){
 function evalDay(kid,s,depth=0,uptoNow){
   if(Date.now()-EVT>1500){EVC={};EVT=Date.now();}const ck=kid+'|'+s+'|'+(uptoNow?1:0);if(EVC[ck])return EVC[ck];
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
-  {const dx=dadX(kid,s);if(dx>0)items.filter(i=>/^xs/.test(i.id)).forEach(i=>{i.detail='Includes '+dx+' min Dad added for today (bedtime not kept), taken from online play. Use it for the subject that needs it most (Study Plus for Mikaeel, Omar's Learning for Omar). '+i.detail.replace(/^Instead of online play, because of yesterday's missed targets\.\s*/,'');});}
+  {const dx=dadX(kid,s);if(dx>0)items.filter(i=>/^xs/.test(i.id)).forEach(i=>{i.detail='Includes '+dx+' min Dad added for today (bedtime not kept), taken from online play. Use it for the subject that needs it most (Study Plus for Mikaeel, Omar’s Learning for Omar). '+i.detail.replace(/^Instead of online play, because of yesterday's missed targets\.\s*/,'');});}
   const r={items,extra,target:0,studied:0,actual:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0,bankIn:{},bankOut:{}};
   // study slots: real minutes recorded (from the trackers or typed in); a slot the tracker marked as met counts in full
   const bank=s>=BANK0?bankIn(kid,s,depth):{};r.bankIn=Object.assign({},bank);
