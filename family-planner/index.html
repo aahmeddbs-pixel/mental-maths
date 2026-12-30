@@ -742,7 +742,11 @@ const TRACK=['routine','chore','study','prayer','extra','madrasa'];
 const dayKey=(kid,s)=>kid+'_'+s;
 const stat=(kid,s)=>(S.days[dayKey(kid,s)]||{}).st||{};
 const hasRec=(kid,s)=>Object.keys(stat(kid,s)).length>0;
-function extraFor(kid,s,depth=0){const prev=addD(s,-1);if(depth>45||!hasRec(kid,prev)||prev>=today())return 0;return evalDay(kid,prev,depth+1).extraTomorrow;}
+/* 30 Dec 2026: extra study Dad sets for a day (late to bed, behaviour), on top of anything carried from the day before; it comes out of online play first */
+const DADX={'MA|2026-12-31':45,'OA|2026-12-31':45};
+function dadX(kid,s){const st=((S.days[kid+'_'+s]||{}).st)||{};return Math.max(0,Math.min(240,(+st['+xs']||0)))+(DADX[kid+'|'+s]||0);}
+function extraBase(kid,s,depth=0){const prev=addD(s,-1);if(depth>45||!hasRec(kid,prev)||prev>=today())return 0;return evalDay(kid,prev,depth+1).extraTomorrow;}
+function extraFor(kid,s,depth=0){return extraBase(kid,s,depth)+dadX(kid,s);}
 const penOf=it=>it.pen!=null?it.pen:(it.cat==='prayer'?+S.settings.extraPrayer:+S.settings.extraChore);
 function money(kid,s,uptoNow){
   const r=evalDay(kid,s,0,uptoNow),stt=stat(kid,s),done=id=>stt[id]==='done';
@@ -825,6 +829,7 @@ function makeUp(kid,s,items,SI,stt,nm){
 function evalDay(kid,s,depth=0,uptoNow){
   if(Date.now()-EVT>1500){EVC={};EVT=Date.now();}const ck=kid+'|'+s+'|'+(uptoNow?1:0);if(EVC[ck])return EVC[ck];
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
+  {const dx=dadX(kid,s);if(dx>0)items.filter(i=>/^xs/.test(i.id)).forEach(i=>{i.detail='Includes '+dx+' min Dad added for today (bedtime not kept), taken from online play. Use it for the subject that needs it most (Study Plus for Mikaeel, Omar's Learning for Omar). '+i.detail.replace(/^Instead of online play, because of yesterday's missed targets\.\s*/,'');});}
   const r={items,extra,target:0,studied:0,actual:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0,bankIn:{},bankOut:{}};
   // study slots: real minutes recorded (from the trackers or typed in); a slot the tracker marked as met counts in full
   const bank=s>=BANK0?bankIn(kid,s,depth):{};r.bankIn=Object.assign({},bank);
@@ -935,6 +940,7 @@ function rDay(){
   if(ro())h+=`<div class="bar-msg view">Live view. Parents tick tasks as they're done. Missed tasks and unfinished study add extra study time tomorrow.<br><button id="remBtn" style="margin-top:8px;border:0;border-radius:8px;padding:8px 12px;font-weight:bold;background:#1B2D4E;color:#fff">Turn on reminder sound &amp; alerts</button> <button id="remTest" style="margin-top:8px;border:1px solid #1B2D4E;border-radius:8px;padding:8px 12px;font-weight:bold;background:#fff;color:#1B2D4E">Show a test reminder</button><span style="display:block;font-weight:normal;font-size:12px;margin-top:6px">Reminders pop up 5 minutes before each task and again when it starts, while this page is open.</span></div>`;
   h+=`<div class="card"><div class="datebar"><button id="prev" aria-label="Previous day">‹</button><div class="d"><b>${nice(cur)}</b><span class="badge ${bc}">${esc(dm.label)}</span>${isToday?'':'<br><button class="linkbtn" id="tod">Back to today</button>'}</div><button id="next" aria-label="Next day">›</button></div>
   <div class="prayers">${PNAMES.map((n,i)=>`<div>${fri&&i===1?'Jumu\'ah':n}<b>${fri&&i===1?'12:45':m2t(pt[i])}</b></div>`).join('')}</div></div>`;
+  if(!ro())h+=`<div class="card"><h2>Extra study for this day</h2><p class="note">Set by Dad (for example, bedtime not kept). It comes out of online play first. Currently <b>${dadX(kid,cur)} min</b>.</p><input id="dxm" type="number" inputmode="numeric" min="0" max="240" value="${+((stt['+xs'])||0)}" style="width:90px"> min <button class="btn" id="dxok">Save</button></div>`;
   if(soon.length)h+=`<div class="bar-msg warn">Coming up: ${soon.map(a=>esc(a.subject+' '+a.type)+' · '+short(a.date)).join(' · ')}. Prep is built into the study blocks.</div>`;
   h+=`<div class="card"><h2>Study target</h2><div class="tgt"><div><b>${r.target}</b>min target</div><div><b>${r.actual}</b>min studied</div><div><b class="${r.targetMet?'ok':''}">${r.targetMet?'Met ✓':(r.target-r.studied-r.excused)}</b>${r.targetMet?'target':'min to go'}</div></div>
   <div class="prog"><i style="width:${pct}%;background:${r.targetMet?'var(--ok)':'var(--study)'}"></i></div>
@@ -970,6 +976,7 @@ function rDay(){
   <p class="note">${ro()?'✓ done · number = minutes studied · EXC excused · ✗ not met.':'Chores, routine and prayers: tap once for done ✓, again for excused (EXC, no penalty), again to clear. Study: tap to record full time, part of it, or excused. Count only the minutes actually worked.'} Anything still empty after its end time turns red. Next day: unfinished study of 15 minutes or more carries over (less than 15 minutes is forgiven), plus ${S.settings.extraChore} min per missed chore (15 for ${kid==='MA'?'bird food and bird water':'tidy-up chores'}) and ${S.settings.extraPrayer} min per missed prayer, up to ${S.settings[kid==='MA'?'capMA':'capOA']} min. Extra study takes the place of online play first (on school days, evening screen time). On holidays and Fridays anything more cuts into going-out time; Monday to Thursday the rest is held over to Friday afternoon.</p></div>
   <button class="btn" id="sum">End-of-day summary</button>`;
   $('#view').innerHTML=h;
+  {const b=$('#dxok');if(b)b.onclick=()=>{const n=Math.max(0,Math.min(240,parseInt($('#dxm').value,10)||0)),k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);if(n)s2['+xs']=n;else delete s2['+xs'];d.st=s2;EVC={};render();save({action:'saveDay',kid,date:cur,st:s2});};}
   $('#prev').onclick=()=>{cur=addD(cur,-1);render(true);maybeReload();};$('#next').onclick=()=>{cur=addD(cur,1);render(true);maybeReload();};
   if($('#tod'))$('#tod').onclick=()=>{cur=T;render(true);};
   if(!ro())document.querySelectorAll('.chk').forEach(b=>b.onclick=()=>tap(b.dataset.id,r.items.find(i=>i.id===b.dataset.id)));
