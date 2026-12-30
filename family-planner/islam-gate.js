@@ -13,7 +13,7 @@
   return(m==='holiday'&&wd!==0&&wd!==6)||(m==='school'&&wd!==2);}
  function islIndex(s){let n=0;for(let d=ISL0;d<s;d=addD(d,1))if(islDay(d))n++;return n%8;}
  const local=kid=>{try{return(JSON.parse(localStorage.getItem('isl_done')||'{}')||{})[kid]===today();}catch(e){return false;}};
- function remote(kid){if(!window.FAMNET)return Promise.resolve(false);return FAMNET.ticks(1).then(L=>L.some(x=>x&&x.k===kid&&x.d===today()&&x.i==='isl')).catch(()=>false);}
+ function remote(kid){if(!window.FAMNET)return Promise.resolve(false);return FAMNET.ticks(1).then(L=>L.some(x=>x&&x.k===kid&&x.d===today()&&x.i==='isl'&&x.ok!==0)).catch(()=>false);}
  let box=null,timer=null;
  function show(kid){if(box)return;const name=kid==='MA'?'Mikaeel':'Omar',d=today();
   box=document.createElement('div');box.id='islGate';box.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(27,45,78,.92);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Arial,sans-serif';
