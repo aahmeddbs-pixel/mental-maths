@@ -787,6 +787,31 @@ function moneyCard(T,isToday){
   return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b class="${shown>0?'ok':shown<0?'bad':''}">${fmtA(shown)}</b>${isToday?'today so far':'this day'}</div><div><b class="${wk<0?'bad':''}">${fmtA(Math.round(wk*100)/100)}</b>this week</div><div><b class="${tot<0?'bad':'ok'}">${fmtA(tot)}</b>total made</div></div>
   <div class="why ${doneAll?'ok':lost?'bad':''}">${baseTxt}</div>${bonTxt?`<div class="why ${m.bonus?'ok':''}">${bonTxt}</div>`:''}<div class="why ${m.missedMin?'bad':'ok'}">${dedTxt}</div>${m.deed?`<div class="why ok">🌙 300 more good deeds reached: +${m.deed} AED</div>`:''}<p class="note" style="margin-top:6px">${rule} ${lose} Plus 10 AED for every 300 good deeds in the evening reflection (after bad deeds).</p></div>`;
 }
+/* 30 Dec 2026: study missed today, or started late, is made up the same day out of playtime (online play, going out,
+   free time), from now on. The planner works it out again every minute from the trackers' results, so playtime shrinks
+   (or comes back once the missed session is done) without anyone refreshing the page. */
+function makeUp(kid,s,items,SI,stt,nm){
+  let need=0;const why=[],links=[];
+  SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;
+    const A=AUTO[kid+'|'+s+'|'+it.id];let t0=null;
+    if(A)Object.keys(A.ses).forEach(k=>{const n=+String(k).replace(/\D/g,'');if(n>1e12&&(t0===null||n<t0))t0=n;});
+    const sm=t0?(d=>d.getHours()*60+d.getMinutes())(new Date(t0)):null,short=Math.max(0,it.mins-(it.credit||0));
+    const running=sm!==null&&nm<sm+it.mins+5;
+    if(it.end<=nm&&short>0&&!running){need+=short;why.push(esc(it.title)+': '+short+' min '+(it.credit?'short':'missed'));links.push(it.detail);}
+    else if(sm!==null&&sm>it.start+2){const late=Math.min(it.mins,sm-it.start);need+=late;why.push(esc(it.title)+': started '+late+' min late');}
+  });
+  if(need<=0)return 0;
+  const slots=items.filter(i=>(i.cat==='play'||i.id==='home4'||/^free/.test(i.id))&&i.end>nm).sort((a,b)=>a.start-b.start);
+  let left=need,n=0;
+  for(const sl of slots){if(left<=0)break;const a=Math.max(sl.start,Math.ceil(nm/5)*5);if(a>=sl.end)continue;const take=Math.min(left,sl.end-a);
+    if(a===sl.start)sl.start+=take;else if(a+take<sl.end){items.push(Object.assign({},sl,{id:sl.id+'b'+n,start:a+take,end:sl.end}));sl.end=a;}else sl.end=a;
+    items.push({id:'mu'+n,start:a,end:a+take,cat:'extra',title:'Make-up study · '+take+' min',mins:take,
+      detail:'<b>Today\'s missed study comes out of playtime.</b> '+why.join(' · ')+'.<br>'+(links.length?'Do the missed session'+(links.length>1?'s':'')+' now:<br>'+links.join('<br>'):'Carry on with today\'s study.')});
+    left-=take;n++;}
+  for(let i=items.length-1;i>=0;i--)if((items[i].cat==='play'||items[i].id==='home4'||/^free/.test(items[i].id))&&items[i].end<=items[i].start)items.splice(i,1);
+  items.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
+  return need-left;
+}
 function evalDay(kid,s,depth=0,uptoNow){
   if(Date.now()-EVT>1500){EVC={};EVT=Date.now();}const ck=kid+'|'+s+'|'+(uptoNow?1:0);if(EVC[ck])return EVC[ck];
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
@@ -826,6 +851,7 @@ function evalDay(kid,s,depth=0,uptoNow){
       else r.pending.push(it);
     }
   });
+  if(s>=NEW2&&s===today()&&!depth){try{r.makeup=makeUp(kid,s,items,SI,stt,nm);}catch(e){}}   // missed or late study: made up from today's playtime
   const dueStudy=uptoNow?items.filter(i=>(i.cat==='study'||i.cat==='extra')&&i.end<=nm).reduce((a,b)=>a+b.mins,0):r.target;
   r.short=Math.max(0,dueStudy-r.studied-r.excused);
   const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
@@ -1214,7 +1240,8 @@ else{
   load(true);setTimeout(pullTicks,4000);setInterval(()=>{if(!document.hidden)pullTicks();},60000);
   setInterval(()=>{if(!document.hidden&&!busyWrites)load(false);},20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false);});
-  setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on'))rDay();},60000);
+  setInterval(()=>{if(loaded&&view==='day'&&cur===today()&&!$('#modal').classList.contains('on')){EVC={};rDay();}},60000);   // every minute: today's plan worked out again (make-up study, playtime)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden||!loaded)return;pullTicks();load(false);if(view==='day'&&cur===today()&&!$('#modal').classList.contains('on')){EVC={};rDay();}});
 }
 }
 </script>
