@@ -705,14 +705,14 @@ function buildDay2(kid,s,extra){
     if(kid==='MA'&&mode==='school'&&!fri)L.push(I('shoes','18:30','19:00','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
     L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
     L.push(I('refl','19:30','19:40','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
-    L.push(I('bread','19:40','20:00','routine','Wind down & bedtime reading',kid==='MA'?'Teeth brushed, then read your book in bed.':'Teeth brushed, then read a book in bed or with a parent.'));
+    L.push(I('bread','19:40','20:00','routine','Wind down & bedtime reading',(kid==='MA'?'Teeth brushed, then read your book in bed.':'Teeth brushed, then read a book in bed or with a parent.')+' Missed = 20 min extra study tomorrow.',{pen:s==='2026-12-30'?0:20}));
     L.push(I('bedtime','20:00','20:05','routine','Lights out at 8 pm',''));
   } else {   // no school tomorrow: grandparents 8–9, lights out at 9
     if(outB<=t2m('18:30')){L.push(I('eshower','18:30','19:00','routine','Shower & change','Pyjamas on.'));L.push(I('dinner','19:00','19:20','free','Dinner',''));
       L.push(I('tidy','19:20','19:30','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));}
     else L.push(I('eshower','19:00','19:30','routine','Shower, change & eat','Pyjamas on. Dinner.'));
     L.push(I('refl','19:30','19:40','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
-    L.push(I('bread','19:40','20:00','routine','Bedtime reading · 20 min',kid==='MA'?'Read your book, aviation or your class book.':'Read a book, or with a parent.'));
+    L.push(I('bread','19:40','20:00','routine','Bedtime reading · 20 min',(kid==='MA'?'Read your book, aviation or your class book.':'Read a book, or with a parent.')+' Missed = 20 min extra study tomorrow.',{pen:s==='2026-12-30'?0:20}));
     L.push(I('gp','20:00','21:00','chore','Call grandparents','8:00–9:00 pm.'));
     L.push(I('bedtime','21:00','21:05','routine','Lights out at 9 pm','Teeth brushed.'));
   }
@@ -743,7 +743,7 @@ const dayKey=(kid,s)=>kid+'_'+s;
 const stat=(kid,s)=>(S.days[dayKey(kid,s)]||{}).st||{};
 const hasRec=(kid,s)=>Object.keys(stat(kid,s)).length>0;
 /* 30 Dec 2026: extra study Dad sets for a day (late to bed, behaviour), on top of anything carried from the day before; it comes out of online play first */
-const DADX={'MA|2026-12-31':45,'OA|2026-12-31':45};
+const DADX={'MA|2026-12-31':65,'OA|2026-12-31':65},DADW={'2026-12-31':'45 min for not keeping bedtime and 20 min for the bedtime reading missed on 30 Dec'};
 function dadX(kid,s){const st=((S.days[kid+'_'+s]||{}).st)||{};return Math.max(0,Math.min(240,(+st['+xs']||0)))+(DADX[kid+'|'+s]||0);}
 function extraBase(kid,s,depth=0){const prev=addD(s,-1);if(depth>45||!hasRec(kid,prev)||prev>=today())return 0;return evalDay(kid,prev,depth+1).extraTomorrow;}
 function extraFor(kid,s,depth=0){return extraBase(kid,s,depth)+dadX(kid,s);}
@@ -829,7 +829,7 @@ function makeUp(kid,s,items,SI,stt,nm){
 function evalDay(kid,s,depth=0,uptoNow){
   if(Date.now()-EVT>1500){EVC={};EVT=Date.now();}const ck=kid+'|'+s+'|'+(uptoNow?1:0);if(EVC[ck])return EVC[ck];
   const extra=extraFor(kid,s,depth),items=buildDay(kid,s,extra),stt=stat(kid,s),nm=nowMin();
-  {const dx=dadX(kid,s);if(dx>0)items.filter(i=>/^xs/.test(i.id)).forEach(i=>{i.detail='Includes '+dx+' min Dad added for today (bedtime not kept), taken from online play. Use it for the subject that needs it most (Study Plus for Mikaeel, Omar’s Learning for Omar). '+i.detail.replace(/^Instead of online play, because of yesterday's missed targets\.\s*/,'');});}
+  {const dx=dadX(kid,s);if(dx>0)items.filter(i=>/^xs/.test(i.id)).forEach(i=>{i.detail='Includes '+dx+' min Dad added for today ('+(DADW[s]||'set by Dad')+'), taken from online play. Use it for the subject that needs it most (Study Plus for Mikaeel, Omar’s Learning for Omar). '+i.detail.replace(/^Instead of online play, because of yesterday's missed targets\.\s*/,'');});}
   const r={items,extra,target:0,studied:0,actual:0,excused:0,met:[],missed:[],exc:[],pending:[],choreMiss:0,prayerMiss:0,penalty:0,bankIn:{},bankOut:{}};
   // study slots: real minutes recorded (from the trackers or typed in); a slot the tracker marked as met counts in full
   const bank=s>=BANK0?bankIn(kid,s,depth):{};r.bankIn=Object.assign({},bank);
