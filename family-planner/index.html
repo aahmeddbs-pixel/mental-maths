@@ -687,9 +687,9 @@ function buildDay2(kid,s,extra){
       outA=Math.max(pt[2]+10,t2m('15:00'));outB=sat?t2m('19:00'):t2m('18:30');
     }
     // extra study: online play first (latest first), then going-out time
-    if(rem>0){const slots=L.filter(i=>i.cat==='play'&&/^online/.test(i.id)).sort((a,b)=>b.start-a.start);
-      for(const sl of slots){if(rem<=0)break;const take=Math.min(rem,sl.end-sl.start);sl.end-=take;rem-=take;
-        L.push({id:n0?'xs'+(n0+1):'xs',start:sl.end,end:sl.end+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Instead of online play, because of yesterday\'s missed targets.',mins:take});n0++;
+    if(rem>0){const slots=L.filter(i=>i.cat==='play'&&/^online/.test(i.id)).sort((a,b)=>a.start-b.start);   // 30 Dec 2026: extra study first, then online play
+      for(const sl of slots){if(rem<=0)break;const take=Math.min(rem,sl.end-sl.start);sl.start+=take;rem-=take;
+        L.push({id:n0?'xs'+(n0+1):'xs',start:sl.start-take,end:sl.start,cat:'extra',title:'Extra study · '+take+' min',detail:'Instead of online play, because of yesterday\'s missed targets.',mins:take});n0++;
         if(sl.end<=sl.start)L.splice(L.indexOf(sl),1);else sl.detail='Shorter today because of extra study. '+sl.detail;}
       if(rem>0){const take=Math.min(rem,Math.max(0,outB-outA-30));if(take>0){L.push({id:'xs'+(n0+1),start:outA,end:outA+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Online play wasn\'t enough to cover it, so this comes out of going-out time.',mins:take});outA+=take;rem-=take;}}}
   }
@@ -743,7 +743,7 @@ const dayKey=(kid,s)=>kid+'_'+s;
 const stat=(kid,s)=>(S.days[dayKey(kid,s)]||{}).st||{};
 const hasRec=(kid,s)=>Object.keys(stat(kid,s)).length>0;
 /* 30 Dec 2026: extra study Dad sets for a day (late to bed, behaviour), on top of anything carried from the day before; it comes out of online play first */
-const DADX={'MA|2026-12-31':65,'OA|2026-12-31':65},DADW={'2026-12-31':'45 min for not keeping bedtime and 20 min for the bedtime reading missed on 30 Dec'};
+const DADX={'MA|2026-12-31':50,'OA|2026-12-31':50},DADW={'2026-12-31':'30 min for going to bed late and 20 min for the bedtime reading missed on 30 Dec'};
 function dadX(kid,s){const st=((S.days[kid+'_'+s]||{}).st)||{};return Math.max(0,Math.min(240,(+st['+xs']||0)))+(DADX[kid+'|'+s]||0);}
 function extraBase(kid,s,depth=0){const prev=addD(s,-1);if(depth>45||!hasRec(kid,prev)||prev>=today())return 0;return evalDay(kid,prev,depth+1).extraTomorrow;}
 function extraFor(kid,s,depth=0){return extraBase(kid,s,depth)+dadX(kid,s);}
