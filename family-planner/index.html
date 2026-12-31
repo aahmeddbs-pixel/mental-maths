@@ -908,7 +908,7 @@ function load(force){
       const days={};Object.entries(r.days||{}).forEach(([k,v])=>{days[k]={st:Object.assign({},v.st||{})};});
       S.days=days;S.assess=r.assess||{};S.scores=r.scores||{};
       S.settings=Object.assign({},DEF,(r.cfg||{}).settings||{});S.overrides=Object.assign({},(r.cfg||{}).overrides||{});
-      rev=r.rev;applyTicks(false);
+      rev=r.rev;if(!loaded)loaded=true;applyTicks(false);   // 31 Dec 2026: tracker minutes go back on straight away, also on the first load
       if(!loaded||!$('#modal').classList.contains('on'))render();
     }
     if(!loaded){loaded=true;render();}
@@ -968,7 +968,7 @@ function rDay(){
       if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c=sl&&it.credit>=it.mins?'done':'part';t=v+'′';}else if(sl&&it.credit>=it.mins){c='done';t=it.free?it.got+'′':'✓';}else if(sl&&it.free){c='part';t=it.got+'′';}else if(miss&&ro()){c='x';t='✗';}
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const left=sl?it.mins-it.credit:(it.mins-(typeof v==='number'?v:0));
-    const flag=miss?`<span class="flag">Not met · ${isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):'adds '+penOf(it)+' min study tomorrow'}</span>`:'';
+    const flag=miss?`<span class="flag">Not met · ${sl&&cur>=NEW2?left+' min short: made up from playtime today (see the make-up block)':isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):'adds '+penOf(it)+' min study tomorrow'}</span>`:'';
     const sx=sl?[it.free?`⏱ <b>${it.free} min studied on ${kid==='OA'?'the Pilot Academy':'Study Plus'}</b> (not opened from this slot)`:'',(it.got&&typeof v==='number')?`⏱ <b>${it.got-(it.free||0)} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
     const sxl=sx?`<span class="flag" style="color:#1B2D4E">${sx}</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
@@ -995,8 +995,8 @@ let AUTO={},RFT={},RFL={};
 // results come from this planner's own Google script (28 Dec 2026: no longer ntfy.sh), kept there for 3 days
 /* 31 Dec 2026: Study Plus sessions that were lost on the way to the planner (sign-in dropped the block id), put back from their emails: real start times and active minutes */
 const SEEDT=[{k:'MA',d:'2026-12-30',i:'s1',sid:String(Date.parse('2026-12-30T11:11:25+04:00')),m:20,q:32,sc:63},{k:'MA',d:'2026-12-30',i:'s2',sid:String(Date.parse('2026-12-30T11:33:26+04:00')),m:20,q:28,sc:75},
-  {k:'MA',d:'2026-12-31',i:'s1',sid:String(Date.parse('2026-12-31T10:27:24+04:00')),m:20,q:28,sc:71},{k:'MA',d:'2026-12-31',i:'s2',sid:String(Date.parse('2026-12-31T10:49:47+04:00')),m:19,q:48,sc:69}];
-SEEDT.forEach(x=>{const key=x.k+'|'+x.d+'|'+x.i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i:x.i,ses:{}});if(!A.ses[x.sid])A.ses[x.sid]={m:x.m,q:x.q,sc:x.sc};});
+  {k:'MA',d:'2026-12-31',i:'s1',sid:String(Date.parse('2026-12-31T10:27:24+04:00')),m:20,q:28,sc:71},{k:'MA',d:'2026-12-31',i:'s2',sid:String(Date.parse('2026-12-31T10:49:47+04:00')),m:19,q:48,sc:69,ok:1}];
+SEEDT.forEach(x=>{const key=x.k+'|'+x.d+'|'+x.i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i:x.i,ses:{}});if(!A.ses[x.sid])A.ses[x.sid]={m:x.m,q:x.q,sc:x.sc,ok:x.ok?1:0};});
 function pullTicks(){if(!API)return;fetch(API+'?action=ticks&days=3&k='+encodeURIComponent(KEY)+'&x='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{((j&&j.ok&&j.m)||[]).forEach(x=>{try{
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
   let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
@@ -1005,18 +1005,18 @@ function pullTicks(){if(!API)return;fetch(API+'?action=ticks&days=3&k='+encodeUR
   if(x.t==='rep'||x.t==='sub'||x.t==='plan')return;
   if(!(/^[a-z0-9]{1,6}$/i.test(i)||/^\+[\w&]{1,12}$/.test(i)))return;
   const key=x.k+'|'+x.d+'|'+i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i,ses:{}}),sid=String(x.sid||'0'),o=A.ses[sid];
-  if(!o||(+x.m||0)>=o.m)A.ses[sid]={m:Math.max(0,Math.min(240,+x.m||0)),q:+x.q||0,sc:+x.sc||0};}catch(e){}});applyTicks(true);}).catch(()=>{});}
+  if(!o||(+x.m||0)>=o.m||(x.ok&&!o.ok))A.ses[sid]={m:Math.max(0,Math.min(240,Math.max(+x.m||0,o?o.m:0))),q:+x.q||0,sc:+x.sc||0,ok:x.ok===0?0:1};}catch(e){}});applyTicks(true);}).catch(()=>{});}
 // all the tracked sessions for one slot added together (a session sends its latest minutes; extra time after completion included)
 function autoSum(key){const A=AUTO[key];if(!A)return null;const L=Object.values(A.ses);if(!L.length)return null;
-  const m=L.reduce((a,b)=>a+b.m,0),q=L.reduce((a,b)=>a+b.q,0),sc=q?Math.round(L.reduce((a,b)=>a+b.sc*b.q,0)/q):0;return{m,q,sc,n:L.length};}
+  const m=L.reduce((a,b)=>a+b.m,0),q=L.reduce((a,b)=>a+b.q,0),sc=q?Math.round(L.reduce((a,b)=>a+b.sc*b.q,0)/q):0;return{m,q,sc,n:L.length,ok:L.some(b=>b.ok!==0)};}
 function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JSON.parse(localStorage.getItem('fp_autot')||'{}')}catch(e){}
   Object.entries(AUTO).forEach(([key,A])=>{const x=autoSum(key);if(!x)return;const k=A.k+'_'+A.d,d=S.days[k]||(S.days[k]={st:{}}),v=d.st[A.i];if(v==='exc'||v==='nh')return;
     if(A.i[0]==='+'){const sub=A.i.slice(1),mk='+m:'+sub,qk='+q:'+sub;if((+d.st[mk]||0)>=x.m)return;
       const s2=Object.assign({},d.st,{[mk]:x.m,[qk]:x.q});d.st=s2;if(!ro()){if((+done[key]||0)>=x.m)return;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});}ch=true;return;}
-    if(typeof v==='number'&&v>=x.m&&d.st['@'+A.i])return;
-    if(!ro()){const last=+done[key]||0;if(last>1e6?false:x.m<=last)return;   // a value a parent changed stays changed until more tracked time arrives
-      const s2=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
-    else{d.st=Object.assign({},d.st,{[A.i]:x.m,['@'+A.i]:1});ch=true;}});
+    if(typeof v==='number'&&v>=x.m&&(!x.ok||d.st['@'+A.i]))return;
+    if(!ro()){const last=+done[key]||0;if(v!==undefined&&(last>1e6?false:x.m<=last))return;   // a value a parent changed stays changed until more tracked time arrives
+      const s2=Object.assign({},d.st,{[A.i]:x.m});if(x.ok)s2['@'+A.i]=1;else delete s2['@'+A.i];d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
+    else{const s2=Object.assign({},d.st,{[A.i]:x.m});if(x.ok)s2['@'+A.i]=1;else delete s2['@'+A.i];d.st=s2;ch=true;}});
   Object.entries(RFT).forEach(([key,x])=>{const[k0,d0]=key.split('|'),dk=k0+'_'+d0,d=S.days[dk]||(S.days[dk]={st:{}});let old=null;try{old=JSON.parse(d.st['+rf']||'null')}catch(e){}
     if(old&&(old.at||0)>=(x.at||0))return;if(!ro()&&(+done['rf|'+key]||0)>=(x.at||0))return;
     const rec={g:+x.g||0,b:+x.b||0,n:+x.n||0,G:(x.G||[]).slice(0,30),B:(x.B||[]).slice(0,20),N:(x.N||[]).slice(0,12),at:x.at||Date.now()};
