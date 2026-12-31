@@ -808,6 +808,7 @@ function debtOf(kid,s,SI,stt,nm){
   SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;
     const A=AUTO[kid+'|'+s+'|'+it.id];let t0=null;
     if(A)Object.keys(A.ses).forEach(k=>{const n=+String(k).replace(/\D/g,'');if(n>1e12&&(t0===null||n<t0))t0=n;});
+    {const kept=+(stt['t0'+it.id]||0);if(kept>1e12&&(t0===null||kept<t0))t0=kept;}   // 31 Dec 2026: the first start time, kept in the day's record so it is never lost
     const sm=t0?(d=>d.getHours()*60+d.getMinutes())(new Date(t0)):null,got=Math.min(it.got||0,it.mins);
     const started=sm!==null||got>0,late=!stt['lx'+it.id]&&(sm!==null?sm>it.start+2:(!started&&it.end<=nm));   // Dad can excuse a late start (valid reason)
     const finished=it.end<=nm&&!(sm!==null&&nm<sm+it.mins+2)||(sm!==null&&nm>=sm+it.mins+2);
@@ -823,8 +824,11 @@ function makeUp(kid,s,items,SI,stt,nm){
   const isPlay=i=>i.cat==='play'||i.id==='home4'||/^free/.test(i.id);
   const slots=items.filter(i=>isPlay(i)&&i.end>nm).sort((a,b)=>a.start-b.start);
   let left=D.need,n=0;
-  for(const sl of slots){if(left<=0)break;const a=Math.max(sl.start,Math.ceil(nm/5)*5);if(sl.end-a<Math.min(10,left))continue;   // never a make-up block of a few minutes
-    const take=Math.min(left,sl.end-a);
+  const room=sl=>sl.end-Math.max(sl.start,Math.ceil(nm/5)*5);
+  /* 31 Dec 2026: in one block when any stretch of playtime today can hold it all; otherwise in as few pieces as possible, none under 10 min */
+  const whole=slots.find(sl=>room(sl)>=left);
+  for(const sl of (whole?[whole]:slots)){if(left<=0)break;const a=Math.max(sl.start,Math.ceil(nm/5)*5),r=sl.end-a;if(r<Math.min(10,left))continue;
+    let take=Math.min(left,r);if(left-take>0&&left-take<10)take=Math.max(10,left-10);if(take>r)take=r;
     if(a===sl.start)sl.start+=take;else if(a+take<sl.end){items.push(Object.assign({},sl,{id:sl.id+'b'+n,start:a+take,end:sl.end}));sl.end=a;}else sl.end=a;
     items.push({id:'mu'+n,start:a,end:a+take,cat:'extra',title:'Make-up study · '+take+' min'+(n?' (continued)':' of '+D.need),mins:take,
       detail:'<b>Owed today: '+D.need+' min, taken from playtime.</b> '+D.why.join(' · ')+'.<br>'+(D.links.length?'Do the missed study now:<br>'+D.links.join('<br>'):'Use this time for more study on today\'s subjects.')});
@@ -995,7 +999,7 @@ let AUTO={},RFT={},RFL={};
 // results come from this planner's own Google script (28 Dec 2026: no longer ntfy.sh), kept there for 3 days
 /* 31 Dec 2026: Study Plus sessions that were lost on the way to the planner (sign-in dropped the block id), put back from their emails: real start times and active minutes */
 const SEEDT=[{k:'MA',d:'2026-12-30',i:'s1',sid:String(Date.parse('2026-12-30T11:11:25+04:00')),m:20,q:32,sc:63},{k:'MA',d:'2026-12-30',i:'s2',sid:String(Date.parse('2026-12-30T11:33:26+04:00')),m:20,q:28,sc:75},
-  {k:'MA',d:'2026-12-31',i:'s1',sid:String(Date.parse('2026-12-31T10:27:24+04:00')),m:20,q:28,sc:71},{k:'MA',d:'2026-12-31',i:'s2',sid:String(Date.parse('2026-12-31T10:49:47+04:00')),m:19,q:48,sc:69,ok:1}];
+  {k:'MA',d:'2026-12-31',i:'isl',sid:String(Date.parse('2026-12-31T10:00:00+04:00')),m:20,q:10,sc:100,ok:1},{k:'MA',d:'2026-12-31',i:'s1',sid:String(Date.parse('2026-12-31T10:27:24+04:00')),m:20,q:28,sc:71},{k:'MA',d:'2026-12-31',i:'s2',sid:String(Date.parse('2026-12-31T10:49:47+04:00')),m:19,q:48,sc:69,ok:1}];
 SEEDT.forEach(x=>{const key=x.k+'|'+x.d+'|'+x.i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i:x.i,ses:{}});if(!A.ses[x.sid])A.ses[x.sid]={m:x.m,q:x.q,sc:x.sc,ok:x.ok?1:0};});
 function pullTicks(){if(!API)return;fetch(API+'?action=ticks&days=3&k='+encodeURIComponent(KEY)+'&x='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{((j&&j.ok&&j.m)||[]).forEach(x=>{try{
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
@@ -1013,6 +1017,8 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
   Object.entries(AUTO).forEach(([key,A])=>{const x=autoSum(key);if(!x)return;const k=A.k+'_'+A.d,d=S.days[k]||(S.days[k]={st:{}}),v=d.st[A.i];if(v==='exc'||v==='nh')return;
     if(A.i[0]==='+'){const sub=A.i.slice(1),mk='+m:'+sub,qk='+q:'+sub;if((+d.st[mk]||0)>=x.m)return;
       const s2=Object.assign({},d.st,{[mk]:x.m,[qk]:x.q});d.st=s2;if(!ro()){if((+done[key]||0)>=x.m)return;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});}ch=true;return;}
+    {let t0=null;Object.keys(A.ses).forEach(s=>{const n=+String(s).replace(/\D/g,'');if(n>1e12&&(t0===null||n<t0))t0=n;});const kk='t0'+A.i,old=+(d.st[kk]||0);
+     if(t0&&(!old||t0<old)){const s2=Object.assign({},d.st,{[kk]:String(t0)});d.st=s2;ch=true;if(!ro())save({action:'saveDay',kid:A.k,date:A.d,st:s2});}}
     if(typeof v==='number'&&v>=x.m&&(!x.ok||d.st['@'+A.i]))return;
     if(!ro()){const last=+done[key]||0;if(v!==undefined&&(last>1e6?false:x.m<=last))return;   // a value a parent changed stays changed until more tracked time arrives
       const s2=Object.assign({},d.st,{[A.i]:x.m});if(x.ok)s2['@'+A.i]=1;else delete s2['@'+A.i];d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
