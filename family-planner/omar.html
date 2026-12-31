@@ -49,7 +49,7 @@ h2{color:var(--navy);margin:6px 0 8px;font-size:22px}
 <script src="omar-bank.js?v=1"></script>
 <script src="famail.js?v=4"></script>
 <script src="islam-gate.js?v=20261230a"></script>
-<script src="/sisd-design-and-computing/planner-session.js?v=20261230b"></script>
+<script src="/sisd-design-and-computing/planner-session.js?v=20261231a"></script>
 <script>
 /* Omar's Learning (29 Dec 2026): every task in Omar's planner opens here and is handed in here.
    - Sets of 10 questions. A question cannot be answered until some thinking time has passed (short: 4 to 10 seconds).
@@ -93,6 +93,7 @@ function start(s){subj=s;const tid=pickTopic(s);
 function bar(){if(!W)return;const all=W.sets.flatMap(x=>x.qs).filter(x=>x.pick>=0),r=all.filter(x=>x.ok).length;
   $('bar').innerHTML=`<span>⏱ ${fmt(W.active)} working</span><span>✅ ${r} / ${all.length}</span><span>Set ${W.sets.length}${W.sets[W.sets.length-1].gap?' · fixing gaps':''}</span>`+(planned()?`<span>${esc(PSESS.gate().ok?'Time and questions done':'Still to do: '+PSESS.need())}</span>`:'');}
 function say(t,lang){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang||'en-GB';u.rate=.85;speechSynthesis.speak(u);}catch(e){}}
+function needMs(x){return thinkSecs(x.q)*1000;}
 function thinkSecs(q){return q.think||Math.max(4,Math.min(10,Math.round(3+(q.q.length+(q.passage?0:0))/22)));}
 function ask(){
   const S=W.sets[W.sets.length-1],x=S.qs[W.i];if(!x){endSet();return;}Q=x;const q=x.q;
@@ -182,7 +183,7 @@ function mail(A,timeUp,closing){
   FAMMAIL.send('Omar · '+S0.name+' · '+tname+' · '+A.pc+'%'+(timeUp?' · time ran out':' · handed in'),{
     Child:'Omar',Subject:S0.name,Topic:tname,Result:timeUp?'Time ran out before he reached '+PASS+'% in a set':'Handed in after a set of '+PASS+'% or more',
     'Score (all questions)':A.pc+'% ('+A.r+' / '+A.n+')','First set score':A.first+'%','Sets done':W.sets.length+(A.gaps?' ('+A.gaps+' gap-fixing set'+(A.gaps>1?'s':'')+' after scores under '+PASS+'%)':''),
-    'Engagement time (active)':fmt(A.act),'Total time':fmt(A.wall),Effort:A.effort+'%',Focus:A.focus+'%','Thinking time per question (average)':A.avgT+' s',
+    'Engagement time (active)':fmt(A.act),'Total time':fmt(A.wall),Effort:A.effort+'%',Focus:A.focus+'%','Thinking time per question (average)':A.avgT+' s','Hints':'Omar\u2019s Learning gives no hints: every question has a short thinking time before he can answer.','Thinking time per question':(()=>{const L=A.all.filter(x=>x.ms!=null);if(!L.length)return '–';const fast=L.filter(x=>x.ms<needMs(x)+2000).length;return (fast?fast+' of '+L.length+' answered as soon as the thinking time ended (rushing?)\n':'')+L.map((x,k)=>(k+1)+'. '+Math.round(x.ms/1000)+' s \u00b7 '+(x.ok?'\u2713':'\u2717')+' \u00b7 '+x.q.q.replace(/\n/g,' ').slice(0,60)).join('\n');})(),
     'Screen changes':A.awN?A.awN+'× ('+fmt(A.awMs)+' away)':'none','Not engaging':A.idN?A.idN+'×':'none',
     'Areas developed (wrong, then fixed)':A.developed.map(b=>'• '+b.name).join('\n')||'–',
     'What went well':A.well.map(b=>'• '+b.name+': '+b.r+'/'+b.n+' right').join('\n')||(A.pc>=80?'• '+A.pc+'% overall':'• Kept going through the gap sets'),

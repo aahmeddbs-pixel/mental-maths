@@ -132,7 +132,7 @@ footer{text-align:center;color:var(--grey);font-size:12px;margin-top:20px}
   </div>
 </div>
 
-<script src="omar-bank.js?v=1"></script>
+<script src="omar-bank.js?v=1"></script><script src="deeds3.js?v=20261231a"></script>
 <script>
 {
 /* ================= link, role, state ================= */
@@ -294,6 +294,11 @@ const lplan=(kid,type,m,tp,lead,s,k,j)=>(kid==='MA'?spBlock(type,s,m,k,j,lead):j
 function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''},x||{});}
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
+/* 31 Dec 2026: three new good deeds a day (deeds3.js); ticked in the evening reflection, which ticks this block by itself */
+const GD3='2026-12-31';
+function gd3List(kid,s){try{return window.DEEDS3?DEEDS3.today3(kid,s):[];}catch(e){return[];}}
+function gd3Item(kid,s){const L=gd3List(kid,s);return I('gd3','19:30','19:40','routine','⭐ Today’s 3 good deeds',(L.length?'<ol>'+L.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+'Do all three during the day, then tick them in tonight’s reflection: this block ticks itself.');}
+function gd3Done(kid,s){const x=rfOf(kid,s);return !!(x&&window.DEEDS3&&DEEDS3.done3(kid,s,x.G)>=3);}
 const reflLink=(kid,s)=>golink(ISLB+'?kid='+kid+'&tab=reflect&rfd='+s+islQ(),'🌙 Reflection')+'<br>Tap everything you did today, good and bad. It sorts them into good, bad and neutral and keeps your running count. Be honest: an honest reflection is a good deed, and hiding a bad one would be a lie. 300 good deeds (after bad deeds) = 10 AED.';
 const BED9=s=>s>='2026-12-28'&&s<='2027-01-02';
 function night(L,s,kid,from,scr){
@@ -705,6 +710,7 @@ function buildDay2(kid,s,extra){
     if(kid==='MA'&&mode==='school'&&!fri)L.push(I('shoes','18:30','19:00','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
     L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
     L.push(I('refl','19:30','19:40','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
+    if(s>=GD3)L.push(gd3Item(kid,s));
     L.push(I('bread','19:40','20:00','routine','Wind down & bedtime reading',(kid==='MA'?'Teeth brushed, then read your book in bed.':'Teeth brushed, then read a book in bed or with a parent.')+' Missed = 20 min extra study tomorrow.',{pen:s==='2026-12-30'?0:20}));
     L.push(I('bedtime','20:00','20:05','routine','Lights out at 8 pm',''));
   } else {   // no school tomorrow: grandparents 8–9, lights out at 9
@@ -712,6 +718,7 @@ function buildDay2(kid,s,extra){
       L.push(I('tidy','19:20','19:30','chore','Tidy up','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));}
     else L.push(I('eshower','19:00','19:30','routine','Shower, change & eat','Pyjamas on. Dinner.'));
     L.push(I('refl','19:30','19:40','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
+    if(s>=GD3)L.push(gd3Item(kid,s));
     L.push(I('bread','19:40','20:00','routine','Bedtime reading · 20 min',(kid==='MA'?'Read your book, aviation or your class book.':'Read a book, or with a parent.')+' Missed = 20 min extra study tomorrow.',{pen:s==='2026-12-30'?0:20}));
     L.push(I('gp','20:00','21:00','chore','Call grandparents','8:00–9:00 pm.'));
     L.push(I('bedtime','21:00','21:05','routine','Lights out at 9 pm','Teeth brushed.'));
@@ -850,7 +857,7 @@ function evalDay(kid,s,depth=0,uptoNow){
   items.forEach(it=>{
     if(!TRACK.includes(it.cat))return;
     if(it.optional&&stt[it.id]!=='done')return;
-    const v=stt[it.id],isStudy=it.cat==='study'||it.cat==='extra',due=!uptoNow||it.end<=nm;
+    const v=it.id==='gd3'&&!stt.gd3&&gd3Done(kid,s)?'done':stt[it.id],isStudy=it.cat==='study'||it.cat==='extra',due=!uptoNow||it.end<=nm;
     if(it.cat==='study'){r.target+=it.mins;
       if(v==='exc'){r.excused+=it.mins;r.exc.push(it);}
       else{r.studied+=it.credit;if(it.credit>=it.mins)r.met.push(it);else if(due)r.missed.push(it.got||it.cov?Object.assign({},it,{got:it.got}):it);else r.pending.push(it);}
@@ -986,6 +993,10 @@ function rDay(){
 /* ===== automatic ticks: a study session finished on Study Plus or the Pilot Academy (time, questions and 70%+ all met) ticks its slot ===== */
 let AUTO={},RFT={},RFL={};
 // results come from this planner's own Google script (28 Dec 2026: no longer ntfy.sh), kept there for 3 days
+/* 31 Dec 2026: Study Plus sessions that were lost on the way to the planner (sign-in dropped the block id), put back from their emails: real start times and active minutes */
+const SEEDT=[{k:'MA',d:'2026-12-30',i:'s1',sid:String(Date.parse('2026-12-30T11:11:25+04:00')),m:20,q:32,sc:63},{k:'MA',d:'2026-12-30',i:'s2',sid:String(Date.parse('2026-12-30T11:33:26+04:00')),m:20,q:28,sc:75},
+  {k:'MA',d:'2026-12-31',i:'s1',sid:String(Date.parse('2026-12-31T10:27:24+04:00')),m:20,q:28,sc:71},{k:'MA',d:'2026-12-31',i:'s2',sid:String(Date.parse('2026-12-31T10:49:47+04:00')),m:19,q:48,sc:69}];
+SEEDT.forEach(x=>{const key=x.k+'|'+x.d+'|'+x.i,A=AUTO[key]||(AUTO[key]={k:x.k,d:x.d,i:x.i,ses:{}});if(!A.ses[x.sid])A.ses[x.sid]={m:x.m,q:x.q,sc:x.sc};});
 function pullTicks(){if(!API)return;fetch(API+'?action=ticks&days=3&k='+encodeURIComponent(KEY)+'&x='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{((j&&j.ok&&j.m)||[]).forEach(x=>{try{
   if(!((x.k==='MA'||x.k==='OA')&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)))return;
   let i=x.i;if(!i&&x.g){if(x.k==='OA'){if(!OAG[x.g])return;i='+'+x.g;}else{const sub=Object.keys(SPT).find(k=>SPT[k][0]===x.g);if(!sub)return;i='+'+sub;}}   // study not started from a slot: counts for that subject
@@ -1010,7 +1021,7 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
     if(old&&(old.at||0)>=(x.at||0))return;if(!ro()&&(+done['rf|'+key]||0)>=(x.at||0))return;
     const rec={g:+x.g||0,b:+x.b||0,n:+x.n||0,G:(x.G||[]).slice(0,30),B:(x.B||[]).slice(0,20),N:(x.N||[]).slice(0,12),at:x.at||Date.now()};
     const prev=deedsUpTo(k0,addD(d0,-1));rec.c=prev.c+rec.g-rec.b;
-    const s2=Object.assign({},d.st,{'+rf':JSON.stringify(rec)});if(s2.refl!=='exc')s2.refl='done';d.st=s2;ch=true;
+    const s2=Object.assign({},d.st,{'+rf':JSON.stringify(rec)});if(s2.refl!=='exc')s2.refl='done';if(s2.gd3!=='exc'&&window.DEEDS3&&d0>=GD3&&DEEDS3.done3(k0,d0,rec.G)>=3)s2.gd3='done';d.st=s2;ch=true;
     if(!ro()){done['rf|'+key]=rec.at;save({action:'saveDay',kid:k0,date:d0,st:s2});}});
   Object.values(RFL).forEach(o=>{const L=Object.values(o.ses),v=L.some(x=>x.ok)?1:0,k=o.k+'_'+o.d,d=S.days[k]||(S.days[k]={st:{}}),key='~r:'+o.slot;if(d.st[key]===v)return;
     const s2=Object.assign({},d.st,{[key]:v});d.st=s2;ch=true;const dk='rfl|'+o.k+'|'+o.d+'|'+o.slot+'|'+v;if(!ro()&&!done[dk]){done[dk]=1;save({action:'saveDay',kid:o.k,date:o.d,st:s2});}});

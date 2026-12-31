@@ -103,8 +103,8 @@ body.oa h2{font-size:23px}
 <nav><button data-v="topic" class="on">📖 Topic</button><button data-v="all">📚 All</button><button data-v="quran">📿 Qur’an</button><button data-v="reflect">🌙 Reflection</button></nav>
 <main id="app"></main>
 <script src="islamic/ma-1.js"></script><script src="islamic/ma-2.js"></script><script src="islamic/ma-3.js"></script><script src="islamic/ma-4.js"></script>
-<script src="islamic/oa-1.js"></script><script src="islamic/oa-2.js"></script><script src="famail.js?v=4"></script><script src="islamic/quran-units.js"></script><script src="islamic/qfeat.js"></script>
-<script src="/sisd-design-and-computing/planner-session.js?v=20261230b"></script>
+<script src="islamic/oa-1.js"></script><script src="islamic/oa-2.js"></script><script src="famail.js?v=4"></script><script src="deeds3.js?v=20261231a"></script><script src="islamic/quran-units.js"></script><script src="islamic/qfeat.js"></script>
+<script src="/sisd-design-and-computing/planner-session.js?v=20261231a"></script>
 <script>
 /* Islamic Studies for Mikaeel (MA) and Omar (OA), opened from the family planner.
    Read the topic (15–20 minutes, active time counted), answer every stop-and-think, then the quiz.
@@ -305,7 +305,10 @@ function rReflect(){
   h+=`<div class="card rf"><b>My running total</b><div class="tot"><div><b>${c}</b>good deeds counted<br>(after bad deeds)</div><div><b>${earned} AED</b>earned so far</div><div><b>${toNext}</b>to the next 10 AED</div></div>
   <div class="bar"><i style="width:${Math.round((((c%300)+300)%300)/3)}%"></i></div><p class="note">Every 300 good deeds, after bad deeds are taken away, earns 10 AED of pocket money. All-time: ${tot.g} good · ${tot.b} bad · ${tot.n} neutral.</p></div>`;
   if(!open&&!L[d]){h+=`<div class="card rf"><p class="big">🌙 Come back this evening.</p><p class="note">Reflection opens at 5 pm, after the day’s work, and stays open until bedtime.</p></div>`;$('#app').innerHTML=h;loadSaved().then(()=>{if(VIEW==='reflect'&&SAVED){const t2=totals();if(t2.c!==c)rReflect();}});return;}
-  const chips=(cat)=>DEEDS[cat].map((x,i)=>`<button class="chip ${RF.sel[cat+i]?'on':''}" data-c="${cat}${i}">${esc(x)}</button>`).join('');
+  const T3=window.DEEDS3?DEEDS3.today3(KID,d):[],T3K=T3.map(x=>DEEDS3.key(x)),WK=tot.days||{};
+  const off=(cat,x,i)=>cat==='g'&&window.DEEDS3&&!RF.sel[cat+i]&&!T3K.includes(DEEDS3.key(x))&&DEEDS3.blocked(x,d,WK);   // 31 Dec 2026: a good deed ticked on 3 days this week rests until Monday
+  const chips=(cat)=>DEEDS[cat].map((x,i)=>off(cat,x,i)?`<button class="chip" disabled title="Done 3 times this week: back on Monday" style="opacity:.45;text-decoration:line-through">${esc(x)} (3× this week)</button>`:`<button class="chip ${RF.sel[cat+i]?'on':''}" data-c="${cat}${i}">${esc(x)}</button>`).join('');
+  if(T3.length)h+=`<div class="card rf" style="border:2px solid var(--gold,#C9A227)"><b>⭐ Today’s 3 good deeds</b><p class="note">Your 3 new good deeds for today. Tap each one you really did.</p><div class="chips">${T3.map((x,i)=>`<button class="chip ${RF.sel['x'+i]?'on':''}" data-c="x${i}">${esc(x)}</button>`).join('')}</div><p class="note">Good deeds you already ticked on 3 days this week are switched off until Monday (prayers always count).</p></div>`;
   h+=`<div class="card rf"><p class="note">Tap everything you did today, good and bad. Be honest: Allah already knows.</p>
   <h3>Things I did today</h3><div class="chips">${chips('g')}${chips('b').replace(/class="chip/g,'class="chip')}${chips('n')}</div>
   <div class="addrow"><input id="ex" placeholder="Something else I did today…"><button id="add">Add</button></div>
@@ -313,14 +316,14 @@ function rReflect(){
   <button class="btn gold" id="rfsave">${L[d]?'Update tonight’s reflection':'Save tonight’s reflection'}</button>${L[d]?`<p class="note">Saved ${new Date(L[d].at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Dubai'})}. You can update it until bedtime.</p>`:''}</div>`;
   $('#app').innerHTML=h;
   // mix the chips so the list doesn't show which ones are bad
-  const box=document.querySelector('.rf .chips');[...box.children].sort(()=>Math.random()-.5).forEach(x=>box.appendChild(x));
-  document.querySelectorAll('.rf .chip').forEach(b=>b.onclick=()=>{const k=b.dataset.c;RF.sel[k]=!RF.sel[k];b.classList.toggle('on',RF.sel[k]);cols();});
+  const box=[...document.querySelectorAll('.rf .chips')].pop();[...box.children].sort(()=>Math.random()-.5).forEach(x=>box.appendChild(x));
+  document.querySelectorAll('.rf .chip:not([disabled])').forEach(b=>b.onclick=()=>{const k=b.dataset.c;RF.sel[k]=!RF.sel[k];b.classList.toggle('on',RF.sel[k]);cols();});
   const addEx=()=>{const v=$('#ex').value.trim();if(!v)return;RF.extra.push({t:v.slice(0,80),c:classify(v)});$('#ex').value='';cols();};
   $('#add').onclick=addEx;$('#ex').onkeydown=e=>{if(e.key==='Enter')addEx();};
   $('#rfsave').onclick=saveRF;cols();
   loadSaved().then(()=>{if(VIEW==='reflect'&&SAVED){const t2=totals();if(t2.c!==c)rReflect();}});
 }
-function lists(){const G=[],B=[],N=[];Object.keys(RF.sel).forEach(k=>{if(!RF.sel[k])return;const cat=k[0],i=+k.slice(1),x=DEEDS[cat][i];(cat==='g'?G:cat==='b'?B:N).push(x);});
+function lists(){const G=[],B=[],N=[],T3=window.DEEDS3?DEEDS3.today3(KID,RF.d):[];Object.keys(RF.sel).forEach(k=>{if(!RF.sel[k])return;const cat=k[0],i=+k.slice(1),x=cat==='x'?T3[i]:DEEDS[cat]&&DEEDS[cat][i];if(!x)return;(cat==='g'||cat==='x'?G:cat==='b'?B:N).push(x);});
   RF.extra.forEach(e=>(e.c==='g'?G:e.c==='b'?B:N).push(e.t+' ✎'));return{G,B,N};}
 function cols(){const{G,B,N}=lists();const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
   $('#lg').innerHTML=li(G);$('#lb').innerHTML=li(B);$('#ln').innerHTML=li(N);$('#cg').textContent=G.length;$('#cb').textContent=B.length;$('#cn').textContent=N.length;}
@@ -329,15 +332,15 @@ function saveRF(){const{G,B,N}=lists();if(PREVIEW){alertBox('Preview: in a real 
   const tot=totals();
   try{window.FAMNET&&FAMNET.tick({k:KID,d:RF.d,rf:{g:rec.g,b:rec.b,n:rec.n,G:G.slice(0,12).map(x=>x.slice(0,40)),B:B.slice(0,8).map(x=>x.slice(0,40)),N:N.slice(0,6).map(x=>x.slice(0,30)),at:rec.at},sid:'rf'+RF.d,at:Date.now()});}catch(e){}
   try{FAMMAIL.send('Reflection: '+NAME+' · '+RF.d+' · '+rec.g+' good, '+rec.b+' bad',{Child:NAME,Day:RF.d,'Saved at':FAMMAIL.time(rec.at),'Good deeds':rec.g+'\n'+G.map(x=>'• '+x).join('\n'),'Bad deeds':rec.b+(B.length?'\n'+B.map(x=>'• '+x).join('\n'):''),'Neutral':rec.n+(N.length?'\n'+N.map(x=>'• '+x).join('\n'):''),
-    'Running total (good − bad)':tot.c,'Pocket money earned from deeds':Math.floor(Math.max(0,tot.c)/300)*10+' AED','To the next 10 AED':300-(((tot.c%300)+300)%300)});}catch(e){}
+    'Today’s 3 good deeds':(window.DEEDS3?DEEDS3.done3(KID,RF.d,G)+' of 3 done ('+DEEDS3.today3(KID,RF.d).join(', ')+')':'–'),'Running total (good − bad)':tot.c,'Pocket money earned from deeds':Math.floor(Math.max(0,tot.c)/300)*10+' AED','To the next 10 AED':300-(((tot.c%300)+300)%300)});}catch(e){}
   alertBox('Saved. '+rec.g+' good, '+rec.b+' bad, '+rec.n+' neutral today. Your running total is now '+tot.c+'.');rReflect();}
 
 /* ================= Qur'an with tajweed =================
    Listen to the qari ayah by ayah, record your own recitation, and get a score for each tajweed line.
    The next ayah opens only when this one reaches the pass mark. Every trial is kept and sent to Dad. */
-const QPASS=KID==='MA'?75:70, QK='isl_q_'+KID;
+const QPASS=80, QK='isl_q_'+KID;   // 31 Dec 2026: a recitation passes only when EVERY score is 80%+ (overall, sounds, madd and flow), both boys
 /* each tajweed line has its own pass mark, set from tests with expert qaris (pass) and rushed, restarted or wrong recitations (fail) */
-const QMIN=KID==='MA'?{sound:50,timing:70,flow:85}:{sound:45,timing:60,flow:75};
+const QMIN={sound:80,timing:80,flow:80};
 const QP=()=>ls(QK)||{}, QSAVE=P=>ls(QK,P);
 const TJ={n:['Natural madd','Hold for 2 counts'],p:['Madd (2, 4 or 6)','Stretch 2, 4 or 6 counts; copy the qari'],o:['Madd wajib','Hold 4 to 5 counts'],m:['Madd lazim','Hold a full 6 counts'],q:['Qalqalah','Make ق ط ب ج د bounce when they have a sukun'],g:['Ghunnah','Nasal sound through the nose for 2 counts on نّ and مّ'],f:['Ikhfa','Hide the noon sound with a light ghunnah'],c:['Ikhfa shafawi','Hide the meem before ب with a ghunnah'],w:['Idgham shafawi','Merge meem into meem with a ghunnah'],i:['Iqlab','The noon turns into a hidden meem before ب'],a:['Idgham with ghunnah','Merge the noon into ي ن م و with a ghunnah'],u:['Idgham without ghunnah','Merge the noon into ل or ر with no ghunnah'],h:['Silent letters','Grey letters are written but not pronounced'],d:['Idgham','The first letter merges into the next'],b:['Idgham','The first letter merges into the next']};
 const TJS={s:'h',l:'h'};
@@ -352,7 +355,7 @@ const qurl=(s,a,q)=>(q||qari()).url+pad3(s)+pad3(a)+'.mp3';
 function qPlay(list,rate,onEnd){qStop();let i=0;const next=()=>{if(i>=list.length){qAudio=null;onEnd&&onEnd();return;}qAudio=new Audio(list[i++]);qAudio.playbackRate=rate||1;try{qAudio.preservesPitch=true}catch(e){}qAudio.onended=next;qAudio.onerror=next;qAudio.play().catch(()=>{});};next();}
 function rQuran(){
   $('#hk').textContent='Qur’an with tajweed';$('#ht').textContent='📿 Listen, recite, improve';const P=QP();
-  let h=`<div class="card meta">Listen to a great qari ayah by ayah, learn what it means, then record yourself. Each try gets a score for <b>makharij (letter sounds)</b>, <b>madd and timing</b> and <b>flow</b>. The next ayah opens when you reach <b>${QPASS}%</b> overall and the pass mark on every line (sounds ${QMIN.sound}, madd ${QMIN.timing}, flow ${QMIN.flow}). The scores are worked out by the computer from how close your recitation sounds to the qari’s: they guide your practice, but Dad and your madrasa teacher are the real judges.</div><div class="card list">`;
+  let h=`<div class="card meta">Listen to a great qari ayah by ayah, learn what it means, then record yourself. Each try gets a score for <b>makharij (letter sounds)</b>, <b>madd and timing</b> and <b>flow</b>. The next ayah opens only when <b>every score is ${QPASS}% or more</b>: overall, letter sounds, madd and flow. The scores are worked out by the computer from how close your recitation sounds to the qari’s: they guide your practice, but Dad and your madrasa teacher are the real judges.</div><div class="card list">`;
   ISL.QURAN.forEach(u=>{const tot=u.a[1]-u.a[0]+1,dn=((P[u.id]||{}).passed||[]).length;
     h+=`<div class="it" data-u="${u.id}"><span class="ic" style="font-family:'Amiri Quran',serif">${u.ar}</span><span class="t"><b>${esc(u.name)}</b> · ${esc(u.title)}<small>${dn>=tot?'✓ complete':dn?dn+' of '+tot+' ayahs passed':tot+' ayah'+(tot>1?'s':'')}</small></span></div>`;});
   $('#app').innerHTML=h+'</div>'+qSubBtn();
