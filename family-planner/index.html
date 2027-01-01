@@ -976,7 +976,7 @@ function rDay(){
     const sx=sl?[it.free?`⏱ <b>${it.free} min studied on ${kid==='OA'?'the Pilot Academy':'Study Plus'}</b> (not opened from this slot)`:'',(it.got&&typeof v==='number')?`⏱ <b>${it.got-(it.free||0)} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
     const sxl=sx?`<span class="flag" style="color:#1B2D4E">${sx}</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
-    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${sxl}${(x=>x?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked from the tracker: ${x.m} min active · ${x.q} questions · ${x.sc}%${x.n>1?' · '+x.n+' sessions':''}</span>`:'')(autoSum(kid+'|'+cur+'|'+it.id))}</div>${btn}</div>`;
+    <div class="c"><b>${esc(it.title)}${it.cat==='study'?' ('+it.mins+' min)':''}</b><span class="tag" style="color:var(--${it.cat})">${CATN[it.cat]}</span>${it.detail?`<p>${it.detail}</p>`:''}${it.pickable&&!(typeof ro==='function'?ro():readOnly)?`<div class="pick"><button data-pick="hw" class="${it.pk==='hw'?'on':''}">Homework</button><button data-pick="study" class="${it.pk==='study'?'on':''}">Study ${esc(it.sub)}</button></div>`:''}${flag}${sxl}${stt['~c'+it.id]!==undefined&&v===undefined?'<span class="flag" style="color:#8a5a00">Cleared by Dad</span>':''}${(x=>x&&!(stt['~c'+it.id]!==undefined&&v===undefined)&&(stt['@'+it.id]||v===x.m||v===undefined)?`<span class="flag" style="color:#1a9b5b">✓ Auto-ticked from the tracker: ${x.m} min active · ${x.q} questions · ${x.sc}%${x.n>1?' · '+x.n+' sessions':''}</span>`:'')(autoSum(kid+'|'+cur+'|'+it.id))}</div>${btn}</div>`;
   });
   h+=`</div><div class="card"><h2>When a study slot ticks itself</h2><p class="note">Start the session from the slot's button in this planner. The slot ticks itself as soon as <b>both</b> of these are met:</p>
   <ul class="note" style="margin:6px 0 6px 18px;padding:0">${kid==='MA'?'<li><b>Time:</b> at least 25 active minutes in a 30-minute session (55 in a 60-minute session).</li><li><b>Questions:</b> at least 20 questions in a 30-minute session (50 in a 60-minute session).</li>':'<li><b>Time:</b> at least 25 active minutes in a 30-minute session (55 in a 60-minute session).</li><li><b>Questions:</b> the target for that session, shown at the top of the Pilot Academy page (per 30 minutes: Maths and Tables 25, Inquiry and Spelling 20, Writing 15).</li>'}</ul>
@@ -1019,6 +1019,7 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
       const s2=Object.assign({},d.st,{[mk]:x.m,[qk]:x.q});d.st=s2;if(!ro()){if((+done[key]||0)>=x.m)return;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});}ch=true;return;}
     {let t0=null;Object.keys(A.ses).forEach(s=>{const n=+String(s).replace(/\D/g,'');if(n>1e12&&(t0===null||n<t0))t0=n;});const kk='t0'+A.i,old=+(d.st[kk]||0);
      if(t0&&(!old||t0<old)){const s2=Object.assign({},d.st,{[kk]:String(t0)});d.st=s2;ch=true;if(!ro())save({action:'saveDay',kid:A.k,date:A.d,st:s2});}}
+    if(d.st['~c'+A.i]!==undefined&&x.m<=(+d.st['~c'+A.i]||0))return;   // Dad cleared it
     if(typeof v==='number'&&v>=x.m&&(!x.ok||d.st['@'+A.i]))return;
     if(!ro()){const last=+done[key]||0;if(v!==undefined&&(last>1e6?false:x.m<=last))return;   // a value a parent changed stays changed until more tracked time arrives
       const s2=Object.assign({},d.st,{[A.i]:x.m});if(x.ok)s2['@'+A.i]=1;else delete s2['@'+A.i];d.st=s2;done[key]=x.m;save({action:'saveDay',kid:A.k,date:A.d,st:s2});ch=true;}
@@ -1036,7 +1037,9 @@ function applyTicks(doRender){if(!loaded)return;let ch=false,done={};try{done=JS
 function maybeReload(){if(cur<addD(LR.from,7)||cur>addD(LR.to,-3))load(true);}
 function setVal(id,val){
   const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);
-  if(val===undefined)delete s2[id];else s2[id]=val;delete s2['@'+id];d.st=s2;render();   // a parent's own entry replaces the tracker's
+  if(val===undefined){delete s2[id];const x=autoSum(kid+'|'+cur+'|'+id);s2['~c'+id]=String(x?x.m:0);}   // 1 Jan 2027: Clear stays cleared (the tracker only fills it again if MORE time is studied)
+  else{s2[id]=val;delete s2['~c'+id];}
+  delete s2['@'+id];d.st=s2;EVC={};render();   // a parent's own entry replaces the tracker's
   save({action:'saveDay',kid,date:cur,st:s2});
 }
 function tap(id,it){
@@ -1050,12 +1053,12 @@ function tap(id,it){
   if(it.cat==='study'||it.cat==='extra'){
     const m=it.mins,opts=[m,Math.round(m*.75),Math.round(m/2),Math.round(m/4)];
     $('#sheet').innerHTML=`<h2>${esc(it.title)}</h2><p class="note">How many of the ${m} minutes were studied?</p>
-    <div class="opts">${opts.map((o,i)=>`<button data-m="${o}">${i===0?'All '+o:o} min</button>`).join('')}<button data-m="0">0 min</button><button data-x="1">Excused</button></div>
+    <div class="opts">${opts.map((o,i)=>`<button data-m="${o}">${i===0?'All '+o:o} min</button>`).join('')}<button data-m="0">0 min</button><button data-x="1">Excused</button><button data-clr="1" style="border-color:#b33;color:#b33">✕ Clear</button></div>
     ${it.cat==='study'?`<button class="btn sec" id="lx">${stat(kid,cur)['lx'+id]?'Undo: late start excused':'Late start excused (valid reason)'}</button><span class="note" style="display:block">Removes the 10-minute late penalty for this block. Unstudied minutes still count.</span><br>`:''}
     <label class="lbl" for="cm">Other amount (minutes)</label><input id="cm" type="number" inputmode="numeric" min="0" max="${m*4}"><span class="note" style="display:block">More than ${m} min counts for other ${esc(it.subj||'study')} time today or on later days.</span><br><br>
     <button class="btn" id="cmok">Save amount</button><button class="btn sec" id="clr">Clear</button><button class="btn sec" id="x">Cancel</button>`;
     $('#modal').classList.add('on');
-    document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{closeM();if(b.dataset.x)setVal(id,'exc');else{const n=+b.dataset.m;setVal(id,n>=m?'done':n);}});
+    document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{closeM();if(b.dataset.clr)setVal(id,undefined);else if(b.dataset.x)setVal(id,'exc');else{const n=+b.dataset.m;setVal(id,n>=m?'done':n);}});
     const lxb=$('#lx');if(lxb)lxb.onclick=()=>{closeM();const k=dayKey(kid,cur),d=S.days[k]||(S.days[k]={st:{}}),s2=Object.assign({},d.st);if(s2['lx'+id])delete s2['lx'+id];else s2['lx'+id]='1';d.st=s2;render();save({action:'saveDay',kid,date:cur,st:s2});};
     $('#cmok').onclick=()=>{const n=Math.max(0,Math.min(m*4,parseInt($('#cm').value,10)||0));closeM();setVal(id,n===m?'done':n);};
     $('#clr').onclick=()=>{closeM();setVal(id,undefined);};$('#x').onclick=closeM;return;
