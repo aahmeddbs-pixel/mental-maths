@@ -812,13 +812,13 @@ function moneyCard(T,isToday){
    a session never started = all of its minutes + 10. Worked out again every 45 seconds from the trackers' results,
    so playtime shrinks (or comes back) by itself. Only what that day's playtime cannot cover moves to the next day. */
 const LATE_PEN=10;
-function debtOf(kid,s,SI,stt,nm){
+function debtOf(kid,s,SI,stt,nm,spare){
   let need=0;const why=[],links=[];
   SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;
     const A=AUTO[kid+'|'+s+'|'+it.id];let t0=null;
     if(A)Object.keys(A.ses).forEach(k=>{const n=+String(k).replace(/\D/g,'');if(n>1e12&&(t0===null||n<t0))t0=n;});
     {const kept=+(stt['t0'+it.id]||0);if(kept>1e12&&(t0===null||kept<t0))t0=kept;}   // 31 Dec 2026: the first start time, kept in the day's record so it is never lost
-    const sm=t0?(d=>d.getHours()*60+d.getMinutes())(new Date(t0)):null,got=Math.min(it.got||0,it.mins);
+    const sm=t0?(d=>d.getHours()*60+d.getMinutes())(new Date(t0)):null,got=Math.min(it.credit!=null?it.credit:(it.got||0),it.mins);
     const started=sm!==null||got>0,late=!stt['lx'+it.id]&&(sm!==null?sm>it.start+2:(!started&&it.end<=nm));   // Dad can excuse a late start (valid reason)
     const finished=it.end<=nm&&!(sm!==null&&nm<sm+it.mins+2)||(sm!==null&&nm>=sm+it.mins+2);
     let n=0,w=[];
@@ -826,10 +826,12 @@ function debtOf(kid,s,SI,stt,nm){
     if(finished){const rest=it.mins-got;if(rest>0){n+=rest;w.push(got?got+' of '+it.mins+' min studied (+'+rest+')':it.mins+' min not studied (+'+it.mins+')');}}
     if(n>0){need+=n;why.push(esc(it.title)+': '+w.join(', '));if(finished&&got<it.mins)links.push(it.detail);}
   });
-  return{need,why,links};
+  /* 1 Jan 2027: study done beyond the set times (longer sessions, extra sessions, minutes banked from earlier days) pays off what is owed */
+  const used=Math.min(need,Math.max(0,spare||0));if(used>0){need-=used;why.push('minus '+used+' min of extra study already done');}
+  return{need,why,links,used};
 }
-function makeUp(kid,s,items,SI,stt,nm){
-  const D=debtOf(kid,s,SI,stt,nm);if(D.need<=0)return 0;
+function makeUp(kid,s,items,SI,stt,nm,spare){
+  const D=debtOf(kid,s,SI,stt,nm,spare);if(D.need<=0)return 0;
   const isPlay=i=>i.cat==='play'||i.id==='home4'||/^free/.test(i.id);
   const slots=items.filter(i=>isPlay(i)&&i.end>nm).sort((a,b)=>a.start-b.start);
   let left=D.need,n=0;
@@ -866,6 +868,8 @@ function evalDay(kid,s,depth=0,uptoNow){
   if(s>=BANK0)SI.forEach(it=>{const v=stt[it.id];if(v==='exc'||v==='nh')return;const need=it.mins-Math.min(it.own,it.mins);if(need<=0)return;
     const f=Math.min(need,bank[it.subj]||0);if(f>0){it.cov=f;bank[it.subj]-=f;}});
   SI.forEach(it=>{it.credit=Math.min(it.mins,it.own)+it.cov;});
+  if(s>=NEW2){const spare=Object.values(bank).reduce((a,b)=>a+Math.max(0,b),0),D0=debtOf(kid,s,SI,stt,s<today()?24*60:nm,spare);let u=D0.used||0;r.spare=spare;r.spareUsed=u;
+    Object.keys(bank).forEach(k=>{if(u<=0||bank[k]<=0)return;const x=Math.min(u,bank[k]);bank[k]-=x;u-=x;});}
   Object.keys(bank).forEach(k=>{if(bank[k]>0)r.bankOut[k]=bank[k];});
   items.forEach(it=>{
     if(!TRACK.includes(it.cat))return;
@@ -886,7 +890,7 @@ function evalDay(kid,s,depth=0,uptoNow){
       else r.pending.push(it);
     }
   });
-  if(s>=NEW2&&s===today()&&!depth){try{r.makeup=makeUp(kid,s,items,SI,stt,nm);}catch(e){}}   // missed or late study: made up from today's playtime
+  if(s>=NEW2&&s===today()&&!depth){try{r.makeup=makeUp(kid,s,items,SI,stt,nm,r.spareUsed||0);}catch(e){}}   // missed or late study: made up from today's playtime
   const dueStudy=uptoNow?items.filter(i=>(i.cat==='study'||i.cat==='extra')&&i.end<=nm).reduce((a,b)=>a+b.mins,0):r.target;
   r.short=Math.max(0,dueStudy-r.studied-r.excused);
   const cap=+S.settings[kid==='MA'?'capMA':'capOA'];
@@ -894,7 +898,7 @@ function evalDay(kid,s,depth=0,uptoNow){
   r.carry=r.short>=15?r.short:0;   // study missed: under 15 min is forgiven, 15 min or more moves to the next day, taken from play time
   /* 30 Dec 2026: on holidays and weekends missed study comes out of that day's playtime; only what playtime cannot cover moves to the next day */
   if(s>=NEW2){   // from 29 Dec: what is owed (late starts and unstudied minutes) comes out of that day's playtime; only the rest moves on
-    const D=debtOf(kid,s,SI,stt,s<today()?24*60:nm),owed=items.filter(i=>i.cat==='study'&&stt[i.id]!=='exc'&&stt[i.id]!=='nh');
+    const D=debtOf(kid,s,SI,stt,s<today()?24*60:nm,r.spareUsed||0),owed=items.filter(i=>i.cat==='study'&&stt[i.id]!=='exc'&&stt[i.id]!=='nh');
     const from=owed.length?Math.min(...owed.map(i=>i.end)):24*60;
     const cap=items.filter(i=>i.cat==='play'||i.id==='home4'||/^free/.test(i.id)||/^mu/.test(i.id)).reduce((a,i)=>a+Math.max(0,i.end-Math.max(i.start,from)),0);
     r.debt=D.need;r.cover=Math.min(D.need,cap);const rest=D.need-r.cover;r.carry=rest>=15?rest:0;}
