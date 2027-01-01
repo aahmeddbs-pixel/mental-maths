@@ -295,7 +295,7 @@ function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a===
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
 /* 31 Dec 2026: three new good deeds a day (deeds3.js); ticked in the evening reflection, which ticks this block by itself */
-const GD3='2026-12-31';const PAY0='2027-01-02';/* Dad: paid chores from Sat 2 Jan */const WKBED='2027-01-02';
+const GD3='2026-12-31';const IN0='2027-01-04';/* term-time in-by times from Mon 4 Jan */const PAY0='2027-01-02';/* Dad: paid chores from Sat 2 Jan */const WKBED='2027-01-02';
 function gd3List(kid,s){try{return window.DEEDS3?DEEDS3.today3(kid,s):[];}catch(e){return[];}}
 function gd3Item(kid,s){const L=gd3List(kid,s);return I('gd3','19:30','19:40','routine','⭐ Today’s 3 good deeds',(L.length?'<ol>'+L.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+'Do all three during the day, then tick them in tonight’s reflection: this block ticks itself.');}
 function gd3Done(kid,s){const x=rfOf(kid,s);return !!(x&&window.DEEDS3&&DEEDS3.done3(kid,s,x.G)>=3);}
@@ -674,7 +674,7 @@ function buildDay2(kid,s,extra){
      Holiday weekdays: one hour (Islamic 20 + two subjects 20 each). Friday: 2 hours after Jumu'ah (Islamic + two subjects,
      30 min each, and 30 min homework). Saturday: no study. Sunday: Islamic 20, homework check 30, one subject 20.
      Madrasa Tue 5–6, Sat and Sun 11–12, half an hour each; who goes first alternates every madrasa day. */
-  const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,sat=wd===6,sun=wd===0,L=[],A=soonAssess(kid,s)[0],pt=prayerTimes(s),d=dnum(s);
+  const{mode}=dayMode(s),wd=pd(s).getDay(),fri=wd===5,sat=wd===6,sun=wd===0,TIN=s>=IN0&&mode!=='holiday',L=[],A=soonAssess(kid,s)[0],pt=prayerTimes(s),d=dnum(s);
   const aText=A?esc(A.subject+' '+A.type+' on '+short(A.date)+(A.notes?' ('+A.notes+')':'')):'';
   const nextSchool=dayMode(addD(s,1)).mode==='school',ms=madSlot(kid,s);
   let rem=extra||0,n0=0;
@@ -697,7 +697,7 @@ function buildDay2(kid,s,extra){
       if(ms[0]===t2m('17:00')){L.push(madItem(ms[0],ms[1]));L.push(islItem(kid,s,t2m('17:30'),20));study(0,t2m('17:50'),20,subs[0]);outA=t2m('18:10');}
       else{L.push(islItem(kid,s,t2m('17:00'),20));L.push(madItem(ms[0],ms[1]));study(0,t2m('18:00'),20,subs[0]);outA=t2m('18:20');}
     } else {L.push(islItem(kid,s,t2m('17:00'),20));study(0,t2m('17:20'),20,subs[0]);outA=t2m('17:40');}
-    outB=t2m('18:30');
+    outB=TIN?t2m('18:00'):t2m('18:30');   // term: in by 6 Mon-Thu
     if(rem>0){const take=Math.min(rem,Math.max(0,outB-outA));if(take>0){L.push({id:'xs',start:outA,end:outA+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Instead of playing, because of yesterday\'s missed targets.',mins:take});outA+=take;rem-=take;}L.deferred=rem;rem=0;}
   } else {
     if(mode==='school'&&fri){L.push(I('school','07:00','12:15','free','School until 11:30','Home by 12:15.'));L.push(I('ready','12:15','12:45','routine','Shower & get ready for Jumu\'ah',''));}
@@ -728,13 +728,13 @@ function buildDay2(kid,s,extra){
       hw('hw',t2m('15:30'),30,'Homework','Start the weekend\'s homework. Anything not finished is checked on Sunday.');
       pray('p2',pt[2],'Pray Asr','Asr begins at '+m2t(pt[2])+'. Pause and pray, then carry on.');
       L.push(I('online1','16:00','17:00','play','Online play',''));
-      outA=t2m('17:00');outB=t2m('19:00');
+      outA=t2m('17:00');outB=TIN?t2m('20:00'):t2m('19:00');   // term Friday: in by 8
     } else {
       L.push(I('online1','12:00','13:00','play','Online play','Stop and pray Dhuhr on time, then carry on.'));
       L.push(I('lunch','13:00','13:30','chore','Lunch & clear your plate',''));
       L.push(I('online2','13:30','15:00','play','Online play','Stop and pray Asr on time.'));
       pray('p2',pt[2],'Pray Asr, then go out','Asr begins at '+m2t(pt[2])+'.');
-      outA=Math.max(pt[2]+10,t2m('15:00'));outB=sat&&s<WKBED?t2m('19:00'):t2m('18:30');   // from 2 Jan 2027 Saturday play also ends at 6:30 (lights out 8:15)
+      outA=Math.max(pt[2]+10,t2m('15:00'));outB=TIN?(sat?t2m('20:00'):t2m('18:00')):sat&&s<WKBED?t2m('19:00'):t2m('18:30');   // term: Saturday in by 8, Sunday in by 6   // from 2 Jan 2027 Saturday play also ends at 6:30 (lights out 8:15)
     }
     // extra study: online play first (latest first), then going-out time
     if(rem>0){const slots=L.filter(i=>i.cat==='play'&&/^online/.test(i.id)).sort((a,b)=>a.start-b.start);   // 30 Dec 2026: extra study first, then online play
@@ -744,14 +744,30 @@ function buildDay2(kid,s,extra){
       if(rem>0){const take=Math.min(rem,Math.max(0,outB-outA-30));if(take>0){L.push({id:'xs'+(n0+1),start:outA,end:outA+take,cat:'extra',title:'Extra study · '+take+' min',detail:'Online play wasn\'t enough to cover it, so this comes out of going-out time.',mins:take});outA+=take;rem-=take;}}}
   }
   if(outA<outB){if(mode==='school'&&wd===4)L.push({id:'home4',start:outA,end:outB,cat:'free',title:'Time at home',detail:'No going out on Thursdays: everyone is home late. Pray Maghrib on time.'});   // 28 Dec 2026
-    else L.push({id:'play',start:outA,end:outB,cat:'play',title:'Out & play',detail:'In by '+(outB===t2m('19:00')?'7':'6:30')+' pm. Pray Maghrib on time.'});}
+    else L.push({id:'play',start:outA,end:outB,cat:'play',title:'Out & play',detail:'In by '+((h=>(h%12||12)+(outB%60?':'+String(outB%60).padStart(2,'0'):''))(Math.floor(outB/60)))+' pm. Pray Maghrib on time.'});}
   if(wd===2&&mode!=='school'&&ms){L.push(madItem(ms[0],ms[1],'Come in from playing 5 minutes before. '));carve(L,ms[0],ms[1]);}   // holiday Tuesday: madrasa 5–6 still
   // evenings
-  if(kid==='MA'){const bw=nextSchool?[t2m('18:30'),t2m('19:30')]:[t2m('19:00'),t2m('20:00')],win=nextSchool?'6:30 and 7:30 pm':'7 and 8 pm';
+  const lateIn=TIN&&(fri||sat);
+  if(kid==='MA'){const bw=lateIn?[t2m('20:00'),t2m('21:00')]:nextSchool?[t2m('18:30'),t2m('19:30')]:[t2m('19:00'),t2m('20:00')],win=lateIn?'8 and 9 pm':nextSchool?'6:30 and 7:30 pm':'7 and 8 pm';
     if(s>=PAY0)L.push(I('birds',bw[0],bw[1],'chore','Bird food & water (paid)','Fresh seed and clean, full water, any time between '+win+'. Done = +1 AED · missed = −1.5 AED.',{pen:0}));   // 2 Jan 2027
     else{L.push(I('birdf',bw[0],bw[1],'chore','Bird food','Fresh seed, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));
     L.push(I('birdw',bw[0],bw[1],'chore','Bird water','Clean, full water, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));}}
-  if((wd===6||wd===0)&&s>=WKBED){   // 1 Jan 2027: Saturday and Sunday nights, lights out at 8:15
+  if(lateIn&&fri){   // 2 Jan 2027: term Friday, in by 8, grandparents 8:30-9, lights out 9:30
+    L.push(I('eshower','20:00','20:30','routine','Shower, change & eat','In by 8. Pyjamas on. Dinner.'));
+    L.push(I('gp','20:30','21:00','chore','Call grandparents','8:30–9:00 pm.'));
+    L.push(I('refl','21:00','21:10','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
+    if(s>=GD3){const g=gd3Item(kid,s);g.start=t2m('21:00');g.end=t2m('21:10');L.push(g);}
+    L.push(I('bread','21:10','21:30','routine','Bedtime reading · 20 min',(kid==='MA'?'Read your book, aviation or your class book.':'Read a book, or with a parent.')+' Missed = 20 min extra study tomorrow.',{pen:20}));
+    L.push(I('bedtime','21:30','21:35','routine','Lights out at 9:30 pm','Teeth brushed.'));
+  } else if(lateIn&&sat){   // 2 Jan 2027: term Saturday, grandparents 4:30-5 before going out, in by 8, lights out 9
+    L.push(I('gp','16:30','17:00','chore','Call grandparents','4:30–5:00 pm, come in for the call.'));carve(L,t2m('16:30'),t2m('17:00'));
+    L.push(I('eshower','20:00','20:30','routine','Shower, change & eat','In by 8. Pyjamas on. Dinner.'+(nextSchool?' Uniform out, bag packed.':'')));
+    if(!nextSchool)L.push(I('tidy','20:00','20:30','chore','Tidy up (before 8:30)','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
+    L.push(I('refl','20:30','20:40','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
+    if(s>=GD3){const g=gd3Item(kid,s);g.start=t2m('20:30');g.end=t2m('20:40');L.push(g);}
+    L.push(I('bread','20:40','21:00','routine','Bedtime reading · 20 min',(kid==='MA'?'Read your book, aviation or your class book.':'Read a book, or with a parent.')+' Missed = 20 min extra study tomorrow.',{pen:20}));
+    L.push(I('bedtime','21:00','21:05','routine','Lights out at 9 pm','Teeth brushed.'));
+  } else if((wd===6||wd===0)&&s>=WKBED){   // 1 Jan 2027: Saturday and Sunday nights, lights out at 8:15
     L.push(I('eshower','18:30','19:00','routine','Shower, change & eat','Pyjamas on. Dinner.'+(nextSchool?' Uniform out, bag packed.':'')));
     L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
     if(!nextSchool)L.push(I('tidy','19:00','19:30','chore','Tidy up (before 7:30)','Room tidy, help clear the kitchen.'+(kid==='OA'?' Missed = 15 min extra study.':''),kid==='OA'?{pen:15}:{}));
