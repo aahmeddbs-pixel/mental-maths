@@ -295,7 +295,7 @@ function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a===
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
 /* 31 Dec 2026: three new good deeds a day (deeds3.js); ticked in the evening reflection, which ticks this block by itself */
-const GD3='2026-12-31';const WKBED='2027-01-02';
+const GD3='2026-12-31';const PAY0='2027-01-03';const WKBED='2027-01-02';
 function gd3List(kid,s){try{return window.DEEDS3?DEEDS3.today3(kid,s):[];}catch(e){return[];}}
 function gd3Item(kid,s){const L=gd3List(kid,s);return I('gd3','19:30','19:40','routine','⭐ Today’s 3 good deeds',(L.length?'<ol>'+L.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+'Do all three during the day, then tick them in tonight’s reflection: this block ticks itself.');}
 function gd3Done(kid,s){const x=rfOf(kid,s);return !!(x&&window.DEEDS3&&DEEDS3.done3(kid,s,x.G)>=3);}
@@ -625,28 +625,50 @@ function oaBlock(sub,s,m,j,lead){
 }
 const oaTitle=sub=>OAN[sub];
 /* 1 Jan 2027: last online play is Sat 2 Jan (90 min). From then no online play until the next holiday on the SISD calendar (Spring break, from 3 Apr 2027); that time becomes screen-free free time */
-const ONLINE_LAST='2027-01-02',ONLINE_LAST_MIN=90;
+const ONLINE_LAST='2027-01-03',ONLINE_LAST_MIN=90;   // 2 Jan 2027: the family day and the last online play moved to Sunday 3 Jan
 function nextBreakAfter(s){const b=BREAKS.find(x=>x[0]>s);return b?b[0]:'9999-12-31';}
 function onlineRule(L,s){
-  const on=L.filter(i=>/^online/.test(i.id)).sort((a,b)=>a.start-b.start);if(!on.length&&s!==ONLINE_LAST)return;
+  const on=L.filter(i=>/^online/.test(i.id)).sort((a,b)=>a.start-b.start);if(!on.length)return;
   const off=(i,a,b)=>({id:'free'+i.id,start:a,end:b,cat:'play',title:'Free time (no screens)',detail:'No online play until the next school holiday (Spring break). Outside, reading, Lego, drawing, board games.'});
-  if(s===ONLINE_LAST){   // 1 Jan 2027, Dad: Sat 2 Jan - outside 10-11, madrasa 11, out of the house 12:30-4:30, then online play OR outside 4:30-6
-    const gone=i=>/^online/.test(i.id)||/^free/.test(i.id)||i.id==='play'||i.id==='lunch';for(let k=L.length-1;k>=0;k--)if(gone(L[k]))L.splice(k,1);
-    const xs=L.filter(i=>/^xs/.test(i.id));let xm=xs.reduce((a,i)=>a+(i.end-i.start),0);const xd=xs[0]&&xs[0].detail;xs.forEach(i=>L.splice(L.indexOf(i),1));
-    const mad=L.find(i=>i.id==='madrasa'),mine=mad?[mad.start,mad.end]:[t2m('11:00'),t2m('12:00')];
-    const Q=(id,a,b,cat,title,detail)=>L.push({id,start:a,end:b,cat,title,detail});
-    Q('outam',t2m('10:00'),t2m('11:00'),'play','Outside play','Outside until madrasa at 11.');
-    // the half hour of 11-12 that is not your madrasa: extra study if any is owed, otherwise time at home
-    [[t2m('11:00'),mine[0]],[mine[1],t2m('12:00')]].forEach(([a,b],k)=>{if(b<=a)return;let A=a;if(xm>0){const take=Math.min(xm,b-A);Q('xsm'+k,A,A+take,'extra','Extra study · '+take+' min',xd||'Extra study.');A+=take;xm-=take;}if(b>A)Q('home'+k,A,b,'free','Time at home (no screens)','Read, tidy or help at home.');});
-    if(xm>0){Q('xsm9',t2m('12:00'),t2m('12:00')+Math.min(xm,20),'extra','Extra study · '+Math.min(xm,20)+' min',xd||'Extra study.');xm-=Math.min(xm,20);}
-    Q('lunch',t2m('12:00'),t2m('12:30'),'chore','Lunch at home, then get ready','Eat lunch and clear your plate. Shoes on, water bottle, toilet. We leave at 12:30.');
-    Q('play',t2m('12:30'),t2m('16:30'),'play','Out with the family · 12:30–4:30','Lunch at home before we go. Pray Dhuhr and Asr when it is time.');
-    Q('online1',t2m('16:30'),t2m('18:00'),'play','Your choice: online play or go outside · 90 min','Pick one. If you pick online play, it is the last until Spring break.');
-    Q('home9',t2m('18:00'),t2m('18:30'),'free','Time at home (no screens)','Read, tidy, help at home.');
-    return;}
+  if(s===ONLINE_LAST)return;   // the last online day has its own plan (daySpecial)
   if(false){let left=ONLINE_LAST_MIN;on.forEach(i=>{const len=i.end-i.start;if(left>=len){left-=len;i.detail='Last online play until Spring break. '+(i.detail||'');return;}
       const cut=i.start+left;left=0;if(cut>i.start){L.push(off(i,cut,i.end));i.end=cut;i.detail='Last online play until Spring break. '+(i.detail||'');}else{L.splice(L.indexOf(i),1,off(i,i.start,i.end));}});return;}
-  if(s>ONLINE_LAST&&s<nextBreakAfter(ONLINE_LAST))on.forEach(i=>L.splice(L.indexOf(i),1,off(i,i.start,i.end)));
+  if((s>ONLINE_LAST||s==='2027-01-02')&&s<nextBreakAfter(ONLINE_LAST))on.forEach(i=>L.splice(L.indexOf(i),1,off(i,i.start,i.end)));
+}
+/* one-off days Dad set */
+function daySpecial(kid,s,L){
+  const at=(id,a,b,cat,title,detail)=>{const x={id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''};L.push(x);return x;};
+  const drop=f=>{for(let k=L.length-1;k>=0;k--)if(f(L[k]))L.splice(k,1);};
+  if(s==='2027-01-02'){   // Sat 2 Jan: family day moved to Sunday; outside 10-11, no online play today
+    const f=L.find(i=>i.id==='free1'&&i.start===t2m('10:00'));if(f){f.id='play0';f.cat='play';f.title='Outside play';f.detail='Outside until madrasa at 11.';}
+    return;}
+  if(s==='2027-01-03'){   // Sun 3 Jan: doctor 8:30, mall brunch, barber, home 1 pm; online play 1-2:30; madrasa moved to 3 pm; outside play until 6
+    const keep=i=>i.cat==='prayer'||i.start>=t2m('18:30')||/^(eshower|gp|refl|gd3|bread|teeth|bedtime|birds|birdf|birdw|shoes)$/.test(i.id);
+    const study=L.filter(i=>i.cat==='study'),isl=study.find(i=>i.id==='isl'),hwc=study.find(i=>i.id==='hwc'),s1=study.find(i=>i.id==='s1');
+    const mad=L.find(i=>i.id==='madrasa'),first=mad&&mad.start===t2m('11:00');
+    drop(i=>!keep(i)&&i.cat!=='study'&&i.id!=='madrasa');
+    at('wake','06:45','06:55','routine','Wake up (early today)','Doctor at 8:30.');
+    at('bed','06:55','07:00','chore','Make the bed','');
+    at('shower','07:00','07:25','routine','Shower & get dressed','Smart clothes: doctor, mall and barber.');
+    at('ready','07:25','07:45','free','Get ready to leave','Shoes on, water bottle, toilet. A small snack if hungry: brunch is at the mall.');
+    at('trip1','07:45','08:30','free','Leave home at 7:45','Drive to the doctor.');
+    at('doctor','08:30','09:30','free','Doctor’s appointment · 8:30','Be polite and patient in the waiting room.');
+    at('mall','09:30','12:00','free','Mall & brunch','Brunch together. Pray Dhuhr at the mall prayer room if it is time.');
+    at('barber','12:00','12:45','free','Barber · 12:00–12:30','Sit still and be polite.');
+    at('trip2','12:45','13:00','free','Home around 1 pm','');
+    at('online1','13:00','14:30','play','Online play · 90 min','Last online play until Spring break.');
+    if(isl){isl.start=t2m('14:30');isl.end=t2m('14:50');}
+    at('prep9','14:50','15:00','free','Get ready for madrasa','');
+    if(mad){mad.start=first?t2m('15:00'):t2m('15:30');mad.end=mad.start+30;mad.detail='Madrasa moved to 3 pm today. '+(mad.detail||'');}
+    if(hwc){hwc.start=first?t2m('15:30'):t2m('15:00');hwc.end=hwc.start+30;}
+    if(s1){s1.start=t2m('16:00');s1.end=t2m('16:20');}
+    study.filter(i=>i!==isl&&i!==hwc&&i!==s1).forEach(i=>L.splice(L.indexOf(i),1));
+    at('play','16:20','18:00','play','Outside play','In by 6 pm. Pray Maghrib on time.');
+    at('free8','18:00','18:30','free','Home, get ready for the evening','');
+    if(!L.some(i=>i.id==='p0')){const pt=prayerTimes(s);if(pt)at('p0',pt[0],pt[0]+10,'prayer','Fajr prayer','Before leaving for the doctor.');}
+    const dh=L.find(i=>i.id==='p1');if(dh)dh.detail='Pray at the mall prayer room.';
+    const as=L.find(i=>i.id==='p2');if(as){as.title='Asr prayer';as.detail='Pray as soon as it is time, between madrasa and homework.';}
+    return;}
 }
 function buildDay2(kid,s,extra){
   /* 28 Dec 2026 (second update): Mon–Thu Islamic 20 + one subject 20 straight after Asr at 5, then out until 6:30 (Thursday: no going out, time at home).
@@ -727,8 +749,9 @@ function buildDay2(kid,s,extra){
   if(wd===2&&mode!=='school'&&ms){L.push(madItem(ms[0],ms[1],'Come in from playing 5 minutes before. '));carve(L,ms[0],ms[1]);}   // holiday Tuesday: madrasa 5–6 still
   // evenings
   if(kid==='MA'){const bw=nextSchool?[t2m('18:30'),t2m('19:30')]:[t2m('19:00'),t2m('20:00')],win=nextSchool?'6:30 and 7:30 pm':'7 and 8 pm';
-    L.push(I('birdf',bw[0],bw[1],'chore','Bird food','Fresh seed, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));
-    L.push(I('birdw',bw[0],bw[1],'chore','Bird water','Clean, full water, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));}
+    if(s>=PAY0)L.push(I('birds',bw[0],bw[1],'chore','Bird food & water (paid)','Fresh seed and clean, full water, any time between '+win+'. Done = +1 AED · missed = −1.5 AED.',{pen:0}));   // 2 Jan 2027
+    else{L.push(I('birdf',bw[0],bw[1],'chore','Bird food','Fresh seed, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));
+    L.push(I('birdw',bw[0],bw[1],'chore','Bird water','Clean, full water, any time between '+win+'. Missed = 15 min extra study.',{pen:15}));}}
   if((wd===6||wd===0)&&s>=WKBED){   // 1 Jan 2027: Saturday and Sunday nights, lights out at 8:15
     L.push(I('eshower','18:30','19:00','routine','Shower, change & eat','Pyjamas on. Dinner.'+(nextSchool?' Uniform out, bag packed.':'')));
     L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
@@ -740,7 +763,7 @@ function buildDay2(kid,s,extra){
     L.push(I('bedtime','20:15','20:20','routine','Lights out at 8:15 pm',''));
   } else if(nextSchool){   // school tomorrow: lights out at 8
     L.push(I('eshower','18:30','19:00','routine','Shower, change & eat','Pyjamas on, uniform out, bag packed. Dinner.'));
-    if(kid==='MA'&&mode==='school'&&!fri)L.push(I('shoes','18:30','19:00','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
+    if(kid==='MA'&&mode==='school'&&!fri&&s<PAY0)L.push(I('shoes','18:30','19:00','chore','Clean Dad\'s shoes','Before bedtime. Earns the extra dirham on school days.'));
     L.push(I('gp','19:00','19:30','chore','Call grandparents','7:00–7:30 pm.'));
     L.push(I('refl','19:30','19:40','routine','Reflection: my deeds today (sign off the day)',reflLink(kid,s)));
     if(s>=GD3)L.push(gd3Item(kid,s));
@@ -762,6 +785,8 @@ function buildDay2(kid,s,extra){
   L.push({id:'p3',start:pt[3],end:pt[3]+10,cat:'prayer',title:'Maghrib prayer',detail:''});
   L.push({id:'p4',start:pt[4],end:pt[4]+10,cat:'prayer',title:'Isha prayer',detail:''});
   if(S.settings.trackFajr)L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
+  if(kid==='MA'&&s>=PAY0&&wd<=4&&!L.some(i=>i.id==='shoes'))L.push(I('shoes','18:30','19:00','chore','Clean Baba\'s shoes (paid)','Every Sunday to Thursday evening. Done = +1 AED · missed = −1.5 AED.',{pen:0}));   // 2 Jan 2027
+  daySpecial(kid,s,L);
   L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&pst='+it.start+'&ps=');if(it.cat==='study')it.subj=it.isl?'Islamic':subjOf(it);});
   onlineRule(L,s);
   L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
@@ -793,11 +818,15 @@ function money(kid,s,uptoNow){
   const r=evalDay(kid,s,0,uptoNow),stt=stat(kid,s),done=id=>stt[id]==='done';
   const base=(r.missed.length===0&&r.targetMet)?1:0;
   let bonus=0,bonusNeed='';
-  if(kid==='MA'){const shoes=r.items.some(i=>i.id==='shoes');bonus=(done('birdf')&&done('birdw')&&(!shoes||done('shoes')))?1:0;bonusNeed=shoes?'bird food, bird water and Dad\'s shoes':'bird food and bird water';}
+  let fine=0;
+  if(kid==='MA'&&s>=PAY0){   // 2 Jan 2027: each paid chore done = +1 AED, missed = -1.5 AED
+    const miss=id=>r.missed.some(i=>i.id===id);['shoes','birds'].forEach(id=>{if(!r.items.some(i=>i.id===id))return;if(done(id))bonus+=1;else if(miss(id))fine+=1.5;});
+    bonusNeed='Baba\'s shoes (Sun–Thu) and bird food & water: +1 AED each when done, −1.5 AED each when missed';}
+  else if(kid==='MA'){const shoes=r.items.some(i=>i.id==='shoes');bonus=(done('birdf')&&done('birdw')&&(!shoes||done('shoes')))?1:0;bonusNeed=shoes?'bird food, bird water and Dad\'s shoes':'bird food and bird water';}
   // missed work: study minutes not done + the minutes each missed task is worth; 1 AED an hour, 25 fils for every 15 minutes (rounded up)
   const missedMin=(r.short||0)+(r.penalty||0),deduct=Math.ceil(missedMin/15)*0.25;
   const deed=s>=ISL0?deedAED(kid,s):0;
-  return{aed:Math.round((base+bonus-deduct+deed)*100)/100,base,bonus,bonusNeed,missedMin,deduct,deed,r};
+  return{aed:Math.round((base+bonus-deduct-fine+deed)*100)/100,base,bonus,bonusNeed,missedMin,deduct:Math.round((deduct+fine)*100)/100,fine,deed,r};
 }
 function rfOf(kid,d){try{return JSON.parse((stat(kid,d)||{})['+rf']||'null');}catch(e){return null;}}
 function deedsUpTo(kid,upto){ // running total (good − bad) and the highest it has reached, over every reflection up to that day
@@ -818,7 +847,7 @@ function moneyTotal(kid,T,isToday){ // every day with ticks, from the first one 
   let tot=0;days.forEach(d=>{if(hasRec(kid,d))tot+=money(kid,d,d===T&&isToday).aed;});return Math.round(tot*100)/100;
 }
 function moneyCard(T,isToday){
-  const rule=kid==='MA'?'Earn 1 AED for meeting every target, plus 1 AED for bird food and bird water (and Dad\'s shoes on school days).':'Earn 1 AED for meeting every target.';
+  const rule=kid==='MA'?(T>=PAY0?'Earn 1 AED for meeting every target. Paid chores: Baba\'s shoes (Sunday to Thursday evenings) and bird food & water, +1 AED each day they are done, −1.5 AED each day they are missed.':'Earn 1 AED for meeting every target, plus 1 AED for bird food and bird water (and Dad\'s shoes on school days).'):'Earn 1 AED for meeting every target.';
   const lose='Minus 1 AED for every hour of work or tasks not done: 25 fils for every 15 minutes missed (rounded up to the next 15 minutes).';
   if(cur>T)return`<div class="card"><h2>Pocket money</h2><div class="tgt"><div><b>${fmtA(moneyTotal(kid,T,true))}</b>total so far</div></div><p class="note">${rule} ${lose}</p></div>`;
   const m=money(kid,cur,isToday),mon=addD(cur,-((pd(cur).getDay()+6)%7));
@@ -1010,7 +1039,7 @@ function rDay(){
       if(v==='done'){c='done';t='✓';}else if(v==='exc'){c='exc';t='EXC';}else if(v==='nh'){c='exc';t='AWAY';}else if(typeof v==='number'){c=sl&&it.credit>=it.mins?'done':'part';t=v+'′';}else if(sl&&it.credit>=it.mins){c='done';t=it.free?it.got+'′':'✓';}else if(sl&&it.free){c='part';t=it.got+'′';}else if(miss&&ro()){c='x';t='✗';}
       btn=`<button class="chk ${c}" data-id="${it.id}" ${ro()?'disabled':''} aria-label="${esc(it.title)}">${t}</button>`;}
     const left=sl?it.mins-it.credit:(it.mins-(typeof v==='number'?v:0));
-    const flag=miss?`<span class="flag">Not met · ${sl&&cur>=NEW2?left+' min short: made up from playtime today (see the make-up block)':isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):'adds '+penOf(it)+' min study tomorrow'}</span>`:'';
+    const flag=miss?`<span class="flag">Not met · ${sl&&cur>=NEW2?left+' min short: made up from playtime today (see the make-up block)':isStudy?(left>=15||!sl?'adds '+left+' min study tomorrow':left+' min short (under 15 min, forgiven)'):(/^(shoes|birds)$/.test(it.id)&&cur>=PAY0?'−1.5 AED from pocket money':'adds '+penOf(it)+' min study tomorrow')}</span>`:'';
     const sx=sl?[it.free?`⏱ <b>${it.free} min studied on ${kid==='OA'?'the Pilot Academy':'Study Plus'}</b> (not opened from this slot)`:'',(it.got&&typeof v==='number')?`⏱ <b>${it.got-(it.free||0)} min studied</b>`:'',it.sur?`+${it.sur} min over the slot counts for other ${esc(it.subj)} time`:'',it.cov?`${it.cov} min covered by extra ${esc(it.subj)} time${it.got?'':' already studied'}`:''].filter(Boolean).join(' · '):'';
     const sxl=sx?`<span class="flag" style="color:#1B2D4E">${sx}</span>`:'';
     h+=`<div class="row${cls}"><div class="t">${m2t(it.start)}<small>${it.cat==='prayer'&&it.id!=='p1'?'':m2t(it.end)}</small></div><div class="bar" style="background:var(--${it.cat})"></div>
