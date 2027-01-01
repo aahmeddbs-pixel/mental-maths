@@ -295,7 +295,7 @@ function I(id,a,b,cat,title,detail,x){return Object.assign({id,start:typeof a===
 const st=(id,a,b,title,detail)=>I(id,a,b,'study',title,detail,{mins:(typeof b==='number'?b:t2m(b))-(typeof a==='number'?a:t2m(a))});
 function soonAssess(kid,s){return Object.entries(S.assess).map(([id,a])=>Object.assign({id},a)).filter(a=>a.kid===kid&&dnum(a.date)-dnum(s)>=0&&dnum(a.date)-dnum(s)<=5).sort((a,b)=>a.date<b.date?-1:1);}
 /* 31 Dec 2026: three new good deeds a day (deeds3.js); ticked in the evening reflection, which ticks this block by itself */
-const GD3='2026-12-31';const PAY0='2027-01-03';const WKBED='2027-01-02';
+const GD3='2026-12-31';const PAY0='2027-01-02';/* Dad: paid chores from Sat 2 Jan */const WKBED='2027-01-02';
 function gd3List(kid,s){try{return window.DEEDS3?DEEDS3.today3(kid,s):[];}catch(e){return[];}}
 function gd3Item(kid,s){const L=gd3List(kid,s);return I('gd3','19:30','19:40','routine','⭐ Today’s 3 good deeds',(L.length?'<ol>'+L.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+'Do all three during the day, then tick them in tonight’s reflection: this block ticks itself.');}
 function gd3Done(kid,s){const x=rfOf(kid,s);return !!(x&&window.DEEDS3&&DEEDS3.done3(kid,s,x.G)>=3);}
