@@ -624,6 +624,16 @@ function oaBlock(sub,s,m,j,lead){
     `📊 <b>All ${m} minutes are on screen and tracked.</b> Sets of 10 questions, each with thinking time. A set under 80% means more questions on exactly what went wrong. Hand in after ${pmOf(m)} active minutes and ${pq} questions, with a set of 80% or more. Your feedback is emailed straight away.`;
 }
 const oaTitle=sub=>OAN[sub];
+/* 1 Jan 2027: last online play is Sat 2 Jan (90 min). From then no online play until the next holiday on the SISD calendar (Spring break, from 3 Apr 2027); that time becomes screen-free free time */
+const ONLINE_LAST='2027-01-02',ONLINE_LAST_MIN=90;
+function nextBreakAfter(s){const b=BREAKS.find(x=>x[0]>s);return b?b[0]:'9999-12-31';}
+function onlineRule(L,s){
+  const on=L.filter(i=>/^online/.test(i.id)).sort((a,b)=>a.start-b.start);if(!on.length)return;
+  const off=(i,a,b)=>({id:'free'+i.id,start:a,end:b,cat:'play',title:'Free time (no screens)',detail:'No online play until the next school holiday (Spring break). Outside, reading, Lego, drawing, board games.'});
+  if(s===ONLINE_LAST){let left=ONLINE_LAST_MIN;on.forEach(i=>{const len=i.end-i.start;if(left>=len){left-=len;i.detail='Last online play until Spring break. '+(i.detail||'');return;}
+      const cut=i.start+left;left=0;if(cut>i.start){L.push(off(i,cut,i.end));i.end=cut;i.detail='Last online play until Spring break. '+(i.detail||'');}else{L.splice(L.indexOf(i),1,off(i,i.start,i.end));}});return;}
+  if(s>ONLINE_LAST&&s<nextBreakAfter(ONLINE_LAST))on.forEach(i=>L.splice(L.indexOf(i),1,off(i,i.start,i.end)));
+}
 function buildDay2(kid,s,extra){
   /* 28 Dec 2026 (second update): Mon–Thu Islamic 20 + one subject 20 straight after Asr at 5, then out until 6:30 (Thursday: no going out, time at home).
      Holiday weekdays: one hour (Islamic 20 + two subjects 20 each). Friday: 2 hours after Jumu'ah (Islamic + two subjects,
@@ -739,6 +749,7 @@ function buildDay2(kid,s,extra){
   L.push({id:'p4',start:pt[4],end:pt[4]+10,cat:'prayer',title:'Isha prayer',detail:''});
   if(S.settings.trackFajr)L.push({id:'p0',start:pt[0],end:pt[0]+10,cat:'prayer',title:'Fajr prayer',detail:'Before sunrise.'});
   L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&pst='+it.start+'&ps=');if(it.cat==='study')it.subj=it.isl?'Islamic':subjOf(it);});
+  onlineRule(L,s);
   L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
   L.deferred=L.deferred||0;
   return L;
