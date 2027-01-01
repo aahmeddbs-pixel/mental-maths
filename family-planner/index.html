@@ -625,21 +625,20 @@ function oaBlock(sub,s,m,j,lead){
 }
 const oaTitle=sub=>OAN[sub];
 /* 1 Jan 2027: last online play is Sat 2 Jan (90 min). From then no online play until the next holiday on the SISD calendar (Spring break, from 3 Apr 2027); that time becomes screen-free free time */
-const ONLINE_LAST='2027-01-03',ONLINE_LAST_MIN=90;   // 2 Jan 2027: the family day and the last online play moved to Sunday 3 Jan
+const ONLINE_LAST='2027-01-02',ONLINE_LAST_MIN=90;   // 2 Jan 2027: last online play is today, Saturday (the family day is Sunday 3 Jan)
 function nextBreakAfter(s){const b=BREAKS.find(x=>x[0]>s);return b?b[0]:'9999-12-31';}
 function onlineRule(L,s){
   const on=L.filter(i=>/^online/.test(i.id)).sort((a,b)=>a.start-b.start);if(!on.length)return;
   const off=(i,a,b)=>({id:'free'+i.id,start:a,end:b,cat:'play',title:'Free time (no screens)',detail:'No online play until the next school holiday (Spring break). Outside, reading, Lego, drawing, board games.'});
-  if(s===ONLINE_LAST)return;   // the last online day has its own plan (daySpecial)
-  if(false){let left=ONLINE_LAST_MIN;on.forEach(i=>{const len=i.end-i.start;if(left>=len){left-=len;i.detail='Last online play until Spring break. '+(i.detail||'');return;}
+  if(s===ONLINE_LAST){let left=ONLINE_LAST_MIN;on.forEach(i=>{const len=i.end-i.start;if(left>=len){left-=len;i.detail='Last online play until Spring break. '+(i.detail||'');return;}
       const cut=i.start+left;left=0;if(cut>i.start){L.push(off(i,cut,i.end));i.end=cut;i.detail='Last online play until Spring break. '+(i.detail||'');}else{L.splice(L.indexOf(i),1,off(i,i.start,i.end));}});return;}
-  if((s>ONLINE_LAST||s==='2027-01-02')&&s<nextBreakAfter(ONLINE_LAST))on.forEach(i=>L.splice(L.indexOf(i),1,off(i,i.start,i.end)));
+  if(s>ONLINE_LAST&&s<nextBreakAfter(ONLINE_LAST))on.forEach(i=>L.splice(L.indexOf(i),1,off(i,i.start,i.end)));
 }
 /* one-off days Dad set */
 function daySpecial(kid,s,L){
   const at=(id,a,b,cat,title,detail)=>{const x={id,start:typeof a==='number'?a:t2m(a),end:typeof b==='number'?b:t2m(b),cat,title,detail:detail||''};L.push(x);return x;};
   const drop=f=>{for(let k=L.length-1;k>=0;k--)if(f(L[k]))L.splice(k,1);};
-  if(s==='2027-01-02'){   // Sat 2 Jan: family day moved to Sunday; outside 10-11, no online play today
+  if(s==='2027-01-02'){   // Sat 2 Jan: outside 10-11; the last online play is today (90 min)
     const f=L.find(i=>i.id==='free1'&&i.start===t2m('10:00'));if(f){f.id='play0';f.cat='play';f.title='Outside play';f.detail='Outside until madrasa at 11.';}
     return;}
   if(s==='2027-01-03'){   // Sun 3 Jan: doctor 8:30, mall brunch, barber, home 1 pm; online play 1-2:30; madrasa moved to 3 pm; outside play until 6
@@ -656,7 +655,7 @@ function daySpecial(kid,s,L){
     at('mall','09:30','12:00','free','Mall & brunch','Brunch together. Pray Dhuhr at the mall prayer room if it is time.');
     at('barber','12:00','12:45','free','Barber · 12:00–12:30','Sit still and be polite.');
     at('trip2','12:45','13:00','free','Home around 1 pm','');
-    at('online1','13:00','14:30','play','Online play · 90 min','Last online play until Spring break.');
+    at('freeon1','13:00','14:30','play','Free time (no screens)','Rest after the busy morning. No online play until Spring break.');
     if(isl){isl.start=t2m('14:30');isl.end=t2m('14:50');}
     at('prep9','14:50','15:00','free','Get ready for madrasa','');
     if(mad){mad.start=first?t2m('15:00'):t2m('15:30');mad.end=mad.start+30;mad.detail='Madrasa moved to 3 pm today. '+(mad.detail||'');}
