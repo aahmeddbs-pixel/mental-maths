@@ -628,9 +628,21 @@ const oaTitle=sub=>OAN[sub];
 const ONLINE_LAST='2027-01-02',ONLINE_LAST_MIN=90;
 function nextBreakAfter(s){const b=BREAKS.find(x=>x[0]>s);return b?b[0]:'9999-12-31';}
 function onlineRule(L,s){
-  const on=L.filter(i=>/^online/.test(i.id)).sort((a,b)=>a.start-b.start);if(!on.length)return;
+  const on=L.filter(i=>/^online/.test(i.id)).sort((a,b)=>a.start-b.start);if(!on.length&&s!==ONLINE_LAST)return;
   const off=(i,a,b)=>({id:'free'+i.id,start:a,end:b,cat:'play',title:'Free time (no screens)',detail:'No online play until the next school holiday (Spring break). Outside, reading, Lego, drawing, board games.'});
-  if(s===ONLINE_LAST){let left=ONLINE_LAST_MIN;on.forEach(i=>{const len=i.end-i.start;if(left>=len){left-=len;i.detail='Last online play until Spring break. '+(i.detail||'');return;}
+  if(s===ONLINE_LAST){   // 1 Jan 2027, Dad: for Sat 2 Jan everything fun moves after lunch - out 1:30-4, last online play 4:30-6 (90 min)
+    const gone=i=>/^online/.test(i.id)||/^free/.test(i.id)||i.id==='play';for(let k=L.length-1;k>=0;k--)if(gone(L[k]))L.splice(k,1);
+    const P=(id,a,b,title,detail)=>L.push({id,start:t2m(a),end:t2m(b),cat:'play',title,detail});
+    const H=(id,a,b)=>L.push({id,start:t2m(a),end:t2m(b),cat:'free',title:'Time at home (no screens)',detail:'Read, tidy, help at home, Lego or drawing. The fun comes after lunch today.'});
+    const xs=L.filter(i=>/^xs/.test(i.id));let xm=xs.reduce((a,i)=>a+(i.end-i.start),0);const xd=xs[0]&&xs[0].detail;xs.forEach(i=>L.splice(L.indexOf(i),1));
+    [['home1','10:00','11:00'],['home2','12:00','13:00']].forEach(([id,a,b])=>{let A=t2m(a);const B=t2m(b);if(xm>0){const take=Math.min(xm,B-A);L.push({id:'xs'+id,start:A,end:A+take,cat:'extra',title:'Extra study · '+take+' min',detail:xd||'Extra study.'});A+=take;xm-=take;}
+      if(B>A)L.push({id,start:A,end:B,cat:'free',title:'Time at home (no screens)',detail:'Read, tidy, help at home, Lego or drawing. The fun comes after lunch today.'});});
+    P('play','13:30','16:00','Going out','Out and about until 4 pm. Pray Asr when it is time.');
+    L.push({id:'home3',start:t2m('16:00'),end:t2m('16:30'),cat:'free',title:'Home, drink & rest',detail:'Wash hands, drink water, rest.'});
+    P('online1','16:30','18:00','Online play · 90 min','Last online play until Spring break.');
+    H('home4x','18:00','18:30');
+    return;}
+  if(false){let left=ONLINE_LAST_MIN;on.forEach(i=>{const len=i.end-i.start;if(left>=len){left-=len;i.detail='Last online play until Spring break. '+(i.detail||'');return;}
       const cut=i.start+left;left=0;if(cut>i.start){L.push(off(i,cut,i.end));i.end=cut;i.detail='Last online play until Spring break. '+(i.detail||'');}else{L.splice(L.indexOf(i),1,off(i,i.start,i.end));}});return;}
   if(s>ONLINE_LAST&&s<nextBreakAfter(ONLINE_LAST))on.forEach(i=>L.splice(L.indexOf(i),1,off(i,i.start,i.end)));
 }
