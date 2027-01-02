@@ -814,6 +814,9 @@ function buildDay2(kid,s,extra){
   if(s>='2027-01-02'){const bt=L.find(i=>i.id==='bedtime');if(bt){const c=Math.round((pd(s)-pd('2027-01-02'))/864e5)%2===0?'MA':'OA',me=c===kid;   // 2 Jan 2027: corner spot swaps every night, Mikaeel first
     L.push({id:'corner',start:bt.start,end:bt.end,cat:'free',title:me?'🛏️ Your turn: corner spot tonight':'🛏️ '+(c==='MA'?'Mikaeel':'Omar')+' has the corner spot tonight',detail:'It swaps every night.'});}}
   daySpecial(kid,s,L);
+  if(s==='2027-01-02'||s==='2027-01-03'){   // 2 Jan 2027, Dad: no outdoor play today or tomorrow - crafting and board games indoors instead
+    L.forEach(i=>{if(/^play/.test(i.id)&&i.cat==='play'){i.title='Crafting & board games (indoors)';i.detail='No going outside today. Crafts, drawing, Lego or a board game together. Pray on time.';}
+      if(i.id==='p2'&&/go out/.test(i.title))i.title='Asr prayer';});}
   L.forEach(it=>{if(it.cat==='study'&&it.detail&&it.detail.indexOf('?ps=')>=0)it.detail=it.detail.replace(/\?ps=/g,'?pi='+it.id+'&pdy='+s+'&pst='+it.start+'&ps=');if(it.cat==='study')it.subj=it.isl?'Islamic':subjOf(it);});
   onlineRule(L,s);
   L.sort((a,b)=>a.start-b.start||(a.cat==='prayer'?-1:1));
