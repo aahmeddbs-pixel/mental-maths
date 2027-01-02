@@ -1004,7 +1004,7 @@ function load(force){
   const u=API+'?action=load&k='+encodeURIComponent(KEY)+'&from='+from+'&to='+to+'&rev='+(force?'':encodeURIComponent(rev))+'&n='+Date.now();
   return fetch(u).then(r=>r.json()).then(r=>{
     if(!r.ok){pill('Link not valid','err');role=null;$('#view').innerHTML=`<div class="bar-msg err">${esc(r.error||'This link is not valid.')} Ask a parent for the right link.</div>`;return;}
-    role=r.role;lastSync=Date.now();
+    role=r.role;lastSync=Date.now();if(role!=='edit'&&!window.__salahPop){const sp=document.createElement('script');sp.src='prayer-pop.js?v=20270102a';document.head.appendChild(sp);}   // salah pop-up on the boys' planners only
     if(!r.same&&!busyWrites){
       const days={};Object.entries(r.days||{}).forEach(([k,v])=>{days[k]={st:Object.assign({},v.st||{})};});
       S.days=days;S.assess=r.assess||{};S.scores=r.scores||{};
